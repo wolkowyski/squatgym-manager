@@ -1,0 +1,17 @@
+# Render Blueprint: one web service built from the Dockerfile.
+# The PostgreSQL database is external (e.g. Neon free tier): paste its URL in DATABASE_URL.
+services:
+  - type: web
+    name: squatgym-manager
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_DEMO
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"

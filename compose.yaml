@@ -1,0 +1,32 @@
+# docker compose up --build   ->  http://localhost:8000  (app + API + PostgreSQL with demo data)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: squatgym
+      POSTGRES_PASSWORD: squatgym
+      POSTGRES_DB: squatgym
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U squatgym"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://squatgym:squatgym@db:5432/squatgym
+      JWT_SECRET: solo-para-desarrollo-local
+      SEED_DEMO: "true"
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
