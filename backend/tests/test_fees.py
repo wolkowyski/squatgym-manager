@@ -72,3 +72,8 @@ def test_no_certificate_blocks():
     m = member(cert=None)
     access = check_access(m, fee_status(m, months((2026, 1)), date(2026, 1, 20)), date(2026, 1, 20))
     assert access.blocks == ['No presentó el certificado médico']
+
+
+def test_next_due_is_never_in_the_past():
+    fs = fee_status(member(), months((2026, 1)), date(2026, 3, 20))
+    assert fs.next_due == date(2026, 4, 10)

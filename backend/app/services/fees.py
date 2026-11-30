@@ -47,7 +47,7 @@ class FeeStatus:
     overdue: list[date] = field(default_factory=list)
     pending: list[date] = field(default_factory=list)  # not paid yet, not overdue (current month before its due day)
     due_soon: bool = False
-    next_due: date | None = None
+    next_due: date | None = None  # next due date that has not passed yet
     debt: Decimal = Decimal('0')
     paid_until: date | None = None  # last consecutive paid period
 
@@ -90,7 +90,7 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
         paid_until = add_months(period, -1)
     return FeeStatus(
         up_to_date=not overdue, overdue=overdue, pending=pending, due_soon=due_soon,
-        next_due=due(owed[0]) if owed else due_date(add_months(paid_until or month_start(today), 1)),
+        next_due=due(pending[0]) if pending else due_date(add_months(paid_until or month_start(today), 1)),
         debt=member.activity.monthly_fee * len(overdue), paid_until=paid_until,
     )
 
