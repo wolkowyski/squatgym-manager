@@ -1,0 +1,636 @@
+"""Request and response bodies of the API (Pydantic)."""
+from datetime import date, datetime, time
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+from .models import ClassStatus, MachineStatus, MemberStatus, MovementKind, Role, TaskStatus
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+Dni = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r'^\d{7,8}$')]
+Money = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+PaymentMethod = Literal['cash', 'transfer', 'debit', 'credit', 'mercadopago']
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Ref(ORM):
+    id: int
+    name: str
+
+
+# ---- auth / users -----------------------------------------------------------
+class Token(BaseModel):
+    access_token: str
+    token_type: str = 'bearer'
+
+
+class UserOut(ORM):
+    id: int
+    username: str
+    full_name: str
+    role: Role
+    branch_id: int | None
+    employee_id: int | None
+    is_active: bool
+    must_change_password: bool
+    preferences: dict
+
+
+class Me(UserOut):
+    permissions: list[str]
+    branch_name: str | None
+
+
+class UserCreate(BaseModel):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=50,
+                                               pattern=r'^[a-z0-9._-]+$')]
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    role: Role
+    branch_id: int | None = None
+    employee_id: int | None = None
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = None
+    role: Role | None = None
+    branch_id: int | None = None
+    is_active: bool | None = None
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class Preferences(BaseModel):
+    email: bool
+    in_app: bool = True
+
+
+class TemporaryPassword(BaseModel):
+    temporary_password: str
+
+
+# ---- catalog ----------------------------------------------------------------
+class BranchOut(ORM):
+    id: int
+    name: str
+    address: str
+    phone: str | None
+
+
+class ActivityOut(ORM):
+    id: int
+    name: str
+    kind: str
+    description: str | None
+    monthly_fee: Decimal
+
+
+# ---- members ----------------------------------------------------------------
+class MemberBase(BaseModel):
+    first_name: Name
+    last_name: Name
+    dni: Dni
+    birth_date: date | None = None
+    address: str | None = None
+    phone: str | None = None
+    email: EmailStr | None = None
+    activity_id: int
+    branch_id: int
+    medical_certificate_until: date | None = None
+    notes: str | None = None
+
+
+class MemberCreate(MemberBase):
+    joined_on: date | None = None
+
+
+class MemberUpdate(BaseModel):
+    first_name: Name | None = None
+    last_name: Name | None = None
+    dni: Dni | None = None
+    birth_date: date | None = None
+    address: str | None = None
+    phone: str | None = None
+    email: EmailStr | None = None
+    activity_id: int | None = None
+    branch_id: int | None = None
+    medical_certificate_until: date | None = None
+    notes: str | None = None
+
+
+class StatusChange(BaseModel):
+    status: MemberStatus
+    reason: str | None = None
+
+
+class FeeStatusOut(BaseModel):
+    up_to_date: bool
+    overdue: list[date]
+    pending: list[date]
+    due_soon: bool
+    next_due: date | None
+    debt: Decimal
+    paid_until: date | None
+
+
+class AccessOut(BaseModel):
+    allowed: bool
+    blocks: list[str]
+    warnings: list[str]
+
+
+class MemberOut(ORM):
+    id: int
+    first_name: str
+    last_name: str
+    dni: str
+    birth_date: date | None
+    address: str | None
+    phone: str | None
+    email: str | None
+    activity: ActivityOut
+    branch: BranchOut
+    joined_on: date
+    status: MemberStatus
+    medical_certificate_until: date | None
+    notes: str | None
+
+
+class MemberListItem(BaseModel):
+    id: int
+    first_name: str
+    last_name: str
+    dni: str
+    activity: str
+    branch: str
+    status: MemberStatus
+    fee_up_to_date: bool
+    debt: Decimal
+    medical_certificate_until: date | None
+    access: AccessOut
+
+
+class StatusHistoryOut(ORM):
+    status: MemberStatus
+    at: date
+    reason: str | None
+
+
+class DocumentOut(ORM):
+    id: int
+    kind: str
+    filename: str
+    content_type: str
+    size: int
+    uploaded_at: datetime
+
+
+class MemberDetail(BaseModel):
+    member: MemberOut
+    fees: FeeStatusOut
+    access: AccessOut
+    status_history: list[StatusHistoryOut]
+    documents: list[DocumentOut]
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
+
+
+# ---- payments ---------------------------------------------------------------
+class PaymentCreate(BaseModel):
+    member_id: int
+    period: date  # any day of the paid month
+    amount: Money | None = None  # defaults to the activity's monthly fee
+    method: PaymentMethod
+    branch_id: int
+
+
+class PaymentVoid(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
+class PaymentOut(ORM):
+    id: int
+    member_id: int
+    member_name: str
+    period: date
+    amount: Decimal
+    method: str
+    paid_at: datetime
+    branch: str
+    registered_by: str
+    voided: bool
+    void_reason: str | None
+
+
+class AccountStatement(BaseModel):
+    member_id: int
+    member_name: str
+    monthly_fee: Decimal
+    fees: FeeStatusOut
+    payments: list[PaymentOut]
+
+
+# ---- check-ins --------------------------------------------------------------
+class CheckInCreate(BaseModel):
+    dni: Dni | None = None
+    member_id: int | None = None
+    branch_id: int
+    class_session_id: int | None = None
+
+
+class CheckInOut(BaseModel):
+    id: int
+    at: datetime
+    member_id: int
+    member_name: str
+    dni: str
+    activity: str
+    branch: str
+    allowed: bool
+    reasons: list[str]
+    warnings: list[str] = []
+    registered_by: str
+    class_session_id: int | None = None
+
+
+# ---- classes ----------------------------------------------------------------
+class ClassCreate(BaseModel):
+    activity_id: int
+    branch_id: int
+    teacher_id: int | None = None
+    room: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    day: date
+    start_time: time
+    end_time: time
+    capacity: Annotated[int, Field(gt=0, le=200)]
+    repeat_weeks: Annotated[int, Field(ge=1, le=12)] = 1
+
+
+class ClassUpdate(BaseModel):
+    teacher_id: int | None = None
+    room: str | None = None
+    day: date | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    capacity: Annotated[int, Field(gt=0, le=200)] | None = None
+
+
+class ClassCancel(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
+class EnrollmentOut(BaseModel):
+    id: int
+    member_id: int
+    member_name: str
+    dni: str
+    attended: bool | None
+
+
+class ClassOut(BaseModel):
+    id: int
+    activity: ActivityOut
+    branch: BranchOut
+    teacher_id: int | None
+    teacher_name: str | None
+    room: str
+    day: date
+    start_time: time
+    end_time: time
+    capacity: int
+    enrolled: int
+    status: ClassStatus
+    cancel_reason: str | None
+
+
+class ClassDetail(ClassOut):
+    enrollments: list[EnrollmentOut]
+
+
+class AttendanceMark(BaseModel):
+    member_id: int
+    attended: bool
+
+
+# ---- staff ------------------------------------------------------------------
+class ShiftIn(BaseModel):
+    branch_id: int
+    weekday: Annotated[int, Field(ge=0, le=6)]
+    start_time: time
+    end_time: time
+
+
+class ShiftOut(ORM):
+    id: int
+    branch_id: int
+    weekday: int
+    start_time: time
+    end_time: time
+
+
+class EmployeeBase(BaseModel):
+    first_name: Name
+    last_name: Name
+    dni: Dni
+    job: Role
+    branch_id: int
+    phone: str | None = None
+    email: EmailStr | None = None
+    performance_notes: str | None = None
+
+
+class EmployeeUpdate(BaseModel):
+    first_name: Name | None = None
+    last_name: Name | None = None
+    job: Role | None = None
+    branch_id: int | None = None
+    phone: str | None = None
+    email: EmailStr | None = None
+    is_active: bool | None = None
+    performance_notes: str | None = None
+
+
+class EmployeeOut(ORM):
+    id: int
+    first_name: str
+    last_name: str
+    full_name: str
+    dni: str
+    job: Role
+    branch: BranchOut
+    phone: str | None
+    email: str | None
+    is_active: bool
+    performance_notes: str | None
+    shifts: list[ShiftOut]
+
+
+class WorkDayIn(BaseModel):
+    employee_id: int
+    branch_id: int
+    day: date
+    check_in: time
+    check_out: time | None = None
+    notes: str | None = None
+
+
+class WorkDayOut(BaseModel):
+    id: int
+    employee_id: int
+    employee_name: str
+    branch: str
+    day: date
+    check_in: time
+    check_out: time | None
+    hours: float | None
+    notes: str | None
+
+
+class TaskIn(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    description: str | None = None
+    assigned_to_id: int
+    branch_id: int
+    due_on: date | None = None
+
+
+class TaskSupervise(BaseModel):
+    note: str | None = None
+
+
+class TaskOut(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    branch: str
+    assigned_to_id: int
+    assigned_to: str
+    created_by: str
+    due_on: date | None
+    status: TaskStatus
+    done_at: datetime | None
+    supervised_by: str | None
+    supervised_at: datetime | None
+    supervision_note: str | None
+
+
+# ---- stock ------------------------------------------------------------------
+class ProductIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+    category: Literal['drink', 'clothing', 'supplement', 'other']
+    description: str | None = None
+    price: Money
+    min_stock: Annotated[int, Field(ge=0)] = 5
+    perishable: bool = False
+
+
+class ProductUpdate(BaseModel):
+    name: str | None = None
+    category: Literal['drink', 'clothing', 'supplement', 'other'] | None = None
+    description: str | None = None
+    price: Money | None = None
+    min_stock: Annotated[int, Field(ge=0)] | None = None
+    perishable: bool | None = None
+
+
+class StockRow(BaseModel):
+    product_id: int
+    product: str
+    category: str
+    price: Decimal
+    min_stock: int
+    branch_id: int
+    branch: str
+    quantity: int
+    expires_on: date | None
+    low: bool
+    expiring: bool
+
+
+class SaleItem(BaseModel):
+    product_id: int
+    quantity: Annotated[int, Field(gt=0)]
+
+
+class SaleIn(BaseModel):
+    branch_id: int
+    member_id: int | None = None
+    items: Annotated[list[SaleItem], Field(min_length=1)]
+
+
+class PurchaseIn(BaseModel):
+    branch_id: int
+    product_id: int
+    quantity: Annotated[int, Field(gt=0)]
+    expires_on: date | None = None
+
+
+class TransferIn(BaseModel):
+    product_id: int
+    from_branch_id: int
+    to_branch_id: int
+    quantity: Annotated[int, Field(gt=0)]
+
+
+class MovementOut(BaseModel):
+    id: int
+    at: datetime
+    kind: MovementKind
+    product: str
+    branch: str
+    quantity: int
+    unit_price: Decimal | None
+    member_name: str | None
+    reference: str | None
+    user: str
+
+
+class SaleOut(BaseModel):
+    reference: str
+    total: Decimal
+    movements: list[MovementOut]
+
+
+# ---- machines ---------------------------------------------------------------
+class MachineIn(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=20)]
+    kind: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+    brand: str | None = None
+    model: str | None = None
+    branch_id: int
+    location: str | None = None
+    purchased_on: date | None = None
+    warranty_until: date | None = None
+    next_service_on: date | None = None
+    technical_notes: str | None = None
+
+
+class MachineUpdate(BaseModel):
+    kind: str | None = None
+    brand: str | None = None
+    model: str | None = None
+    branch_id: int | None = None
+    location: str | None = None
+    warranty_until: date | None = None
+    next_service_on: date | None = None
+    status: MachineStatus | None = None
+    technical_notes: str | None = None
+
+
+class MachineOut(ORM):
+    id: int
+    code: str
+    kind: str
+    brand: str | None
+    model: str | None
+    branch: BranchOut
+    location: str | None
+    purchased_on: date | None
+    warranty_until: date | None
+    next_service_on: date | None
+    status: MachineStatus
+    technical_notes: str | None
+    open_incidents: int = 0
+
+
+class IncidentIn(BaseModel):
+    machine_id: int
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
+    out_of_service: bool = False
+
+
+class IncidentResolve(BaseModel):
+    resolution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
+
+
+class IncidentOut(BaseModel):
+    id: int
+    machine_id: int
+    machine: str
+    branch: str
+    reported_at: datetime
+    reported_by: str
+    description: str
+    resolved: bool
+    resolved_at: datetime | None
+    resolution: str | None
+
+
+class MaintenanceIn(BaseModel):
+    machine_id: int
+    done_on: date
+    kind: Literal['preventive', 'corrective']
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
+    cost: Annotated[Decimal, Field(ge=0)] | None = None
+    done_by: str | None = None
+    next_service_on: date | None = None
+
+
+class MaintenanceOut(ORM):
+    id: int
+    machine_id: int
+    done_on: date
+    kind: str
+    description: str
+    cost: Decimal | None
+    done_by: str | None
+
+
+class MachineDetail(BaseModel):
+    machine: MachineOut
+    incidents: list[IncidentOut]
+    maintenances: list[MaintenanceOut]
+
+
+# ---- notifications and messages --------------------------------------------
+class NotificationOut(BaseModel):
+    id: int
+    created_at: datetime
+    kind: str
+    title: str
+    body: str | None
+    link: str | None
+    read: bool
+
+
+class MessageIn(BaseModel):
+    channel: Literal['whatsapp', 'email', 'system']
+    audience: Literal['members:all', 'members:branch', 'members:overdue', 'staff:all', 'staff:teacher',
+                      'staff:advisor', 'member']
+    branch_id: int | None = None
+    member_id: int | None = None
+    subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=150)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
+
+
+class MessageOut(BaseModel):
+    id: int
+    created_at: datetime
+    channel: str
+    audience: str
+    subject: str
+    body: str
+    recipients: list[dict]
+    sent_by: str | None
+    status: str
+
+
+# ---- audit ------------------------------------------------------------------
+class AuditOut(BaseModel):
+    id: int
+    at: datetime
+    user: str | None
+    action: str
+    entity: str
+    entity_id: int | None
+    detail: dict | None

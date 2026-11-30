@@ -1,0 +1,54 @@
+"""Login, current user, password change and notification preferences (RNF 1.11, RSW 10.1.5, RSW 11.1.3)."""
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select
+
+from .. import audit
+from ..deps import DB, CurrentUser
+from ..models import User
+from ..permissions import permissions_for
+from ..schemas import Me, PasswordChange, Preferences, Token
+from ..security import create_token, hash_password, verify_password
+
+router = APIRouter(prefix='/auth', tags=['auth'])
+
+
+def me_out(user: User) -> Me:
+    return Me.model_validate({**{c: getattr(user, c) for c in Me.model_fields if hasattr(user, c)},
+                              'permissions': permissions_for(user.role),
+                              'branch_name': user.branch.name if user.branch else None})
+
+
+@router.post('/token', response_model=Token)
+def login(db: DB, form: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    user = db.scalar(select(User).where(User.username == form.username.strip().lower()))
+    if user is None or not user.is_active or not verify_password(form.password, user.password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'Usuario o contraseña incorrectos')
+    audit.record(db, user, 'login', 'user', user.id)
+    db.commit()
+    return Token(access_token=create_token(user.id, user.role.value))
+
+
+@router.get('/me', response_model=Me)
+def me(user: CurrentUser):
+    return me_out(user)
+
+
+@router.post('/password', status_code=204)
+def change_password(body: PasswordChange, user: CurrentUser, db: DB):
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, 'La contraseña actual no es correcta')
+    user.password_hash = hash_password(body.new_password)
+    user.must_change_password = False
+    audit.record(db, user, 'password_change', 'user', user.id)
+    db.commit()
+
+
+@router.put('/preferences', response_model=Me)
+def set_preferences(body: Preferences, user: CurrentUser, db: DB):
+    user.preferences = body.model_dump()
+    audit.record(db, user, 'update', 'user_preferences', user.id, body.model_dump())
+    db.commit()
+    return me_out(user)
