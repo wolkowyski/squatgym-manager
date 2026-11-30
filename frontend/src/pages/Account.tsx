@@ -1,0 +1,52 @@
+import { Alert, Button, Grid, Paper, PasswordInput, Stack, Switch, Text, Title } from '@mantine/core'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { api } from '../api'
+import { PageHeader, useAction } from '../components'
+import { ROLE_LABEL } from '../format'
+import { useSession } from '../session'
+
+/** RSW 10.1.5 (password change) and RSW 9.1.4 / 11.1.3 (notification preferences). */
+export default function Account() {
+  const { me } = useSession()
+  const queryClient = useQueryClient()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const change = useAction(() => api.post('/auth/password', { current_password: current, new_password: next }), {
+    success: 'Contraseña actualizada', onSuccess: () => { setCurrent(''); setNext(''); setRepeat(''); queryClient.invalidateQueries({ queryKey: ['me'] }) },
+  })
+  const prefs = useAction((p: { email: boolean; in_app: boolean }) => api.put('/auth/preferences', p), {
+    success: 'Preferencias guardadas', onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  })
+  const mismatch = repeat.length > 0 && next !== repeat
+  return (
+    <>
+      <PageHeader title="Mi cuenta" description={`${me.full_name}, ${ROLE_LABEL[me.role]}${me.branch_name ? ` en ${me.branch_name}` : ''}`} />
+      {me.must_change_password && <Alert color="yellow" mb="lg">Estás usando una contraseña temporal. Cambiala antes de seguir.</Alert>}
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 6 }}>
+          <Paper withBorder p="lg">
+            <Title order={3} mb="md">Cambiar contraseña</Title>
+            <Stack>
+              <PasswordInput label="Contraseña actual" value={current} onChange={(e) => setCurrent(e.currentTarget.value)} />
+              <PasswordInput label="Contraseña nueva" description="Al menos 8 caracteres" value={next} onChange={(e) => setNext(e.currentTarget.value)} />
+              <PasswordInput label="Repetila" value={repeat} onChange={(e) => setRepeat(e.currentTarget.value)} error={mismatch ? 'No coinciden' : undefined} />
+              <Button onClick={() => change.mutate(undefined)} disabled={!current || next.length < 8 || next !== repeat} loading={change.isPending}>Cambiar contraseña</Button>
+            </Stack>
+          </Paper>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 6 }}>
+          <Paper withBorder p="lg">
+            <Title order={3} mb="md">Avisos</Title>
+            <Stack>
+              <Switch label="Ver avisos en el sistema" checked={me.preferences.in_app} onChange={(e) => prefs.mutate({ ...me.preferences, in_app: e.currentTarget.checked })} />
+              <Switch label="Recibir además una copia por correo" checked={me.preferences.email} onChange={(e) => prefs.mutate({ ...me.preferences, email: e.currentTarget.checked })} />
+              <Text size="sm" c="dimmed">El envío de correos está simulado: las copias quedan en la bandeja de Mensajes.</Text>
+            </Stack>
+          </Paper>
+        </Grid.Col>
+      </Grid>
+    </>
+  )
+}

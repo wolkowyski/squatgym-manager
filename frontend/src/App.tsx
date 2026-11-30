@@ -1,0 +1,66 @@
+import { Center, Loader } from '@mantine/core'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Layout from './Layout'
+import Login from './pages/Login'
+import { SessionProvider, useCurrentUser, useSession } from './session'
+
+const Home = lazy(() => import('./pages/Home'))
+const EntryCheck = lazy(() => import('./pages/EntryCheck'))
+const Members = lazy(() => import('./pages/Members'))
+const MemberPage = lazy(() => import('./pages/MemberPage'))
+const Payments = lazy(() => import('./pages/Payments'))
+const Classes = lazy(() => import('./pages/Classes'))
+const ClassPage = lazy(() => import('./pages/ClassPage'))
+const Staff = lazy(() => import('./pages/Staff'))
+const Tasks = lazy(() => import('./pages/Tasks'))
+const StockPage = lazy(() => import('./pages/Stock'))
+const Machines = lazy(() => import('./pages/Machines'))
+const MachinePage = lazy(() => import('./pages/MachinePage'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Messages = lazy(() => import('./pages/Messages'))
+const Users = lazy(() => import('./pages/Users'))
+const Audit = lazy(() => import('./pages/Audit'))
+const Account = lazy(() => import('./pages/Account'))
+const NotificationsPage = lazy(() => import('./pages/Notifications'))
+
+function Guard({ permission, children }: { permission?: string; children: React.ReactNode }) {
+  const { can } = useSession()
+  if (permission && !can(permission)) return <Navigate to="/" replace />
+  return children
+}
+
+export default function App() {
+  const { me, loading, onLogin } = useCurrentUser()
+  if (loading) return <Center h="100vh"><Loader /></Center>
+  if (!me) return <Login onLogin={onLogin} />
+  return (
+    <SessionProvider me={me}>
+      <Layout>
+        <Suspense fallback={<Center py="xl"><Loader /></Center>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/ingreso" element={<Guard permission="checkins.write"><EntryCheck /></Guard>} />
+            <Route path="/socios" element={<Guard permission="members.read"><Members /></Guard>} />
+            <Route path="/socios/:id" element={<Guard permission="members.read"><MemberPage /></Guard>} />
+            <Route path="/pagos" element={<Guard permission="payments.read"><Payments /></Guard>} />
+            <Route path="/clases" element={<Classes />} />
+            <Route path="/clases/:id" element={<ClassPage />} />
+            <Route path="/personal" element={<Guard permission="staff.read"><Staff /></Guard>} />
+            <Route path="/tareas" element={<Tasks />} />
+            <Route path="/stock" element={<Guard permission="stock.read"><StockPage /></Guard>} />
+            <Route path="/maquinas" element={<Machines />} />
+            <Route path="/maquinas/:id" element={<MachinePage />} />
+            <Route path="/informes" element={<Guard permission="reports.read"><Reports /></Guard>} />
+            <Route path="/mensajes" element={<Guard permission="messages.send"><Messages /></Guard>} />
+            <Route path="/usuarios" element={<Guard permission="users.manage"><Users /></Guard>} />
+            <Route path="/auditoria" element={<Guard permission="audit.read"><Audit /></Guard>} />
+            <Route path="/notificaciones" element={<NotificationsPage />} />
+            <Route path="/mi-cuenta" element={<Account />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Layout>
+    </SessionProvider>
+  )
+}

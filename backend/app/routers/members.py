@@ -1,4 +1,5 @@
 """Members (RU1): registration, search, updates with history, status and documents."""
+import unicodedata
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
@@ -33,6 +34,10 @@ def branches(db: DB, _: Annotated[User, Depends(require('classes.read'))]):
 @router.get('/activities', response_model=list[ActivityOut])
 def activities(db: DB, _: Annotated[User, Depends(require('classes.read'))]):
     return db.scalars(select(Activity).order_by(Activity.name)).all()
+
+
+def _plain(text: str) -> str:
+    return unicodedata.normalize('NFKD', text).encode('ascii', 'ignore').decode().lower()
 
 
 def _load(db: Session, member_id: int) -> Member:
@@ -77,7 +82,8 @@ def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | No
         query = query.where(Member.status == MemberStatus.INACTIVE)
     elif estado:
         query = query.where(Member.status == MemberStatus.ACTIVE)
-    members = list(db.scalars(query.order_by(Member.last_name, Member.first_name)))
+    # Sorted in Python so accented surnames (Álvarez) sort like the unaccented ones.
+    members = sorted(db.scalars(query), key=lambda m: (_plain(m.last_name), _plain(m.first_name)))
     paid = paid_periods(db, [m.id for m in members]) if members else {}
     rows = []
     day = today()
