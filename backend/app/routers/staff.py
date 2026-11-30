@@ -1,0 +1,211 @@
+"""Staff, shifts, work days (RU5) and supervised tasks (RSW 10.1.3)."""
+from datetime import date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
+
+from .. import audit
+from ..db import now
+from ..deps import DB, CurrentUser, conflict, get_or_404, require
+from ..models import Branch, Employee, Role, Shift, Task, TaskStatus, User, WorkDay
+from ..permissions import can
+from ..schemas import (EmployeeBase, EmployeeOut, EmployeeUpdate, ShiftIn, TaskIn, TaskOut, TaskSupervise,
+                       WorkDayIn, WorkDayOut)
+from ..services.notifications import notify
+
+router = APIRouter(tags=['personal'])
+Reader = Annotated[User, Depends(require('staff.read'))]
+Writer = Annotated[User, Depends(require('staff.write'))]
+FIELDS = ['first_name', 'last_name', 'dni', 'job', 'branch_id', 'phone', 'email', 'is_active', 'performance_notes']
+WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
+
+def _query():
+    return select(Employee).options(selectinload(Employee.branch), selectinload(Employee.shifts),
+                                    selectinload(Employee.user))
+
+
+@router.get('/employees', response_model=list[EmployeeOut])
+def list_employees(db: DB, _: Reader, branch_id: int | None = None, job: Role | None = None,
+                   active: bool | None = True):
+    query = _query()
+    if branch_id:
+        query = query.where(Employee.branch_id == branch_id)
+    if job:
+        query = query.where(Employee.job == job)
+    if active is not None:
+        query = query.where(Employee.is_active.is_(active))
+    return db.scalars(query.order_by(Employee.last_name, Employee.first_name)).all()
+
+
+@router.post('/employees', response_model=EmployeeOut, status_code=201)
+def create_employee(body: EmployeeBase, db: DB, user: Writer):
+    """RSW 5.1.1."""
+    if db.scalar(select(Employee.id).where(Employee.dni == body.dni)):
+        raise conflict(f'Ya existe un empleado con DNI {body.dni}')
+    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    employee = Employee(**body.model_dump())
+    db.add(employee)
+    db.flush()
+    audit.record(db, user, 'create', 'employee', employee.id, audit.snapshot(employee, FIELDS))
+    db.commit()
+    return db.scalar(_query().where(Employee.id == employee.id))
+
+
+@router.patch('/employees/{employee_id}', response_model=EmployeeOut)
+def update_employee(employee_id: int, body: EmployeeUpdate, db: DB, user: Writer):
+    """RSW 5.1.3: changes are kept in the audit history."""
+    employee = get_or_404(db, Employee, employee_id, 'Empleado')
+    before = audit.snapshot(employee, FIELDS)
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(employee, key, value)
+    audit.record(db, user, 'update', 'employee', employee.id, audit.diff(before, audit.snapshot(employee, FIELDS)))
+    db.commit()
+    return db.scalar(_query().where(Employee.id == employee.id))
+
+
+@router.put('/employees/{employee_id}/shifts', response_model=EmployeeOut)
+def set_shifts(employee_id: int, shifts: list[ShiftIn], db: DB, user: Writer):
+    """RSW 5.1.4: replaces the weekly shifts and notifies the employee of the change."""
+    employee = db.scalar(_query().where(Employee.id == employee_id)) or get_or_404(db, Employee, employee_id, 'Empleado')
+    for s in shifts:
+        if s.end_time <= s.start_time:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Cada turno debe terminar después de empezar')
+    before = sorted(f'{WEEKDAYS[s.weekday]} {s.start_time:%H:%M}-{s.end_time:%H:%M}' for s in employee.shifts)
+    employee.shifts = [Shift(**s.model_dump()) for s in shifts]
+    after = sorted(f'{WEEKDAYS[s.weekday]} {s.start_time:%H:%M}-{s.end_time:%H:%M}' for s in shifts)
+    if before != after:
+        audit.record(db, user, 'shifts', 'employee', employee.id, {'before': before, 'after': after})
+        if employee.user:
+            notify(db, 'shift_change', 'Cambiaron tus turnos', body='Nuevos turnos: ' + '; '.join(after),
+                   user_id=employee.user.id, link='/mi-cuenta')
+    db.commit()
+    return db.scalar(_query().where(Employee.id == employee.id))
+
+
+# ---- work days (RSW 5.1.5) ----------------------------------------------------
+def _hours(w: WorkDay) -> float | None:
+    if w.check_out is None:
+        return None
+    start, end = datetime.combine(w.day, w.check_in), datetime.combine(w.day, w.check_out)
+    return round((end - start).total_seconds() / 3600, 2)
+
+
+def workday_out(w: WorkDay) -> WorkDayOut:
+    return WorkDayOut(id=w.id, employee_id=w.employee_id, employee_name=w.employee.full_name, branch=w.branch.name,
+                      day=w.day, check_in=w.check_in, check_out=w.check_out, hours=_hours(w), notes=w.notes)
+
+
+@router.post('/workdays', response_model=WorkDayOut, status_code=201)
+def register_workday(body: WorkDayIn, db: DB, user: Annotated[User, Depends(require('workdays.write'))]):
+    get_or_404(db, Employee, body.employee_id, 'Empleado')
+    if body.check_out and body.check_out <= body.check_in:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La salida debe ser posterior a la entrada')
+    workday = WorkDay(**body.model_dump(), registered_by_id=user.id)
+    db.add(workday)
+    db.flush()
+    audit.record(db, user, 'create', 'workday', workday.id, body.model_dump())
+    db.commit()
+    db.refresh(workday)
+    return workday_out(workday)
+
+
+@router.patch('/workdays/{workday_id}/check-out', response_model=WorkDayOut)
+def check_out(workday_id: int, db: DB, user: Annotated[User, Depends(require('workdays.write'))]):
+    workday = get_or_404(db, WorkDay, workday_id, 'Jornada')
+    if workday.check_out:
+        raise conflict('La jornada ya tiene salida registrada')
+    workday.check_out = now().time().replace(second=0, microsecond=0)
+    audit.record(db, user, 'check_out', 'workday', workday.id, {'check_out': workday.check_out.isoformat()})
+    db.commit()
+    return workday_out(workday)
+
+
+@router.get('/workdays', response_model=list[WorkDayOut])
+def list_workdays(db: DB, _: Reader, employee_id: int | None = None, branch_id: int | None = None,
+                  since: date | None = None, until: date | None = None,
+                  limit: Annotated[int, Query(le=1000)] = 200):
+    """RSW 5.1.2: attendance history of the staff."""
+    query = select(WorkDay).options(selectinload(WorkDay.employee), selectinload(WorkDay.branch))
+    if employee_id:
+        query = query.where(WorkDay.employee_id == employee_id)
+    if branch_id:
+        query = query.where(WorkDay.branch_id == branch_id)
+    if since:
+        query = query.where(WorkDay.day >= since)
+    if until:
+        query = query.where(WorkDay.day <= until)
+    return [workday_out(w) for w in db.scalars(query.order_by(WorkDay.day.desc(), WorkDay.check_in).limit(limit))]
+
+
+# ---- tasks and supervision (RSW 10.1.3) -------------------------------------
+def task_out(t: Task) -> TaskOut:
+    return TaskOut(id=t.id, title=t.title, description=t.description, branch=t.branch.name,
+                   assigned_to_id=t.assigned_to_id, assigned_to=t.assigned_to.full_name,
+                   created_by=t.created_by.full_name, due_on=t.due_on, status=t.status, done_at=t.done_at,
+                   supervised_by=t.supervised_by.full_name if t.supervised_by else None,
+                   supervised_at=t.supervised_at, supervision_note=t.supervision_note)
+
+
+@router.get('/tasks', response_model=list[TaskOut])
+def list_tasks(db: DB, user: CurrentUser, status_: Annotated[TaskStatus | None, Query(alias='status')] = None,
+               branch_id: int | None = None):
+    """Managers see every task; the rest of the staff only theirs."""
+    query = select(Task)
+    if not can(user.role, 'tasks.assign'):
+        query = query.where(Task.assigned_to_id == user.id)
+    if status_:
+        query = query.where(Task.status == status_)
+    if branch_id:
+        query = query.where(Task.branch_id == branch_id)
+    return [task_out(t) for t in db.scalars(query.order_by(func.coalesce(Task.due_on, date.max), Task.id))]
+
+
+@router.post('/tasks', response_model=TaskOut, status_code=201)
+def create_task(body: TaskIn, db: DB, user: Annotated[User, Depends(require('tasks.assign'))]):
+    assignee = get_or_404(db, User, body.assigned_to_id, 'Usuario')
+    task = Task(**body.model_dump(), created_by_id=user.id)
+    db.add(task)
+    db.flush()
+    notify(db, 'task', f'Nueva tarea: {task.title}', body=task.description, user_id=assignee.id, link='/tareas')
+    audit.record(db, user, 'create', 'task', task.id, body.model_dump())
+    db.commit()
+    db.refresh(task)
+    return task_out(task)
+
+
+@router.post('/tasks/{task_id}/done', response_model=TaskOut)
+def complete_task(task_id: int, db: DB, user: CurrentUser):
+    task = get_or_404(db, Task, task_id, 'Tarea')
+    if task.assigned_to_id != user.id and not can(user.role, 'tasks.assign'):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'La tarea no está asignada a vos')
+    if task.status != TaskStatus.PENDING:
+        raise conflict('La tarea ya estaba completada')
+    task.status, task.done_at = TaskStatus.DONE, now()
+    audit.record(db, user, 'done', 'task', task.id)
+    db.commit()
+    return task_out(task)
+
+
+@router.post('/tasks/{task_id}/supervise', response_model=TaskOut)
+def supervise_task(task_id: int, body: TaskSupervise, db: DB,
+                   user: Annotated[User, Depends(require('tasks.assign'))]):
+    """Leaves a record of the supervision (who checked it, when and a note)."""
+    task = get_or_404(db, Task, task_id, 'Tarea')
+    if task.status != TaskStatus.DONE:
+        raise conflict('Solo se supervisan tareas completadas')
+    task.status, task.supervised_by_id, task.supervised_at, task.supervision_note = (
+        TaskStatus.SUPERVISED, user.id, now(), body.note)
+    audit.record(db, user, 'supervise', 'task', task.id, {'note': body.note})
+    db.commit()
+    db.refresh(task)
+    return task_out(task)
+
+
+@router.get('/staff-users', response_model=list[dict])
+def staff_users(db: DB, _: Annotated[User, Depends(require('tasks.assign'))]):
+    """Users that can receive tasks."""
+    rows = db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name))
+    return [{'id': u.id, 'name': u.full_name, 'role': u.role.value, 'branch_id': u.branch_id} for u in rows]
