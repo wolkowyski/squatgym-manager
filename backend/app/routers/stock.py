@@ -1,0 +1,203 @@
+"""Products, stock, internal sales and transfers between branches (RU6)."""
+import secrets
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from .. import audit
+from ..db import now, today
+from ..deps import DB, conflict, get_or_404, require
+from ..models import Branch, Member, MovementKind, Product, Stock, StockMovement, User
+from ..schemas import (MovementOut, ProductIn, ProductUpdate, PurchaseIn, SaleIn, SaleOut, StockRow, TransferIn)
+
+router = APIRouter(tags=['stock'])
+Reader = Annotated[User, Depends(require('stock.read'))]
+Writer = Annotated[User, Depends(require('stock.write'))]
+PRODUCT_FIELDS = ['name', 'category', 'description', 'price', 'min_stock', 'perishable']
+
+
+class ProductOut(ProductIn):
+    id: int
+
+
+def _locked_stock(db: Session, product_id: int, branch_id: int) -> Stock:
+    """Stock row locked until the end of the transaction (SELECT ... FOR UPDATE); created if missing."""
+    stock = db.scalar(select(Stock).where(Stock.product_id == product_id, Stock.branch_id == branch_id)
+                      .with_for_update())
+    if stock is None:
+        stock = Stock(product_id=product_id, branch_id=branch_id, quantity=0)
+        db.add(stock)
+        db.flush()
+    return stock
+
+
+def movement_out(m: StockMovement, members: dict[int, str] | None = None) -> MovementOut:
+    return MovementOut(id=m.id, at=m.at, kind=m.kind, product=m.product.name, branch=m.branch.name,
+                       quantity=m.quantity, unit_price=m.unit_price,
+                       member_name=(members or {}).get(m.member_id) if m.member_id else None,
+                       reference=m.reference, user=m.user.full_name)
+
+
+def _movements(db: Session, ids: list[int]) -> list[MovementOut]:
+    rows = list(db.scalars(select(StockMovement).where(StockMovement.id.in_(ids))
+                           .options(selectinload(StockMovement.product), selectinload(StockMovement.branch),
+                                    selectinload(StockMovement.user)).order_by(StockMovement.id)))
+    member_ids = {m.member_id for m in rows if m.member_id}
+    names = {m.id: f'{m.first_name} {m.last_name}'
+             for m in db.scalars(select(Member).where(Member.id.in_(member_ids)))} if member_ids else {}
+    return [movement_out(m, names) for m in rows]
+
+
+# ---- products ---------------------------------------------------------------
+@router.get('/products', response_model=list[ProductOut])
+def list_products(db: DB, _: Reader):
+    return [ProductOut.model_validate(p, from_attributes=True)
+            for p in db.scalars(select(Product).order_by(Product.category, Product.name))]
+
+
+@router.post('/products', response_model=ProductOut, status_code=201)
+def create_product(body: ProductIn, db: DB, user: Writer):
+    if db.scalar(select(Product.id).where(func.lower(Product.name) == body.name.lower())):
+        raise conflict('Ya existe un producto con ese nombre')
+    product = Product(**body.model_dump())
+    db.add(product)
+    db.flush()
+    audit.record(db, user, 'create', 'product', product.id, audit.snapshot(product, PRODUCT_FIELDS))
+    db.commit()
+    return ProductOut.model_validate(product, from_attributes=True)
+
+
+@router.patch('/products/{product_id}', response_model=ProductOut)
+def update_product(product_id: int, body: ProductUpdate, db: DB, user: Writer):
+    product = get_or_404(db, Product, product_id, 'Producto')
+    before = audit.snapshot(product, PRODUCT_FIELDS)
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(product, key, value)
+    audit.record(db, user, 'update', 'product', product.id, audit.diff(before, audit.snapshot(product, PRODUCT_FIELDS)))
+    db.commit()
+    return ProductOut.model_validate(product, from_attributes=True)
+
+
+# ---- stock ------------------------------------------------------------------
+@router.get('/stock', response_model=list[StockRow])
+def stock_table(db: DB, _: Reader, branch_id: int | None = None, only_alerts: bool = False):
+    """RSW 6.1.5: flags low stock and products that expire within 30 days."""
+    query = select(Stock).options(selectinload(Stock.product), selectinload(Stock.branch))
+    if branch_id:
+        query = query.where(Stock.branch_id == branch_id)
+    limit_day = today() + timedelta(days=30)
+    rows = []
+    for s in db.scalars(query):
+        low = s.quantity <= s.product.min_stock
+        expiring = bool(s.expires_on and s.quantity > 0 and s.expires_on <= limit_day)
+        if only_alerts and not (low or expiring):
+            continue
+        rows.append(StockRow(product_id=s.product_id, product=s.product.name, category=s.product.category,
+                             price=s.product.price, min_stock=s.product.min_stock, branch_id=s.branch_id,
+                             branch=s.branch.name, quantity=s.quantity, expires_on=s.expires_on, low=low,
+                             expiring=expiring))
+    return sorted(rows, key=lambda r: (r.category, r.product, r.branch_id))
+
+
+@router.post('/stock/purchases', response_model=list[MovementOut], status_code=201)
+def purchase(body: PurchaseIn, db: DB, user: Writer):
+    """Ingreso de mercadería (RSW 6.1.1)."""
+    product = get_or_404(db, Product, body.product_id, 'Producto')
+    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    stock = _locked_stock(db, product.id, body.branch_id)
+    stock.quantity += body.quantity
+    if body.expires_on and (stock.expires_on is None or body.expires_on < stock.expires_on or stock.quantity
+                            == body.quantity):
+        stock.expires_on = body.expires_on
+    movement = StockMovement(at=now(), kind=MovementKind.PURCHASE, product_id=product.id, branch_id=body.branch_id,
+                             quantity=body.quantity, user_id=user.id)
+    db.add(movement)
+    db.flush()
+    audit.record(db, user, 'purchase', 'stock', product.id, body.model_dump())
+    db.commit()
+    return _movements(db, [movement.id])
+
+
+@router.post('/stock/sales', response_model=SaleOut, status_code=201)
+def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell'))]):
+    """RSW 6.1.2 / 6.1.3: internal sale; the stock is updated in the same transaction."""
+    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    if body.member_id:
+        get_or_404(db, Member, body.member_id, 'Socio')
+    reference = f'V-{now():%Y%m%d}-{secrets.token_hex(3).upper()}'
+    ids, total = [], Decimal('0')
+    # Lock rows in product order so two sales with the same products cannot deadlock.
+    for item in sorted(body.items, key=lambda i: i.product_id):
+        product = get_or_404(db, Product, item.product_id, 'Producto')
+        stock = _locked_stock(db, product.id, body.branch_id)
+        if stock.quantity < item.quantity:
+            db.rollback()
+            raise conflict(f'Stock insuficiente de {product.name}: hay {stock.quantity}')
+        stock.quantity -= item.quantity
+        movement = StockMovement(at=now(), kind=MovementKind.SALE, product_id=product.id, branch_id=body.branch_id,
+                                 quantity=-item.quantity, unit_price=product.price, member_id=body.member_id,
+                                 reference=reference, user_id=user.id)
+        db.add(movement)
+        db.flush()
+        ids.append(movement.id)
+        total += product.price * item.quantity
+    audit.record(db, user, 'sale', 'stock', None, {'reference': reference, 'total': total,
+                                                    'items': [i.model_dump() for i in body.items]})
+    db.commit()
+    return SaleOut(reference=reference, total=total, movements=_movements(db, ids))
+
+
+@router.post('/stock/transfers', response_model=list[MovementOut], status_code=201)
+def transfer(body: TransferIn, db: DB, user: Writer):
+    """RSW 6.1.4: origin, destination and who did it."""
+    if body.from_branch_id == body.to_branch_id:
+        raise conflict('El origen y el destino deben ser sucursales distintas')
+    product = get_or_404(db, Product, body.product_id, 'Producto')
+    for branch_id in (body.from_branch_id, body.to_branch_id):
+        get_or_404(db, Branch, branch_id, 'Sucursal')
+    # Always lock in branch id order (deadlock-free with transfers in the other direction).
+    first, second = sorted([body.from_branch_id, body.to_branch_id])
+    locked = {first: _locked_stock(db, product.id, first), second: _locked_stock(db, product.id, second)}
+    origin, destination = locked[body.from_branch_id], locked[body.to_branch_id]
+    if origin.quantity < body.quantity:
+        db.rollback()
+        raise conflict(f'Stock insuficiente de {product.name} en el origen: hay {origin.quantity}')
+    origin.quantity -= body.quantity
+    destination.quantity += body.quantity
+    if origin.expires_on and (destination.expires_on is None or origin.expires_on < destination.expires_on):
+        destination.expires_on = origin.expires_on
+    reference = f'T-{now():%Y%m%d}-{secrets.token_hex(3).upper()}'
+    moves = [StockMovement(at=now(), kind=MovementKind.TRANSFER_OUT, product_id=product.id,
+                           branch_id=body.from_branch_id, quantity=-body.quantity, reference=reference,
+                           user_id=user.id),
+             StockMovement(at=now(), kind=MovementKind.TRANSFER_IN, product_id=product.id,
+                           branch_id=body.to_branch_id, quantity=body.quantity, reference=reference, user_id=user.id)]
+    db.add_all(moves)
+    db.flush()
+    audit.record(db, user, 'transfer', 'stock', product.id, {**body.model_dump(), 'reference': reference})
+    db.commit()
+    return _movements(db, [m.id for m in moves])
+
+
+@router.get('/stock/movements', response_model=list[MovementOut])
+def movements(db: DB, _: Reader, branch_id: int | None = None, product_id: int | None = None,
+              kind: MovementKind | None = None, since: date | None = None, until: date | None = None,
+              limit: Annotated[int, Query(le=1000)] = 200):
+    """RSW 6.1.6: history of stock movements and sales."""
+    query = select(StockMovement.id)
+    if branch_id:
+        query = query.where(StockMovement.branch_id == branch_id)
+    if product_id:
+        query = query.where(StockMovement.product_id == product_id)
+    if kind:
+        query = query.where(StockMovement.kind == kind)
+    if since:
+        query = query.where(func.date(StockMovement.at) >= since)
+    if until:
+        query = query.where(func.date(StockMovement.at) <= until)
+    ids = list(db.scalars(query.order_by(StockMovement.at.desc()).limit(limit)))
+    return sorted(_movements(db, ids), key=lambda m: m.at, reverse=True)
