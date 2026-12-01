@@ -9,9 +9,12 @@ export const tokenStore = {
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** Field errors, when the API returns them ({ message, fields }). */
+  fields: Record<string, string>
+  constructor(status: number, message: string, fields: Record<string, string> = {}) {
     super(message)
     this.status = status
+    this.fields = fields
   }
 }
 
@@ -29,6 +32,7 @@ function url(path: string, params?: Params) {
 function detailOf(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown })?.detail
   if (typeof detail === 'string') return detail
+  if (detail && typeof detail === 'object' && 'message' in detail) return String((detail as { message: unknown }).message)
   if (Array.isArray(detail) && detail.length) {
     // FastAPI validation errors: show the first one in plain words.
     const first = detail[0] as { loc?: string[]; msg?: string }
@@ -55,7 +59,8 @@ async function request<T>(method: string, path: string, options: { params?: Para
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null)
-    throw new ApiError(response.status, detailOf(data, `Error ${response.status}`))
+    const fields = (data as { detail?: { fields?: Record<string, string> } })?.detail?.fields ?? {}
+    throw new ApiError(response.status, detailOf(data, `Error ${response.status}`), fields)
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>

@@ -43,10 +43,10 @@ def _safe(text) -> str:
 
 
 def receipt(number: int, member: str, dni: str, period: str, amount: str, method: str, paid_at, branch: str,
-            registered_by: str, voided: bool) -> bytes:
+            registered_by: str, voided: bool, extra: list[tuple[str, str]] = ()) -> bytes:
     doc = _Doc(f'Comprobante de pago N.º {number:06d}', f'Emitido el {fdatetime(paid_at)} en {branch}')
     rows = [('Socio', member), ('DNI', dni), ('Período', period), ('Importe', amount), ('Medio de pago', method),
-            ('Registrado por', registered_by)]
+            ('Registrado por', registered_by), *extra]
     for label, value in rows:
         doc.set_font('Helvetica', 'B', 11)
         doc.cell(45, 9, _safe(label))

@@ -12,7 +12,8 @@ from ..deps import DB, get_or_404, require
 from ..models import Branch, CheckIn, ClassSession, ClassStatus, Enrollment, Member, User
 from ..schemas import CheckInCreate, CheckInOut, Page
 from ..services.access import check_access
-from ..services.fees import fee_status, paid_periods
+from ..services.account import Account
+from ..services.fees import paid_periods
 
 router = APIRouter(tags=['asistencia'])
 Reader = Annotated[User, Depends(require('checkins.read'))]
@@ -39,8 +40,8 @@ def register_checkin(body: CheckInCreate, db: DB, user: Annotated[User, Depends(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Indicá el DNI o el socio')
     get_or_404(db, Branch, body.branch_id, 'Sucursal')
     day = today()
-    fees = fee_status(member, paid_periods(db, [member.id])[member.id], day)
-    access = check_access(member, fees, day)
+    account = Account(member, paid_periods(db, [member.id])[member.id], day)
+    access = check_access(member, account, day)
 
     blocks = list(access.blocks)
     session = None

@@ -21,11 +21,15 @@ def _guard(actor: User, role: Role | None) -> None:
     # A branch manager cannot create or promote users to management.
     if actor.role != Role.MANAGER and role == Role.MANAGER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo gerencia puede asignar el rol de gerencia')
+    # Portal accounts belong to a member, so they are created from the member's page.
+    if role == Role.MEMBER:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            'El acceso de un socio se crea desde su ficha (Dar acceso al portal)')
 
 
 @router.get('/users', response_model=list[UserOut])
 def list_users(db: DB, _: Manager):
-    return db.scalars(select(User).order_by(User.full_name)).all()
+    return db.scalars(select(User).where(User.role != Role.MEMBER).order_by(User.full_name)).all()
 
 
 @router.post('/users', response_model=UserOut, status_code=201)
@@ -45,6 +49,8 @@ def create_user(body: UserCreate, db: DB, actor: Manager):
 @router.patch('/users/{user_id}', response_model=UserOut)
 def update_user(user_id: int, body: UserUpdate, db: DB, actor: Manager):
     user = get_or_404(db, User, user_id, 'Usuario')
+    if user.role == Role.MEMBER:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El acceso de un socio se administra desde su ficha')
     _guard(actor, body.role or (user.role if user.role == Role.MANAGER else None))
     before = audit.snapshot(user, FIELDS)
     for key, value in body.model_dump(exclude_unset=True).items():

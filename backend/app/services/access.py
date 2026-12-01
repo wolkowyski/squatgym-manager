@@ -4,9 +4,8 @@ from datetime import date
 
 from ..config import get_settings
 from ..models import Member, MemberStatus
-from .fees import FeeStatus
+from .account import Account
 from .formatting import fdate as _fmt
-from .formatting import fperiod, money
 
 
 @dataclass
@@ -16,7 +15,7 @@ class AccessCheck:
     warnings: list[str] = field(default_factory=list)  # shown, but the member can come in
 
 
-def check_access(member: Member, fees: FeeStatus, today: date) -> AccessCheck:
+def check_access(member: Member, account: Account, today: date) -> AccessCheck:
     blocks, warnings = [], []
     if member.status != MemberStatus.ACTIVE:
         blocks.append('El socio está dado de baja')
@@ -28,11 +27,11 @@ def check_access(member: Member, fees: FeeStatus, today: date) -> AccessCheck:
     elif (certificate - today).days <= get_settings().warning_days:
         warnings.append(f'El certificado médico vence el {_fmt(certificate)}')
     if member.status == MemberStatus.ACTIVE:
-        if fees.overdue:
-            months = ', '.join(fperiod(p) for p in fees.overdue)
-            blocks.append(f'Cuota vencida: {months} (deuda {money(fees.debt)})')
-        elif fees.due_soon and fees.next_due:
-            warnings.append(f'La cuota vence el {_fmt(fees.next_due)}')
+        # The account state decides (permiteIngreso in the 2026 design): a debtor within the
+        # grace days comes in with a warning, a restricted account is blocked.
+        notice = account.entry_notice()
+        if notice:
+            (blocks if notice[0] == 'block' else warnings).append(notice[1])
     missing = [label for label, value in (('teléfono', member.phone), ('correo', member.email),
                                           ('fecha de nacimiento', member.birth_date)) if not value]
     if missing:

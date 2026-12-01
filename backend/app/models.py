@@ -25,6 +25,7 @@ class Role(str, enum.Enum):
     ADVISOR = 'advisor'                # Asesor de turno (sala de musculación)
     TEACHER = 'teacher'                # Profesor
     MAINTENANCE = 'maintenance'        # Personal de mantenimiento
+    MEMBER = 'member'                  # Socio (actor Alumno del diseño 2026): portal de autogestión
 
 
 class Timestamped:
@@ -52,6 +53,8 @@ class User(Timestamped, Base):
     role: Mapped[Role] = mapped_column(_enum(Role))
     branch_id: Mapped[int | None] = mapped_column(ForeignKey('branches.id'))
     employee_id: Mapped[int | None] = mapped_column(ForeignKey('employees.id'), unique=True)
+    # Only for the "member" role: the member this portal account belongs to.
+    member_id: Mapped[int | None] = mapped_column(ForeignKey('members.id'), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     # RU11 / RSW 9.1.4: which channels the user wants for notifications.
@@ -59,6 +62,7 @@ class User(Timestamped, Base):
 
     branch: Mapped[Branch | None] = relationship()
     employee: Mapped['Employee | None'] = relationship(back_populates='user')
+    member: Mapped['Member | None'] = relationship()
 
 
 class AuditLog(Base):
@@ -164,6 +168,11 @@ class Payment(Base):
     # RSW 3.1.4: corrections keep the original row; a voided payment no longer counts.
     voided: Mapped[bool] = mapped_column(Boolean, default=False)
     void_reason: Mapped[str | None] = mapped_column(String(200))
+    # Online payments (CU "Realizar Pago", 2026 design): data returned by the financial entity.
+    # Only the last four digits of the card are kept, never the full number.
+    transaction_id: Mapped[str | None] = mapped_column(String(40), index=True)
+    authorization_code: Mapped[str | None] = mapped_column(String(20))
+    card_last4: Mapped[str | None] = mapped_column(String(4))
 
     member: Mapped[Member] = relationship()
     branch: Mapped[Branch] = relationship()

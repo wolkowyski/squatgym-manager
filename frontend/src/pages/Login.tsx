@@ -13,6 +13,7 @@ const DEMO_USERS = [
   { username: 'asesor', who: 'Asesor de turno', note: 'control de ingreso e incidencias' },
   { username: 'profesora', who: 'Profesora', note: 'sus clases y la asistencia' },
   { username: 'mantenimiento', who: 'Mantenimiento', note: 'máquinas, incidencias y service' },
+  { username: 'socio', who: 'Socio', note: 'su estado de cuenta y el pago en línea (diseño 2026)' },
 ]
 
 export default function Login({ onLogin }: { onLogin: () => void }) {

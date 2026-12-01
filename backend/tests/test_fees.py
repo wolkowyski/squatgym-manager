@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from app.models import Activity, Member, MemberStatus, MemberStatusChange
 from app.services.access import check_access
+from app.services.account import Account
 from app.services.fees import fee_status
 
 
@@ -50,8 +51,8 @@ def test_re_enrolment_starts_a_new_billing_period():
 
 def test_access_blocked_by_overdue_fee_and_expired_certificate():
     m = member(cert=date(2026, 2, 28))
-    fs = fee_status(m, months((2026, 1)), date(2026, 3, 11))
-    access = check_access(m, fs, date(2026, 3, 11))
+    account = Account(m, months((2026, 1)), date(2026, 3, 11), grace_days=0)
+    access = check_access(m, account, date(2026, 3, 11))
     assert not access.allowed
     assert any('Cuota vencida' in b for b in access.blocks)
     assert any('Certificado médico vencido' in b for b in access.blocks)
@@ -60,8 +61,8 @@ def test_access_blocked_by_overdue_fee_and_expired_certificate():
 def test_access_allowed_with_warnings():
     m = member(cert=date(2026, 3, 12))
     m.email = None
-    fs = fee_status(m, months((2026, 1), (2026, 2)), date(2026, 3, 6))
-    access = check_access(m, fs, date(2026, 3, 6))
+    account = Account(m, months((2026, 1), (2026, 2)), date(2026, 3, 6), grace_days=0)
+    access = check_access(m, account, date(2026, 3, 6))
     assert access.allowed
     assert any('certificado' in w for w in access.warnings)
     assert any('cuota vence' in w for w in access.warnings)
@@ -70,7 +71,7 @@ def test_access_allowed_with_warnings():
 
 def test_no_certificate_blocks():
     m = member(cert=None)
-    access = check_access(m, fee_status(m, months((2026, 1)), date(2026, 1, 20)), date(2026, 1, 20))
+    access = check_access(m, Account(m, months((2026, 1)), date(2026, 1, 20), grace_days=0), date(2026, 1, 20))
     assert access.blocks == ['No presentó el certificado médico']
 
 

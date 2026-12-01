@@ -2,7 +2,7 @@ import { ActionIcon, AppShell, Badge, Burger, Group, Indicator, Menu, NavLink, P
   Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconDoorEnter, IconHistory,
-  IconHome, IconLogout, IconMessage, IconReceipt2, IconSettings, IconUserShield, IconUsers, IconUsersGroup, IconTool } from '@tabler/icons-react'
+  IconCreditCard, IconHome, IconLogout, IconMessage, IconReceipt2, IconSettings, IconUserShield, IconUsers, IconUsersGroup, IconTool } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -12,6 +12,11 @@ import Plate from './Plate'
 import { useSession } from './session'
 import { PLATE } from './theme'
 import type { Notification } from './types'
+
+const MEMBER_NAV = [
+  { to: '/', label: 'Mi estado de cuenta', icon: IconReceipt2 },
+  { to: '/pagar', label: 'Realizar pago', icon: IconCreditCard },
+]
 
 const NAV = [
   { to: '/', label: 'Inicio', icon: IconHome },
@@ -74,7 +79,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { me, can, branches, branchId, setBranchId, logout } = useSession()
   const [opened, { toggle, close }] = useDisclosure()
   const location = useLocation()
-  const items = NAV.filter((item) => !item.permission || can(item.permission))
+  const isMember = me.role === 'member'
+  const items = isMember ? MEMBER_NAV : NAV.filter((item) => !item.permission || can(item.permission))
 
   return (
     <AppShell header={{ height: 60 }} navbar={{ width: 236, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding="lg">
@@ -86,14 +92,14 @@ export default function Layout({ children }: { children: ReactNode }) {
             <Text className="display" fz={26} c="iron.9">SquatGym</Text>
           </Group>
           <Group gap="md" wrap="nowrap">
-            {branches.length > 1 && (
+            {!isMember && branches.length > 1 && (
               <Group gap={6} visibleFrom="xs" wrap="nowrap">
                 <Text size="sm" c="dimmed">Sucursal</Text>
                 <SegmentedControl size="xs" value={String(branchId)} onChange={(v) => setBranchId(Number(v))}
                   data={branches.map((b) => ({ value: String(b.id), label: b.name }))} />
               </Group>
             )}
-            <NotificationBell />
+            {!isMember && <NotificationBell />}
             <Menu position="bottom-end" width={220}>
               <Menu.Target>
                 <UnstyledButton aria-label="Menú de usuario">
@@ -126,7 +132,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <AppShell.Section>
           <Group gap={8} p="xs">
             <IconBarbell size={16} color="#8a94a4" />
-            <Text size="xs" c="#8a94a4">{me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
+            <Text size="xs" c="#8a94a4">{isMember ? `Socio de ${me.branch_name}` : me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
           </Group>
           {me.must_change_password && (
             <Badge color="yellow" variant="filled" fullWidth component={Link} to="/mi-cuenta" style={{ cursor: 'pointer' }}>

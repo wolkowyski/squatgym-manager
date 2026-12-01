@@ -1,4 +1,5 @@
 """Members (RU1): registration, search, updates with history, status and documents."""
+import secrets
 import unicodedata
 from typing import Annotated, Literal
 
@@ -9,11 +10,14 @@ from sqlalchemy.orm import Session, selectinload
 from .. import audit
 from ..db import today
 from ..deps import DB, conflict, get_or_404, require
-from ..models import Activity, AuditLog, Branch, Member, MemberDocument, MemberStatus, User
-from ..schemas import (AccessOut, ActivityOut, AuditOut, BranchOut, DocumentOut, FeeStatusOut, MemberCreate, MemberDetail,
+from ..models import Activity, AuditLog, Branch, Member, MemberDocument, MemberStatus, Role, User
+from ..schemas import (AccessOut, AccountStateOut, ActivityOut, AuditOut, BranchOut, DocumentOut, FeeStatusOut,
+                       MemberCreate, MemberDetail, PortalAccess,
                        MemberListItem, MemberOut, MemberUpdate, Page, StatusChange, StatusHistoryOut)
 from ..services.access import check_access
-from ..services.fees import fee_status, paid_periods, record_status_change
+from ..services.account import Account
+from ..security import hash_password
+from ..services.fees import paid_periods, record_status_change
 
 router = APIRouter(tags=['socios'])
 Reader = Annotated[User, Depends(require('members.read'))]
@@ -50,13 +54,15 @@ def _load(db: Session, member_id: int) -> Member:
 
 
 def detail(db: Session, member: Member) -> MemberDetail:
-    fees = fee_status(member, paid_periods(db, [member.id])[member.id], today())
-    access = check_access(member, fees, today())
+    account = Account(member, paid_periods(db, [member.id])[member.id], today())
+    fees = account.fees
+    access = check_access(member, account, today())
     documents = db.scalars(select(MemberDocument).where(MemberDocument.member_id == member.id)
                            .order_by(MemberDocument.uploaded_at.desc()))
     return MemberDetail(
         member=MemberOut.model_validate(member), fees=FeeStatusOut(**fees.__dict__),
-        access=AccessOut(**access.__dict__),
+        account_state=AccountStateOut(**account.summary()), access=AccessOut(**access.__dict__),
+        portal_username=db.scalar(select(User.username).where(User.member_id == member.id)),
         status_history=[StatusHistoryOut.model_validate(c) for c in member.status_history],
         documents=[DocumentOut.model_validate(d) for d in documents])
 
@@ -88,8 +94,9 @@ def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | No
     rows = []
     day = today()
     for m in members:
-        fees = fee_status(m, paid[m.id], day)
-        access = check_access(m, fees, day)
+        account = Account(m, paid[m.id], day)
+        fees = account.fees
+        access = check_access(m, account, day)
         cert_ok = m.medical_certificate_until is not None and m.medical_certificate_until >= day
         keep = {
             None: True, 'activos': True, 'bajas': True,
@@ -101,6 +108,7 @@ def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | No
             rows.append(MemberListItem(
                 id=m.id, first_name=m.first_name, last_name=m.last_name, dni=m.dni, activity=m.activity.name,
                 branch=m.branch.name, status=m.status, fee_up_to_date=fees.up_to_date, debt=fees.debt,
+                account_state=account.state.name,
                 medical_certificate_until=m.medical_certificate_until, access=AccessOut(**access.__dict__)))
     return Page[MemberListItem](total=len(rows), items=rows[offset:offset + limit])
 
@@ -202,3 +210,26 @@ def delete_document(member_id: int, doc_id: int, db: DB, user: Writer):
     audit.record(db, user, 'delete', 'member_document', member_id, {'document_id': doc.id, 'filename': doc.filename})
     db.delete(doc)
     db.commit()
+
+
+@router.post('/members/{member_id}/portal-access', response_model=PortalAccess)
+def grant_portal_access(member_id: int, db: DB, user: Writer):
+    """2026 design: the member (actor Alumno) logs in to see the account and pay online.
+    The username is the DNI; the temporary password must be changed at the first login.
+    Calling it again resets the password."""
+    member = get_or_404(db, Member, member_id, 'Socio')
+    temporary = secrets.token_urlsafe(9)
+    account = db.scalar(select(User).where(User.member_id == member.id))
+    if account is None:
+        if db.scalar(select(User.id).where(User.username == member.dni)):
+            raise conflict(f'Ya existe un usuario {member.dni}')
+        account = User(username=member.dni, full_name=f'{member.first_name} {member.last_name}', role=Role.MEMBER,
+                       member_id=member.id, branch_id=member.branch_id, password_hash='')
+        db.add(account)
+    account.password_hash = hash_password(temporary)
+    account.must_change_password = True
+    account.is_active = True
+    db.flush()
+    audit.record(db, user, 'portal_access', 'member', member.id, {'username': account.username})
+    db.commit()
+    return PortalAccess(username=account.username, temporary_password=temporary)

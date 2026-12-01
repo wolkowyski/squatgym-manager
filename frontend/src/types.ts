@@ -1,5 +1,5 @@
 // Shapes of the API responses (see backend/app/schemas.py).
-export type Role = 'manager' | 'branch_manager' | 'secretary' | 'advisor' | 'teacher' | 'maintenance'
+export type Role = 'manager' | 'branch_manager' | 'secretary' | 'advisor' | 'teacher' | 'maintenance' | 'member'
 
 export interface Me {
   id: number
@@ -9,6 +9,7 @@ export interface Me {
   branch_id: number | null
   branch_name: string | null
   employee_id: number | null
+  member_id: number | null
   must_change_password: boolean
   preferences: { email: boolean; in_app: boolean }
   permissions: string[]
@@ -27,6 +28,17 @@ export interface Fees {
   next_due: string | null
   debt: string
   paid_until: string | null
+  overdue_since: string | null
+}
+
+/** Account state of the 2026 design (State pattern). */
+export type AccountStateName = 'Habilitada' | 'Deudora' | 'Restringida'
+export interface AccountState {
+  name: AccountStateName
+  allows_entry: boolean
+  days_overdue: number
+  grace_days: number
+  last_day_allowed: string | null
 }
 
 export interface Member {
@@ -56,6 +68,7 @@ export interface MemberRow {
   status: 'active' | 'inactive'
   fee_up_to_date: boolean
   debt: string
+  account_state: AccountStateName
   medical_certificate_until: string | null
   access: Access
 }
@@ -65,7 +78,9 @@ export interface DocumentInfo { id: number; kind: string; filename: string; cont
 export interface MemberDetail {
   member: Member
   fees: Fees
+  account_state: AccountState
   access: Access
+  portal_username: string | null
   status_history: { status: 'active' | 'inactive'; at: string; reason: string | null }[]
   documents: DocumentInfo[]
 }
@@ -82,9 +97,33 @@ export interface Payment {
   registered_by: string
   voided: boolean
   void_reason: string | null
+  transaction_id: string | null
+  authorization_code: string | null
+  card_last4: string | null
 }
 
-export interface Account { member_id: number; member_name: string; monthly_fee: string; fees: Fees; payments: Payment[] }
+export interface Account { member_id: number; member_name: string; monthly_fee: string; fees: Fees; account_state: AccountState; payments: Payment[] }
+
+// Member portal (CU "Consultar Estado de Cuenta" and "Realizar Pago")
+export interface PortalAccount {
+  member_name: string
+  activity: string
+  monthly_fee: string
+  branch: string
+  fees: Fees
+  account_state: AccountState
+  amount_due: string
+  payments: Payment[]
+}
+export interface Card { number: string; holder: string; expiry: string; cvv: string }
+export interface PortalPaymentResult {
+  transaction_id: string
+  authorization_code: string
+  amount: string
+  card_last4: string
+  payments: Payment[]
+  account_state: AccountState
+}
 
 export interface CheckIn {
   id: number

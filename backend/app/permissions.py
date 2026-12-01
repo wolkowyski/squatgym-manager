@@ -7,7 +7,7 @@ from .models import Role
 
 M, BM, SEC, ADV, TEA, MNT = (Role.MANAGER, Role.BRANCH_MANAGER, Role.SECRETARY, Role.ADVISOR,
                              Role.TEACHER, Role.MAINTENANCE)
-ALL = {M, BM, SEC, ADV, TEA, MNT}
+ALL = {M, BM, SEC, ADV, TEA, MNT}  # the staff; members only use their portal
 
 PERMISSIONS: dict[str, set[Role]] = {
     # RU1
@@ -45,6 +45,8 @@ PERMISSIONS: dict[str, set[Role]] = {
     'users.manage': {M, BM},
     'tasks.assign': {M, BM},
     'audit.read': {M, BM},
+    # 2026 design, actor Alumno: "Consultar Estado de Cuenta" and "Realizar Pago" for themselves
+    'portal.use': {Role.MEMBER},
 }
 
 

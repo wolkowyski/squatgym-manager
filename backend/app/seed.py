@@ -21,7 +21,7 @@ from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Emplo
                      MachineStatus, Maintenance, Member, MemberStatus, MemberStatusChange, Message, MovementKind,
                      Payment, Product, Role, Shift, Stock, StockMovement, Task, TaskStatus, User, WorkDay)
 from .security import hash_password
-from .services.fees import add_months, due_date, month_start
+from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
 
 DEMO_PASSWORD = 'squatgym'
 FIRST = ['Agustina', 'Lucas', 'Martina', 'Mateo', 'Sofía', 'Benjamín', 'Valentina', 'Santiago', 'Camila', 'Joaquín',
@@ -75,6 +75,7 @@ class Seeder:
         self.staff()
         self.members()
         self.payments()
+        self.portal_user()
         self.classes()
         self.checkins()
         self.stock()
@@ -166,6 +167,27 @@ class Seeder:
                                                                                    'Lesión', None])))
             db.add(member)
             self.member_list.append(member)
+        db.flush()
+
+    # ---- member portal (2026 design) -------------------------------------------------
+    def portal_user(self) -> None:
+        """User "socio": a member of Centro with an overdue fee, to try the CU "Realizar Pago"."""
+        db, t = self.db, self.today
+        paid = paid_periods(db, [m.id for m in self.member_list])
+        candidates = [m for m in self.member_list
+                      if m.status == MemberStatus.ACTIVE and m.branch is self.branches[0]
+                      and m.medical_certificate_until and m.medical_certificate_until > t + timedelta(days=30)]
+        member = next((m for m in candidates if fee_status(m, paid[m.id], t).overdue), None)
+        if member is None:  # make one: remove the payments of the last two months
+            member = candidates[0]
+            for p in db.scalars(select(Payment).where(Payment.member_id == member.id,
+                                                      Payment.period >= add_months(month_start(t), -1))):
+                db.delete(p)
+            db.flush()
+        user = User(username='socio', full_name=f'{member.first_name} {member.last_name}', role=Role.MEMBER,
+                    member_id=member.id, branch=member.branch, password_hash=hash_password(DEMO_PASSWORD))
+        db.add(user)
+        self.users['socio'] = user
         db.flush()
 
     # ---- payments -------------------------------------------------------------
@@ -420,7 +442,7 @@ def main() -> None:
             return
         Seeder(db).run()
         print(f'Datos de demo cargados. Usuarios con contraseña "{DEMO_PASSWORD}": gerencia, encargado, secretaria, '
-              'asesor, profesora, mantenimiento.')
+              'asesor, profesora, mantenimiento, y socio (portal del socio).')
 
 
 if __name__ == '__main__':

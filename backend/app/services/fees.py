@@ -50,6 +50,7 @@ class FeeStatus:
     next_due: date | None = None  # next due date that has not passed yet
     debt: Decimal = Decimal('0')
     paid_until: date | None = None  # last consecutive paid period
+    overdue_since: date | None = None  # due date of the oldest unpaid period that is overdue
 
 
 def billing_start(member: Member) -> date:
@@ -92,6 +93,7 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
         up_to_date=not overdue, overdue=overdue, pending=pending, due_soon=due_soon,
         next_due=due(pending[0]) if pending else due_date(add_months(paid_until or month_start(today), 1)),
         debt=member.activity.monthly_fee * len(overdue), paid_until=paid_until,
+        overdue_since=due(overdue[0]) if overdue else None,
     )
 
 

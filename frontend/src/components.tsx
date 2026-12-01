@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { api } from './api'
 import { useSession } from './session'
 import { branchColor } from './theme'
-import type { MemberRow, Page } from './types'
+import type { AccountStateName, MemberRow, Page } from './types'
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
@@ -95,5 +95,17 @@ export function MemberPicker({ value, onChange, label = 'Socio', ...props }: {
       }}
       {...props}
     />
+  )
+}
+
+const STATE_COLOR: Record<AccountStateName, string> = { Habilitada: 'green', Deudora: 'yellow', Restringida: 'red' }
+
+/** State of the account (2026 design): Habilitada, Deudora or Restringida. */
+export function AccountStateBadge({ name, size = 'md' }: { name: AccountStateName; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <Badge size={size} variant={name === 'Deudora' ? 'filled' : 'light'} color={STATE_COLOR[name]}
+      c={name === 'Deudora' ? 'dark' : undefined}>
+      Cuenta {name}
+    </Badge>
   )
 }

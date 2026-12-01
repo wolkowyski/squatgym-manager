@@ -11,9 +11,10 @@ from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, get_or_404, require
 from ..models import Branch, Member, Payment, User
-from ..schemas import AccountStatement, FeeStatusOut, Page, PaymentCreate, PaymentOut, PaymentVoid
+from ..schemas import AccountStatement, AccountStateOut, FeeStatusOut, Page, PaymentCreate, PaymentOut, PaymentVoid
 from ..services import pdf
-from ..services.fees import fee_status, month_start, paid_periods
+from ..services.account import Account
+from ..services.fees import month_start, paid_periods
 from ..services.formatting import fperiod, money
 
 router = APIRouter(tags=['pagos'])
@@ -26,7 +27,9 @@ METHODS = {'cash': 'Efectivo', 'transfer': 'Transferencia', 'debit': 'Tarjeta de
 def payment_out(p: Payment) -> PaymentOut:
     return PaymentOut(id=p.id, member_id=p.member_id, member_name=f'{p.member.first_name} {p.member.last_name}',
                       period=p.period, amount=p.amount, method=p.method, paid_at=p.paid_at, branch=p.branch.name,
-                      registered_by=p.registered_by.full_name, voided=p.voided, void_reason=p.void_reason)
+                      registered_by=p.registered_by.full_name, voided=p.voided, void_reason=p.void_reason,
+                      transaction_id=p.transaction_id, authorization_code=p.authorization_code,
+                      card_last4=p.card_last4)
 
 
 def _query():
@@ -39,6 +42,8 @@ def register_payment(body: PaymentCreate, db: DB, user: Writer):
     """RSW 3.1.1: amount, date and period. A period can be paid only once (unless voided)."""
     member = get_or_404(db, Member, body.member_id, 'Socio')
     get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    # Same lock as the online payment of the member portal, so both cannot pay the same period.
+    db.execute(select(Member.id).where(Member.id == member.id).with_for_update())
     period = month_start(body.period)
     if period in paid_periods(db, [member.id])[member.id]:
         raise conflict(f'El período {fperiod(period)} ya está pago')
@@ -80,11 +85,12 @@ def list_payments(db: DB, _: Reader, member_id: int | None = None, branch_id: in
 def account_statement(member_id: int, db: DB, _: Reader):
     """RSW 3.1.2: payments made, pending fees and due dates."""
     member = get_or_404(db, Member, member_id, 'Socio')
-    fees = fee_status(member, paid_periods(db, [member.id])[member.id], today())
+    account = Account(member, paid_periods(db, [member.id])[member.id], today())
     payments = db.scalars(_query().where(Payment.member_id == member_id).order_by(Payment.period.desc(),
                                                                                   Payment.paid_at.desc()))
     return AccountStatement(member_id=member.id, member_name=f'{member.first_name} {member.last_name}',
-                            monthly_fee=member.activity.monthly_fee, fees=FeeStatusOut(**fees.__dict__),
+                            monthly_fee=member.activity.monthly_fee, fees=FeeStatusOut(**account.fees.__dict__),
+                            account_state=AccountStateOut(**account.summary()),
                             payments=[payment_out(p) for p in payments])
 
 

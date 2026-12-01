@@ -35,6 +35,7 @@ class UserOut(ORM):
     role: Role
     branch_id: int | None
     employee_id: int | None
+    member_id: int | None = None
     is_active: bool
     must_change_password: bool
     preferences: dict
@@ -138,6 +139,16 @@ class FeeStatusOut(BaseModel):
     next_due: date | None
     debt: Decimal
     paid_until: date | None
+    overdue_since: date | None = None
+
+
+class AccountStateOut(BaseModel):
+    """State of the account (2026 design): Habilitada, Deudora or Restringida."""
+    name: str
+    allows_entry: bool
+    days_overdue: int
+    grace_days: int
+    last_day_allowed: date | None
 
 
 class AccessOut(BaseModel):
@@ -173,6 +184,7 @@ class MemberListItem(BaseModel):
     status: MemberStatus
     fee_up_to_date: bool
     debt: Decimal
+    account_state: str
     medical_certificate_until: date | None
     access: AccessOut
 
@@ -195,7 +207,9 @@ class DocumentOut(ORM):
 class MemberDetail(BaseModel):
     member: MemberOut
     fees: FeeStatusOut
+    account_state: AccountStateOut
     access: AccessOut
+    portal_username: str | None = None
     status_history: list[StatusHistoryOut]
     documents: list[DocumentOut]
 
@@ -230,6 +244,9 @@ class PaymentOut(ORM):
     registered_by: str
     voided: bool
     void_reason: str | None
+    transaction_id: str | None = None
+    authorization_code: str | None = None
+    card_last4: str | None = None
 
 
 class AccountStatement(BaseModel):
@@ -237,7 +254,49 @@ class AccountStatement(BaseModel):
     member_name: str
     monthly_fee: Decimal
     fees: FeeStatusOut
+    account_state: AccountStateOut
     payments: list[PaymentOut]
+
+
+# ---- member portal (CU "Realizar Pago", 2026 design) -------------------------
+class PortalAccount(BaseModel):
+    """CU "Consultar Estado de Cuenta": activities, amount to pay, due date and state."""
+    member_name: str
+    activity: str
+    monthly_fee: Decimal
+    branch: str
+    fees: FeeStatusOut
+    account_state: AccountStateOut
+    amount_due: Decimal
+    payments: list[PaymentOut]
+
+
+class CardIn(BaseModel):
+    # Plain strings on purpose: the app validates them itself (step 10 of the use case) and
+    # never echoes the card number back in a validation error.
+    number: str = ''
+    holder: str = ''
+    expiry: str = ''  # MM/AA
+    cvv: str = ''
+
+
+class PortalPaymentIn(BaseModel):
+    method: Literal['debit', 'credit']
+    card: CardIn
+
+
+class PortalPaymentResult(BaseModel):
+    transaction_id: str
+    authorization_code: str
+    amount: Decimal
+    card_last4: str
+    payments: list[PaymentOut]
+    account_state: AccountStateOut
+
+
+class PortalAccess(BaseModel):
+    username: str
+    temporary_password: str
 
 
 # ---- check-ins --------------------------------------------------------------

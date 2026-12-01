@@ -86,3 +86,26 @@ def test_double_submit_of_the_same_payment(engine, real_client):
             db.execute(delete(AuditLog).where(AuditLog.entity == 'payment', AuditLog.at >= datetime(2000, 1, 1),
                                               AuditLog.detail['period'].as_string() == period.isoformat()))
             db.commit()
+
+
+def test_two_online_payments_of_the_same_debt(engine, real_client):
+    """CU Realizar Pago: the member row lock makes the second request see the debt already paid,
+    so the financial entity is asked to charge it only once."""
+    from app.models import User
+    with Session(engine) as db:
+        member_id = db.scalar(select(User.member_id).where(User.username == 'socio'))
+        before = {p.id for p in db.scalars(select(Payment).where(Payment.member_id == member_id))}
+    h = token(real_client, 'socio')
+    body = {'method': 'credit', 'card': {'number': '4242424242424242', 'holder': 'Socio Demo', 'expiry': '12/30',
+                                         'cvv': '123'}}
+    try:
+        results = run_together(*[lambda: real_client.post('/api/portal/payments', json=body, headers=h)] * 2)
+        assert sorted(r.status_code for r in results) == [201, 409]
+        with Session(engine) as db:
+            new = db.scalars(select(Payment).where(Payment.member_id == member_id, Payment.id.not_in(before))).all()
+            assert len({p.transaction_id for p in new}) == 1
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(Payment).where(Payment.member_id == member_id, Payment.id.not_in(before)))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'payment', AuditLog.detail['transaction_id'].isnot(None)))
+            db.commit()

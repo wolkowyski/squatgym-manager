@@ -23,6 +23,8 @@ const Users = lazy(() => import('./pages/Users'))
 const Audit = lazy(() => import('./pages/Audit'))
 const Account = lazy(() => import('./pages/Account'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
+const PortalAccount = lazy(() => import('./pages/PortalAccount'))
+const PortalPay = lazy(() => import('./pages/PortalPay'))
 
 function Guard({ permission, children }: { permission?: string; children: React.ReactNode }) {
   const { can } = useSession()
@@ -38,6 +40,15 @@ export default function App() {
     <SessionProvider me={me}>
       <Layout>
         <Suspense fallback={<Center py="xl"><Loader /></Center>}>
+          {me.role === 'member' ? (
+            // Member portal (2026 design, actor Alumno).
+            <Routes>
+              <Route path="/" element={<PortalAccount />} />
+              <Route path="/pagar" element={<PortalPay />} />
+              <Route path="/mi-cuenta" element={<Account />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          ) : (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/ingreso" element={<Guard permission="checkins.write"><EntryCheck /></Guard>} />
@@ -59,6 +70,7 @@ export default function App() {
             <Route path="/mi-cuenta" element={<Account />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          )}
         </Suspense>
       </Layout>
     </SessionProvider>

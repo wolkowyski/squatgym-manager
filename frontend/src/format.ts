@@ -23,6 +23,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   advisor: 'Asesor/a de turno',
   teacher: 'Profesor/a',
   maintenance: 'Mantenimiento',
+  member: 'Socio',
 }
 
 export const METHOD_LABEL: Record<string, string> = {
@@ -52,7 +53,7 @@ export const ACTION_LABEL: Record<string, string> = {
   cancel: 'Cancelación', enroll: 'Inscripción', unenroll: 'Baja de inscripción', attendance: 'Asistencia',
   shifts: 'Cambio de turnos', sale: 'Venta', transfer: 'Transferencia', purchase: 'Ingreso de mercadería',
   resolve: 'Resolución', send: 'Envío', done: 'Tarea completada', supervise: 'Supervisión',
-  password_change: 'Cambio de contraseña', password_reset: 'Blanqueo de contraseña', check_out: 'Salida',
+  password_change: 'Cambio de contraseña', payment_rejected: 'Pago rechazado', portal_access: 'Acceso al portal', password_reset: 'Blanqueo de contraseña', check_out: 'Salida',
 }
 
 export const ENTITY_LABEL: Record<string, string> = {

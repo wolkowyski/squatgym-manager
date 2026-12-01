@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { Empty, useAction } from '../components'
+import { AccountStateBadge, Empty, useAction } from '../components'
 import { ACTION_LABEL, fdate, fdatetime, fperiod, METHOD_LABEL, money } from '../format'
 import { useSession } from '../session'
 import type { Account, AuditEntry, CheckIn, MemberDetail, Page, Payment } from '../types'
@@ -62,6 +62,19 @@ export default function MemberPage() {
     return api.upload(`/members/${id}/documents`, form)
   }, { success: 'Documento adjuntado', invalidate })
   const removeDoc = useAction((docId: number) => api.delete(`/members/${id}/documents/${docId}`), { success: 'Documento eliminado', invalidate })
+  // 2026 design: the member can see the account and pay online from the portal.
+  const portal = useAction(() => api.post<{ username: string; temporary_password: string }>(`/members/${id}/portal-access`), {
+    invalidate, onSuccess: (r) => modals.open({
+      title: 'Acceso al portal del socio',
+      children: (
+        <Stack gap="xs">
+          <Text size="sm">Pasale estos datos al socio. Al ingresar va a tener que cambiar la contraseña.</Text>
+          <Text>Usuario: <b>{r.username}</b></Text>
+          <Text>Contraseña temporal: <b style={{ fontFamily: 'monospace' }}>{r.temporary_password}</b></Text>
+        </Stack>
+      ),
+    }),
+  })
 
   const d = detail.data
   if (!d) return null
@@ -81,6 +94,11 @@ export default function MemberPage() {
         <Group>
           {can('payments.write') && m.status === 'active' && <Button onClick={pay.open}>Registrar pago</Button>}
           {can('members.write') && <Button variant="default" onClick={edit.open}>Editar datos</Button>}
+          {can('members.write') && m.status === 'active' && (
+            <Button variant="default" loading={portal.isPending} onClick={() => portal.mutate(undefined)}>
+              {d.portal_username ? 'Nueva clave del portal' : 'Dar acceso al portal'}
+            </Button>
+          )}
           {can('members.write') && (m.status === 'active'
             ? <Button variant="subtle" color="red" onClick={() => modals.openConfirmModal({
               title: 'Dar de baja al socio', children: <Text size="sm">Deja de generar cuotas. Se puede reinscribir más adelante.</Text>,
@@ -104,12 +122,18 @@ export default function MemberPage() {
           </Paper>
           {m.status === 'active' && (
             <Paper withBorder p="lg" mt="md">
-              <Text size="sm" c="dimmed">Deuda</Text>
+              <Group justify="space-between">
+                <Text size="sm" c="dimmed">Deuda</Text>
+                <AccountStateBadge name={d.account_state.name} size="sm" />
+              </Group>
               <Text className="display num" fz={44} c={owed.length ? 'plate.7' : 'green.8'}>{money(d.fees.debt)}</Text>
               <Text size="sm" c="dimmed" mt={4}>
                 {owed.length ? `Meses vencidos: ${owed.map(fperiod).join(', ')}` : d.fees.paid_until ? `Pagó hasta ${fperiod(d.fees.paid_until)}` : 'Sin pagos todavía'}
               </Text>
               {d.fees.next_due && <Text size="sm" c="dimmed">Próximo vencimiento: {fdate(d.fees.next_due)}</Text>}
+              {d.account_state.name === 'Deudora' && d.account_state.last_day_allowed && (
+                <Text size="sm" fw={600} mt={4}>Puede ingresar hasta el {fdate(d.account_state.last_day_allowed)}</Text>
+              )}
             </Paper>
           )}
         </Grid.Col>
@@ -134,6 +158,7 @@ export default function MemberPage() {
                   <Fact label="Socio desde">{fdate(m.joined_on)}</Fact>
                   <Fact label="Certificado médico hasta">{m.medical_certificate_until ? fdate(m.medical_certificate_until) : 'No presentó'}</Fact>
                   <Fact label="Cuota mensual">{money(m.activity.monthly_fee)}</Fact>
+                  <Fact label="Usuario del portal">{d.portal_username ?? 'Sin acceso'}</Fact>
                   <Fact label="Observaciones">{m.notes}</Fact>
                 </SimpleGrid>
               </Paper>
@@ -148,7 +173,7 @@ export default function MemberPage() {
                       <Table.Tr key={p.id} c={p.voided ? 'dimmed' : undefined} td={p.voided ? 'line-through' : undefined}>
                         <Table.Td>{fperiod(p.period)}</Table.Td>
                         <Table.Td className="num">{fdatetime(p.paid_at)}</Table.Td>
-                        <Table.Td>{METHOD_LABEL[p.method] ?? p.method}</Table.Td>
+                        <Table.Td>{METHOD_LABEL[p.method] ?? p.method}{p.transaction_id ? ' (en línea)' : ''}</Table.Td>
                         <Table.Td ta="right" className="num">{money(p.amount)}</Table.Td>
                         <Table.Td>
                           <Group gap={4} justify="flex-end" wrap="nowrap">
