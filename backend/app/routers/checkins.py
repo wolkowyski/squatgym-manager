@@ -11,6 +11,7 @@ from ..db import now, today
 from ..deps import DB, get_or_404, require
 from ..models import Branch, CheckIn, ClassSession, ClassStatus, Enrollment, Member, User
 from ..schemas import CheckInCreate, CheckInOut, Page
+from ..services import health
 from ..services.access import check_access
 from ..services.account import Account
 from ..services.fees import paid_periods
@@ -41,7 +42,7 @@ def register_checkin(body: CheckInCreate, db: DB, user: Annotated[User, Depends(
     get_or_404(db, Branch, body.branch_id, 'Sucursal')
     day = today()
     account = Account(member, paid_periods(db, [member.id])[member.id], day)
-    access = check_access(member, account, day)
+    access = check_access(member, account, day, health.latest_dates(db, [member.id]).get(member.id))
 
     blocks = list(access.blocks)
     session = None

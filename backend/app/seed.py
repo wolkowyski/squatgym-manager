@@ -17,11 +17,13 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine, today
-from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Employee, Enrollment, Incident, Machine,
-                     MachineStatus, Maintenance, Member, MemberStatus, MemberStatusChange, Message, MovementKind,
-                     Payment, Product, Role, Shift, Stock, StockMovement, Task, TaskStatus, User, WorkDay)
+from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Employee, Enrollment, HealthDeclaration,
+                     Incident, Machine, MachineStatus, Maintenance, Member, MemberStatus, MemberStatusChange, Message,
+                     MovementKind, Payment, Product, Role, Shift, Stock, StockMovement, Task, TaskStatus, User,
+                     WorkDay)
 from .security import hash_password
 from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
+from .services.health import QUESTIONS
 
 DEMO_PASSWORD = 'squatgym'
 FIRST = ['Agustina', 'Lucas', 'Martina', 'Mateo', 'Sofía', 'Benjamín', 'Valentina', 'Santiago', 'Camila', 'Joaquín',
@@ -81,6 +83,9 @@ class Seeder:
         self.stock()
         self.machines()
         self.extras()
+        # 2026 design. New data goes last so the random data above stays the same.
+        self.health_declarations()
+        self.portal_classes()
         db.commit()
 
     # ---- staff and users ----------------------------------------------------
@@ -188,6 +193,44 @@ class Seeder:
                     member_id=member.id, branch=member.branch, password_hash=hash_password(DEMO_PASSWORD))
         db.add(user)
         self.users['socio'] = user
+        db.flush()
+
+    def health_declarations(self) -> None:
+        """Most active members have a health declaration; some are older than a year and a few
+        report something. The "socio" user has none, so the demo shows how to complete it."""
+        db, rnd, t = self.db, self.rnd, self.today
+        portal = self.users['socio'].member_id
+        notes = {'injuries': 'Operación de rodilla derecha hace dos años; sin dolor.',
+                 'blood_pressure': 'Presión alta controlada con medicación.',
+                 'chronic': 'Asma leve; uso inhalador antes de entrenar.',
+                 'medication': 'Antihipertensivo diario.'}
+        for m in self.member_list:
+            if m.status != MemberStatus.ACTIVE or m.id == portal or rnd.random() < 0.12:
+                continue
+            answers = {key: False for key in QUESTIONS}
+            details = None
+            if rnd.random() < 0.18:
+                key = rnd.choice(list(notes))
+                answers[key] = True
+                details = notes[key]
+            at = _dt(t - timedelta(days=rnd.randint(5, 420)), rnd.randint(8, 21), rnd.randint(0, 59))
+            db.add(HealthDeclaration(member_id=m.id, submitted_at=at, answers=answers, details=details,
+                                     emergency_contact=f'{rnd.choice(FIRST)} {m.last_name}',
+                                     emergency_phone=self.phone(), signature=f'{m.first_name} {m.last_name}'))
+        db.flush()
+
+    def portal_classes(self) -> None:
+        """The "socio" user takes every class of their activity and branch, so the schedule and
+        the attendance history of the portal have data."""
+        db, rnd, t = self.db, self.rnd, self.today
+        member = db.get(Member, self.users['socio'].member_id)
+        for s in self.sessions:
+            if s.activity_id != member.activity_id or s.branch_id != member.branch_id:
+                continue
+            if any(e.member_id == member.id for e in s.enrollments):
+                continue
+            past = s.day < t
+            s.enrollments.append(Enrollment(member=member, attended=(rnd.random() < 0.75) if past else None))
         db.flush()
 
     # ---- payments -------------------------------------------------------------

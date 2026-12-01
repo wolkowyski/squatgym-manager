@@ -1,22 +1,32 @@
-"""Member portal, from the 2026 design (actor Alumno):
-CU "Consultar Estado de Cuenta" and CU "Realizar Pago" with an electronic payment.
+"""Member portal, from the 2026 design (actor Alumno): every use case of the actor.
+
+- Consultar Estado de Cuenta and Realizar Pago (the use case realized in the TPI 2).
+- Consultar Plan Contratado, Consultar Cronograma de Clases, Consultar Historial de
+  Asistencia and Completar Declaración Jurada de Salud.
+- Consultar Notificaciones and its preferences use the common endpoints
+  (/notifications and /auth/preferences), which every user has.
 
 The step numbers in the comments are the ones of the use case description in the final
 TPI2 (docs/diseno-2026): camino estándar and caminos alternativos 12.a and 12.b.
 """
+from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, not_found, require
-from ..models import Member, MemberStatus, Payment, User
-from ..schemas import AccountStateOut, FeeStatusOut, PortalAccount, PortalPaymentIn, PortalPaymentResult
-from ..services import pdf
+from ..models import (CheckIn, ClassSession, ClassStatus, Enrollment, HealthDeclaration, Member, MemberStatus,
+                      Payment, User)
+from ..schemas import (AccountStateOut, ActivityOut, BranchOut, FeeStatusOut, HealthDeclarationIn,
+                       HealthDeclarationOut, HealthForm, HealthQuestion, PortalAccount, PortalAttendance, PortalClass,
+                       PortalClassAttendance, PortalPaymentIn, PortalPaymentResult, PortalPlan, PortalVisit)
+from ..services import health, pdf
 from ..services.account import Account
-from ..services.fees import paid_periods
+from ..services.fees import month_start, paid_periods
 from ..services.formatting import fperiod, money
 from ..services.gateway import Card, FinancialEntity, get_financial_entity
 from .payments import METHODS, _query, payment_out
@@ -113,3 +123,109 @@ def my_receipt(payment_id: int, db: DB, user: MemberUser):
                           p.branch.name, p.registered_by.full_name, p.voided, extra=extra)
     return Response(content, media_type='application/pdf',
                     headers={'Content-Disposition': f'inline; filename="comprobante-{p.id:06d}.pdf"'})
+
+
+# ---- other use cases of the actor Alumno ----------------------------------------------
+def _week(day: date) -> tuple[date, date]:
+    monday = day - timedelta(days=day.weekday())
+    return monday, monday + timedelta(days=6)
+
+
+@router.get('/plan', response_model=PortalPlan)
+def my_plan(db: DB, user: MemberUser):
+    """CU Consultar Plan Contratado: the activity, its fee and what the member has up to date."""
+    member = _own_member(db, user)
+    account = _account(db, member)
+    monday, sunday = _week(today())
+    per_week = db.scalar(select(func.count(ClassSession.id)).where(
+        ClassSession.activity_id == member.activity_id, ClassSession.branch_id == member.branch_id,
+        ClassSession.day.between(monday, sunday), ClassSession.status != ClassStatus.CANCELLED))
+    declared = health.latest_dates(db, [member.id]).get(member.id)
+    return PortalPlan(member_name=f'{member.first_name} {member.last_name}',
+                      activity=ActivityOut.model_validate(member.activity),
+                      branch=BranchOut.model_validate(member.branch),
+                      joined_on=member.joined_on, paid_until=max(account.paid, default=None),
+                      next_due=account.fees.next_due,
+                      medical_certificate_until=member.medical_certificate_until,
+                      health_declaration_until=health.valid_until(declared) if declared else None,
+                      classes_per_week=per_week or 0)
+
+
+@router.get('/classes', response_model=list[PortalClass])
+def my_schedule(db: DB, user: MemberUser, week_of: date | None = None):
+    """CU Consultar Cronograma de Clases: the classes of the member's activity in their branch,
+    for one week, marking the ones the member is enrolled in."""
+    member = _own_member(db, user)
+    monday, sunday = _week(week_of or today())
+    sessions = db.scalars(select(ClassSession)
+                          .options(selectinload(ClassSession.enrollments), selectinload(ClassSession.teacher),
+                                   selectinload(ClassSession.activity))
+                          .where(ClassSession.activity_id == member.activity_id,
+                                 ClassSession.branch_id == member.branch_id, ClassSession.day.between(monday, sunday))
+                          .order_by(ClassSession.day, ClassSession.start_time))
+    return [PortalClass(id=s.id, activity=s.activity.name, day=s.day, start_time=s.start_time, end_time=s.end_time,
+                        room=s.room, teacher_name=s.teacher.full_name if s.teacher else None, capacity=s.capacity,
+                        enrolled=len(s.enrollments), status=s.status, cancel_reason=s.cancel_reason,
+                        i_am_enrolled=any(e.member_id == member.id for e in s.enrollments)) for s in sessions]
+
+
+@router.get('/attendance', response_model=PortalAttendance)
+def my_attendance(db: DB, user: MemberUser, days: Annotated[int, Query(ge=7, le=365)] = 90):
+    """CU Consultar Historial de Asistencia: entries to the gym and the classes attended or missed."""
+    member = _own_member(db, user)
+    since = today() - timedelta(days=days)
+    visits = list(db.scalars(select(CheckIn).options(selectinload(CheckIn.branch))
+                             .where(CheckIn.member_id == member.id, CheckIn.at >= since)
+                             .order_by(CheckIn.at.desc())))
+    class_ids = [v.class_session_id for v in visits if v.class_session_id]
+    sessions = {s.id: s for s in db.scalars(select(ClassSession).options(selectinload(ClassSession.activity))
+                                            .where(ClassSession.id.in_(class_ids)))} if class_ids else {}
+    enrollments = db.scalars(select(Enrollment).join(ClassSession)
+                             .options(selectinload(Enrollment.session).selectinload(ClassSession.activity))
+                             .where(Enrollment.member_id == member.id, ClassSession.day.between(since, today()),
+                                    ClassSession.status != ClassStatus.CANCELLED)
+                             .order_by(ClassSession.day.desc(), ClassSession.start_time.desc()))
+    classes = [PortalClassAttendance(day=e.session.day, start_time=e.session.start_time,
+                                     activity=e.session.activity.name, attended=e.attended) for e in enrollments]
+    first_of_month = month_start(today())
+    return PortalAttendance(
+        visits=[PortalVisit(at=v.at, branch=v.branch.name, allowed=v.allowed, reasons=v.reasons,
+                            class_name=sessions[v.class_session_id].activity.name
+                            if v.class_session_id in sessions else None) for v in visits],
+        classes=classes,
+        visits_this_month=sum(1 for v in visits if v.allowed and health.local_day(v.at) >= first_of_month),
+        classes_attended=sum(1 for c in classes if c.attended),
+        classes_missed=sum(1 for c in classes if c.attended is False))
+
+
+@router.get('/health-declaration', response_model=HealthForm)
+def my_health_declaration(db: DB, user: MemberUser):
+    """CU Completar Declaración Jurada de Salud: the questions and the current declaration."""
+    member = _own_member(db, user)
+    current = health.latest(db, member.id)
+    return HealthForm(questions=[HealthQuestion(key=k, text=t) for k, t in health.QUESTIONS.items()],
+                      current=health.declaration_out(current, today()) if current else None)
+
+
+@router.post('/health-declaration', response_model=HealthDeclarationOut, status_code=201)
+def submit_health_declaration(body: HealthDeclarationIn, db: DB, user: MemberUser):
+    member = _own_member(db, user)
+    errors = {}
+    if set(body.answers) != set(health.QUESTIONS):
+        errors['answers'] = 'Respondé todas las preguntas'
+    if any(body.answers.values()) and not body.details:
+        errors['details'] = 'Contanos el detalle de lo que marcaste con «Sí»'
+    if not body.accepted:
+        errors['accepted'] = 'Tenés que aceptar la declaración'
+    if errors:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            {'message': 'Revisá la declaración', 'fields': errors})
+    declaration = HealthDeclaration(member_id=member.id, answers=body.answers, details=body.details or None,
+                                    emergency_contact=body.emergency_contact, emergency_phone=body.emergency_phone,
+                                    signature=body.signature, user_id=user.id, submitted_at=now())
+    db.add(declaration)
+    db.flush()
+    audit.record(db, user, 'create', 'health_declaration', declaration.id,
+                 {'member_id': member.id, 'answered_yes': sum(body.answers.values())})
+    db.commit()
+    return health.declaration_out(declaration, today())

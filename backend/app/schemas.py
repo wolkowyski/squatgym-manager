@@ -204,12 +204,27 @@ class DocumentOut(ORM):
     uploaded_at: datetime
 
 
+class HealthDeclarationOut(BaseModel):
+    """Declaración jurada de salud (2026 design)."""
+    id: int
+    submitted_at: datetime
+    valid_until: date
+    expired: bool
+    answers: dict[str, bool]
+    flagged: list[str]  # the questions answered yes, as text
+    details: str | None
+    emergency_contact: str
+    emergency_phone: str
+    signature: str
+
+
 class MemberDetail(BaseModel):
     member: MemberOut
     fees: FeeStatusOut
     account_state: AccountStateOut
     access: AccessOut
     portal_username: str | None = None
+    health_declaration: HealthDeclarationOut | None = None
     status_history: list[StatusHistoryOut]
     documents: list[DocumentOut]
 
@@ -297,6 +312,78 @@ class PortalPaymentResult(BaseModel):
 class PortalAccess(BaseModel):
     username: str
     temporary_password: str
+
+
+class PortalPlan(BaseModel):
+    """CU "Consultar Plan Contratado"."""
+    member_name: str
+    activity: ActivityOut
+    branch: BranchOut
+    joined_on: date
+    paid_until: date | None
+    next_due: date | None
+    medical_certificate_until: date | None
+    health_declaration_until: date | None
+    classes_per_week: int  # scheduled classes of the activity in the branch, this week
+
+
+class PortalClass(BaseModel):
+    """A class of the member's activity and branch (CU "Consultar Cronograma de Clases")."""
+    id: int
+    activity: str
+    day: date
+    start_time: time
+    end_time: time
+    room: str
+    teacher_name: str | None
+    capacity: int
+    enrolled: int
+    status: ClassStatus
+    cancel_reason: str | None
+    i_am_enrolled: bool
+
+
+class PortalVisit(BaseModel):
+    at: datetime
+    branch: str
+    allowed: bool
+    reasons: list[str]
+    class_name: str | None = None
+
+
+class PortalClassAttendance(BaseModel):
+    day: date
+    start_time: time
+    activity: str
+    attended: bool | None  # None: the teacher has not taken attendance yet
+
+
+class PortalAttendance(BaseModel):
+    """CU "Consultar Historial de Asistencia"."""
+    visits: list[PortalVisit]
+    classes: list[PortalClassAttendance]
+    visits_this_month: int
+    classes_attended: int
+    classes_missed: int
+
+
+class HealthQuestion(BaseModel):
+    key: str
+    text: str
+
+
+class HealthForm(BaseModel):
+    questions: list[HealthQuestion]
+    current: HealthDeclarationOut | None
+
+
+class HealthDeclarationIn(BaseModel):
+    answers: dict[str, bool]
+    details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    emergency_contact: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    emergency_phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r'^[\d\s+()-]{6,30}$')]
+    signature: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    accepted: bool
 
 
 # ---- check-ins --------------------------------------------------------------

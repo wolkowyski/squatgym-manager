@@ -77,11 +77,16 @@ def _teacher(db: Session, teacher_id: int | None) -> Employee | None:
 
 
 def _tell_members(db: Session, s: ClassSession, subject: str, body: str, user: User) -> None:
-    """Notice to the enrolled members (WhatsApp, simulated in the outbox)."""
+    """Notice to the enrolled members: WhatsApp (simulated in the outbox) and, for members
+    with a portal account, a notification in the portal (2026 design)."""
     if s.enrollments:
         db.add(Message(channel='whatsapp', audience=f'class:{s.id}', subject=subject, body=body, sent_by_id=user.id,
                        recipients=[{'name': f'{e.member.first_name} {e.member.last_name}',
                                     'contact': e.member.phone or e.member.email or '-'} for e in s.enrollments]))
+        portal_users = db.scalars(select(User.id).where(User.member_id.in_([e.member_id for e in s.enrollments]),
+                                                        User.is_active.is_(True)))
+        for uid in portal_users:
+            notify(db, 'class_changed', subject, body=body, link='/cronograma', user_id=uid)
 
 
 @router.get('/classes', response_model=list[ClassOut])

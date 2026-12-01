@@ -81,6 +81,7 @@ export interface MemberDetail {
   account_state: AccountState
   access: Access
   portal_username: string | null
+  health_declaration: HealthDeclaration | null
   status_history: { status: 'active' | 'inactive'; at: string; reason: string | null }[]
   documents: DocumentInfo[]
 }
@@ -325,3 +326,50 @@ export interface Dashboard {
 }
 
 export interface Report { kind: string; title: string; subtitle: string; columns: string[]; rows: (string | number)[][]; totals: (string | number)[] | null }
+
+// ---- member portal: other use cases of the actor Alumno (2026 design) ----------------
+export interface HealthDeclaration {
+  id: number
+  submitted_at: string
+  valid_until: string
+  expired: boolean
+  answers: Record<string, boolean>
+  flagged: string[]
+  details: string | null
+  emergency_contact: string
+  emergency_phone: string
+  signature: string
+}
+export interface HealthForm { questions: { key: string; text: string }[]; current: HealthDeclaration | null }
+export interface PortalPlan {
+  member_name: string
+  activity: Activity
+  branch: Branch
+  joined_on: string
+  paid_until: string | null
+  next_due: string | null
+  medical_certificate_until: string | null
+  health_declaration_until: string | null
+  classes_per_week: number
+}
+export interface PortalClass {
+  id: number
+  activity: string
+  day: string
+  start_time: string
+  end_time: string
+  room: string
+  teacher_name: string | null
+  capacity: number
+  enrolled: number
+  status: 'scheduled' | 'done' | 'cancelled'
+  cancel_reason: string | null
+  i_am_enrolled: boolean
+}
+export interface PortalAttendance {
+  visits: { at: string; branch: string; allowed: boolean; reasons: string[]; class_name: string | null }[]
+  classes: { day: string; start_time: string; activity: string; attended: boolean | null }[]
+  visits_this_month: number
+  classes_attended: number
+  classes_missed: number
+}

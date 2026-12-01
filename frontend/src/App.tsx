@@ -25,6 +25,10 @@ const Account = lazy(() => import('./pages/Account'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
 const PortalAccount = lazy(() => import('./pages/PortalAccount'))
 const PortalPay = lazy(() => import('./pages/PortalPay'))
+const PortalPlan = lazy(() => import('./pages/PortalPlan'))
+const PortalSchedule = lazy(() => import('./pages/PortalSchedule'))
+const PortalAttendance = lazy(() => import('./pages/PortalAttendance'))
+const PortalHealth = lazy(() => import('./pages/PortalHealth'))
 
 function Guard({ permission, children }: { permission?: string; children: React.ReactNode }) {
   const { can } = useSession()
@@ -45,6 +49,11 @@ export default function App() {
             <Routes>
               <Route path="/" element={<PortalAccount />} />
               <Route path="/pagar" element={<PortalPay />} />
+              <Route path="/plan" element={<PortalPlan />} />
+              <Route path="/cronograma" element={<PortalSchedule />} />
+              <Route path="/asistencia" element={<PortalAttendance />} />
+              <Route path="/salud" element={<PortalHealth />} />
+              <Route path="/notificaciones" element={<NotificationsPage />} />
               <Route path="/mi-cuenta" element={<Account />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

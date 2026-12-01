@@ -4,15 +4,19 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Empty, PageHeader, useAction } from '../components'
 import { fdatetime } from '../format'
+import { useSession } from '../session'
 import type { Notification } from '../types'
 
 /** RU11: every notice and automatic alert addressed to the user or their role. */
 export default function NotificationsPage() {
+  const { me } = useSession()
   const notes = useQuery({ queryKey: ['notifications', 'all'], queryFn: () => api.get<Notification[]>('/notifications', { limit: 200 }) })
   const readAll = useAction(() => api.post('/notifications/read-all'), { invalidate: [['notifications']] })
   return (
     <>
-      <PageHeader title="Avisos" description="Alertas automáticas (cuotas, certificados, stock, máquinas) y novedades de clases, turnos y tareas."
+      <PageHeader title="Avisos" description={me.role === 'member'
+        ? 'Tus cuotas, la declaración de salud y los cambios en tus clases. Desde «Mi cuenta» elegís cómo recibirlos.'
+        : 'Alertas automáticas (cuotas, certificados, stock, máquinas) y novedades de clases, turnos y tareas.'}
         actions={<Button variant="default" onClick={() => readAll.mutate(undefined)}>Marcar todos como leídos</Button>} />
       <Paper withBorder>
         <Stack gap={0}>

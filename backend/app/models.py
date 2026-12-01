@@ -147,6 +147,22 @@ class MemberDocument(Base):
     uploaded_by_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
 
 
+class HealthDeclaration(Base):
+    """Declaración jurada de salud (2026 design, actor Alumno): the member answers it in the
+    portal. Each submission is kept; the latest one counts and lasts a year."""
+    __tablename__ = 'health_declarations'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey('members.id', ondelete='CASCADE'), index=True)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)  # question key -> yes/no
+    details: Mapped[str | None] = mapped_column(Text)  # required when some answer is yes
+    emergency_contact: Mapped[str] = mapped_column(String(120))
+    emergency_phone: Mapped[str] = mapped_column(String(30))
+    signature: Mapped[str] = mapped_column(String(120))  # full name typed by the member
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+    member: Mapped[Member] = relationship()
+
+
 # --------------------------------------------------------------------------
 # Payments (RU3)
 # --------------------------------------------------------------------------

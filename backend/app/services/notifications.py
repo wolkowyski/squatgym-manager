@@ -16,7 +16,8 @@ from ..db import today as today_
 from ..models import (Branch, CheckIn, Incident, Machine, Member, MemberStatus, Message, Notification, Product,
                       Role, Stock, User)
 from .fees import fee_status, paid_periods
-from .formatting import fdate
+from .formatting import fdate, fperiod
+from .health import entry_warning, latest_dates
 
 FRONT_DESK = [Role.MANAGER.value, Role.BRANCH_MANAGER.value, Role.SECRETARY.value]
 MANAGERS = [Role.MANAGER.value, Role.BRANCH_MANAGER.value]
@@ -118,6 +119,28 @@ def sync_alerts(db: Session, today: date | None = None) -> int:
         add(kind='certificate', title=f'{n} certificado(s) médico(s) vencen pronto en {branches[bid]}',
             link='/socios?estado=sin_certificado', roles=FRONT_DESK, branch_id=bid,
             dedupe_key=f'cert_soon:{bid}:{stamp}')
+
+    # Notices for members with a portal account (2026 design, CU "Consultar Notificaciones"):
+    # each one is created once per period or due date, not every day.
+    portal_users = dict(db.execute(select(User.member_id, User.id).where(
+        User.member_id.is_not(None), User.is_active.is_(True))).all())
+    declared = latest_dates(db, list(portal_users))
+    for m in members:
+        uid = portal_users.get(m.id)
+        if uid is None:
+            continue
+        fs = fee_status(m, paid[m.id], today)
+        if fs.overdue:
+            months = ', '.join(fperiod(p) for p in fs.overdue)
+            add(kind='fee_overdue', title=f'Tenés la cuota vencida: {months}', link='/pagar', user_id=uid,
+                body='Podés pagarla desde «Realizar pago».', dedupe_key=f'member_overdue:{m.id}:{fs.overdue[0]}')
+        elif fs.due_soon and fs.next_due:
+            add(kind='fee_due', title=f'Tu cuota vence el {fdate(fs.next_due)}', link='/', user_id=uid,
+                dedupe_key=f'member_due:{m.id}:{fs.next_due}')
+        warning = entry_warning(declared.get(m.id), today)
+        if warning:
+            add(kind='health_declaration', title=warning, body='Completala desde «Declaración de salud».',
+                link='/salud', user_id=uid, dedupe_key=f'member_health:{m.id}:{today:%Y-%m}')
 
     # RSW 11.1.1 "inasistencias": active members who have not come in for 30 days.
     last_visit = dict(db.execute(select(CheckIn.member_id, func.max(CheckIn.at))

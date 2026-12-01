@@ -1,8 +1,9 @@
 import { ActionIcon, AppShell, Badge, Burger, Group, Indicator, Menu, NavLink, Popover, ScrollArea, SegmentedControl,
   Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconDoorEnter, IconHistory,
-  IconCreditCard, IconHome, IconLogout, IconMessage, IconReceipt2, IconSettings, IconUserShield, IconUsers, IconUsersGroup, IconTool } from '@tabler/icons-react'
+import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconDoorEnter, IconHeartbeat,
+  IconHistory, IconCreditCard, IconHome, IconId, IconLogout, IconMessage, IconReceipt2, IconSettings, IconUserShield,
+  IconUsers, IconUsersGroup, IconTool } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -13,9 +14,15 @@ import { useSession } from './session'
 import { PLATE } from './theme'
 import type { Notification } from './types'
 
+// Every use case of the actor Alumno in the 2026 design.
 const MEMBER_NAV = [
   { to: '/', label: 'Mi estado de cuenta', icon: IconReceipt2 },
   { to: '/pagar', label: 'Realizar pago', icon: IconCreditCard },
+  { to: '/plan', label: 'Mi plan', icon: IconId },
+  { to: '/cronograma', label: 'Cronograma', icon: IconCalendarEvent },
+  { to: '/asistencia', label: 'Mi asistencia', icon: IconHistory },
+  { to: '/salud', label: 'Declaración de salud', icon: IconHeartbeat },
+  { to: '/notificaciones', label: 'Avisos', icon: IconBell },
 ]
 
 const NAV = [
@@ -99,7 +106,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   data={branches.map((b) => ({ value: String(b.id), label: b.name }))} />
               </Group>
             )}
-            {!isMember && <NotificationBell />}
+            <NotificationBell />
             <Menu position="bottom-end" width={220}>
               <Menu.Target>
                 <UnstyledButton aria-label="Menú de usuario">

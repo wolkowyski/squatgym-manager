@@ -14,6 +14,7 @@ from ..models import Activity, AuditLog, Branch, Member, MemberDocument, MemberS
 from ..schemas import (AccessOut, AccountStateOut, ActivityOut, AuditOut, BranchOut, DocumentOut, FeeStatusOut,
                        MemberCreate, MemberDetail, PortalAccess,
                        MemberListItem, MemberOut, MemberUpdate, Page, StatusChange, StatusHistoryOut)
+from ..services import health
 from ..services.access import check_access
 from ..services.account import Account
 from ..security import hash_password
@@ -56,13 +57,15 @@ def _load(db: Session, member_id: int) -> Member:
 def detail(db: Session, member: Member) -> MemberDetail:
     account = Account(member, paid_periods(db, [member.id])[member.id], today())
     fees = account.fees
-    access = check_access(member, account, today())
+    declaration = health.latest(db, member.id)
+    access = check_access(member, account, today(), health.local_day(declaration.submitted_at) if declaration else None)
     documents = db.scalars(select(MemberDocument).where(MemberDocument.member_id == member.id)
                            .order_by(MemberDocument.uploaded_at.desc()))
     return MemberDetail(
         member=MemberOut.model_validate(member), fees=FeeStatusOut(**fees.__dict__),
         account_state=AccountStateOut(**account.summary()), access=AccessOut(**access.__dict__),
         portal_username=db.scalar(select(User.username).where(User.member_id == member.id)),
+        health_declaration=health.declaration_out(declaration, today()) if declaration else None,
         status_history=[StatusHistoryOut.model_validate(c) for c in member.status_history],
         documents=[DocumentOut.model_validate(d) for d in documents])
 
@@ -91,12 +94,13 @@ def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | No
     # Sorted in Python so accented surnames (Álvarez) sort like the unaccented ones.
     members = sorted(db.scalars(query), key=lambda m: (_plain(m.last_name), _plain(m.first_name)))
     paid = paid_periods(db, [m.id for m in members]) if members else {}
+    declared = health.latest_dates(db, [m.id for m in members])
     rows = []
     day = today()
     for m in members:
         account = Account(m, paid[m.id], day)
         fees = account.fees
-        access = check_access(m, account, day)
+        access = check_access(m, account, day, declared.get(m.id))
         cert_ok = m.medical_certificate_until is not None and m.medical_certificate_until >= day
         keep = {
             None: True, 'activos': True, 'bajas': True,

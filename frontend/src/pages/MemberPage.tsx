@@ -144,6 +144,7 @@ export default function MemberPage() {
               <Tabs.Tab value="datos">Datos</Tabs.Tab>
               {can('payments.read') && <Tabs.Tab value="pagos">Pagos</Tabs.Tab>}
               {can('checkins.read') && <Tabs.Tab value="asistencia">Asistencia</Tabs.Tab>}
+              <Tabs.Tab value="salud" c={d.health_declaration?.flagged.length ? 'plate.7' : undefined}>Salud</Tabs.Tab>
               <Tabs.Tab value="documentos">Documentos ({d.documents.length})</Tabs.Tab>
               <Tabs.Tab value="historial">Historial</Tabs.Tab>
             </Tabs.List>
@@ -210,6 +211,31 @@ export default function MemberPage() {
                   </Table.Tbody>
                 </Table>
                 {checkins.data?.items.length === 0 && <Empty>Sin ingresos registrados.</Empty>}
+              </Paper>
+            </Tabs.Panel>
+
+            {/* Declaración jurada de salud that the member completes in the portal (2026 design). */}
+            <Tabs.Panel value="salud">
+              <Paper withBorder p="lg">
+                {!d.health_declaration ? (
+                  <Empty>Todavía no completó la declaración jurada de salud. La completa desde el portal del socio.</Empty>
+                ) : (
+                  <Stack gap="xs">
+                    <Text c={d.health_declaration.expired ? 'plate.7' : 'dimmed'} size="sm">
+                      Completada el {fdate(d.health_declaration.submitted_at)},{' '}
+                      {d.health_declaration.expired ? 'venció' : 'vale hasta'} el {fdate(d.health_declaration.valid_until)}.
+                    </Text>
+                    {d.health_declaration.flagged.length > 0 ? (
+                      <>
+                        <Text fw={600}>Informó:</Text>
+                        {d.health_declaration.flagged.map((f) => <Text key={f} size="sm">• {f}</Text>)}
+                        {d.health_declaration.details && <Text size="sm">{d.health_declaration.details}</Text>}
+                      </>
+                    ) : <Text>No informó condiciones de salud.</Text>}
+                    <Text size="sm" mt="xs">Contacto de emergencia: {d.health_declaration.emergency_contact}, {d.health_declaration.emergency_phone}</Text>
+                    <Text size="xs" c="dimmed">Firmó: {d.health_declaration.signature}</Text>
+                  </Stack>
+                )}
               </Paper>
             </Tabs.Panel>
 
