@@ -35,6 +35,7 @@ export default function PortalSchedule() {
                 <div>
                   <Text fw={700}>{WEEKDAYS[(dayjs(c.day).day() + 6) % 7]} {fdate(c.day)}, {ftime(c.start_time)} a {ftime(c.end_time)}</Text>
                   <Text size="sm" c="dimmed">{c.activity} en {c.room}{c.teacher_name ? `, con ${c.teacher_name}` : ''}</Text>
+                  {c.plan_name && !cancelled && <Text size="sm" mt={2}>Planificación: {c.plan_name}</Text>}
                   {cancelled && <Text size="sm" c="red.8" mt={4}>Cancelada{c.cancel_reason ? `: ${c.cancel_reason}` : ''}</Text>}
                 </div>
                 <Stack gap={4} align="flex-end">

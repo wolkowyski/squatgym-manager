@@ -52,6 +52,8 @@ PERMISSIONS: dict[str, set[Role]] = {
     'workdays.confirm': {M, BM},
     # TPI 1 2026: cupones del kiosco (they are created by management and applied at the sale)
     'coupons.write': {M, BM},
+    # Prototype 2026: class planning. Teachers plan their own classes; managers see and fix all.
+    'plans.write': {M, BM, TEA},
     # 2026 design, actor Alumno: "Consultar Estado de Cuenta" and "Realizar Pago" for themselves
     'portal.use': {Role.MEMBER},
 }

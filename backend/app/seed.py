@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine, today
-from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Coupon, Employee, Enrollment,
+from .models import (Activity, Branch, CheckIn, ClassPlan, ClassPlanItem, ClassSession, ClassStatus, Coupon,
+                     Employee, Enrollment, Exercise,
                      HealthDeclaration,
                      Incident, LogbookEntry, Machine, MachineStatus, Maintenance, Member, MemberStatus,
                      MemberStatusChange, Message, MovementKind, Payment, Product, RestockItem, RestockOrder,
@@ -90,6 +91,7 @@ class Seeder:
         self.portal_classes()
         self.manager_records()
         self.coupons()
+        self.class_plans()
         db.commit()
 
     # ---- staff and users ----------------------------------------------------
@@ -300,6 +302,43 @@ class Seeder:
             shares = split(discount_for(welcome, sum(amounts, Decimal(0))), amounts)
             for m, share in zip(lines, shares):
                 m.coupon_id, m.discount = welcome.id, share
+        db.flush()
+
+    def class_plans(self) -> None:
+        """Class planning (prototype 2026): the exercise catalog and a plan per teacher and
+        activity, assigned to the classes of that teacher and activity."""
+        db, t = self.db, self.today
+        catalog = [('Entrada en calor articular', 8, 1, 'low'), ('Marcha y desplazamientos laterales', 5, 2, 'low'),
+                   ('Coreografía básica', 12, 3, 'medium'), ('Coreografía con giros', 10, 3, 'high'),
+                   ('Saltos en el lugar', 4, 4, 'high'), ('Step básico', 10, 3, 'medium'),
+                   ('Burpees', 3, 4, 'high'), ('Sentadillas con peso corporal', 5, 4, 'medium'),
+                   ('Estocadas alternadas', 5, 3, 'medium'), ('Bicicleta fija por intervalos', 15, 4, 'high'),
+                   ('Plancha abdominal', 3, 3, 'medium'), ('Trote suave', 8, 1, 'low'),
+                   ('Elongación final', 7, 1, 'low'), ('Respiración y vuelta a la calma', 4, 1, 'low')]
+        exercises = {name: Exercise(name=name, duration_min=d, sets=n, intensity=i) for name, d, n, i in catalog}
+        db.add_all(exercises.values())
+        db.flush()
+        e = self.employees
+        plans = {
+            ('Valeria Romero', 'Zumba'): ('Zumba: coreografías de la semana',
+                                          ['Entrada en calor articular', 'Marcha y desplazamientos laterales',
+                                           'Coreografía básica', 'Coreografía con giros', 'Elongación final']),
+            ('Pablo Acosta', 'Aeróbicos'): ('Aeróbicos de bajo impacto',
+                                            ['Entrada en calor articular', 'Step básico', 'Sentadillas con peso corporal',
+                                             'Estocadas alternadas', 'Elongación final']),
+            ('Pablo Acosta', 'Cardio'): ('Cardio por intervalos',
+                                         ['Trote suave', 'Bicicleta fija por intervalos', 'Burpees', 'Saltos en el lugar',
+                                          'Plancha abdominal', 'Respiración y vuelta a la calma']),
+        }
+        for (teacher, activity), (name, steps) in plans.items():
+            plan = ClassPlan(name=name, teacher=e[teacher], updated_at=_dt(t - timedelta(days=20), 19),
+                             items=[ClassPlanItem(position=n, exercise=exercises[x], duration_min=exercises[x].duration_min,
+                                                  sets=exercises[x].sets, intensity=exercises[x].intensity)
+                                    for n, x in enumerate(steps, start=1)])
+            db.add(plan)
+            for session in self.sessions:
+                if session.teacher is e[teacher] and session.activity.name == activity:
+                    session.plan = plan
         db.flush()
 
     # ---- payments -------------------------------------------------------------

@@ -159,14 +159,15 @@ def my_schedule(db: DB, user: MemberUser, week_of: date | None = None):
     monday, sunday = _week(week_of or today())
     sessions = db.scalars(select(ClassSession)
                           .options(selectinload(ClassSession.enrollments), selectinload(ClassSession.teacher),
-                                   selectinload(ClassSession.activity))
+                                   selectinload(ClassSession.activity), selectinload(ClassSession.plan))
                           .where(ClassSession.activity_id == member.activity_id,
                                  ClassSession.branch_id == member.branch_id, ClassSession.day.between(monday, sunday))
                           .order_by(ClassSession.day, ClassSession.start_time))
     return [PortalClass(id=s.id, activity=s.activity.name, day=s.day, start_time=s.start_time, end_time=s.end_time,
                         room=s.room, teacher_name=s.teacher.full_name if s.teacher else None, capacity=s.capacity,
                         enrolled=len(s.enrollments), status=s.status, cancel_reason=s.cancel_reason,
-                        i_am_enrolled=any(e.member_id == member.id for e in s.enrollments)) for s in sessions]
+                        i_am_enrolled=any(e.member_id == member.id for e in s.enrollments),
+                        plan_name=s.plan.name if s.plan else None) for s in sessions]
 
 
 @router.get('/attendance', response_model=PortalAttendance)

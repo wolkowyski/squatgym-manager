@@ -54,7 +54,7 @@ export const ACTION_LABEL: Record<string, string> = {
   shifts: 'Cambio de turnos', sale: 'Venta', transfer: 'Transferencia', purchase: 'Ingreso de mercadería',
   resolve: 'Resolución', send: 'Envío', done: 'Tarea completada', supervise: 'Supervisión',
   password_change: 'Cambio de contraseña', payment_rejected: 'Pago rechazado', portal_access: 'Acceso al portal', password_reset: 'Blanqueo de contraseña', check_out: 'Salida',
-  confirm: 'Confirmación', receive: 'Recepción',
+  confirm: 'Confirmación', receive: 'Recepción', plan: 'Planificación',
 }
 
 export const ENTITY_LABEL: Record<string, string> = {
@@ -62,4 +62,5 @@ export const ENTITY_LABEL: Record<string, string> = {
   workday: 'Jornada', task: 'Tarea', product: 'Producto', stock: 'Stock', machine: 'Máquina', incident: 'Incidencia',
   maintenance: 'Mantenimiento', message: 'Mensaje', user: 'Usuario', user_preferences: 'Preferencias',
   health_declaration: 'Declaración de salud', restock_order: 'Pedido de reposición', logbook: 'Novedad', coupon: 'Cupón',
+  exercise: 'Ejercicio', class_plan: 'Planificación',
 }

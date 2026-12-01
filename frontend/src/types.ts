@@ -154,6 +154,8 @@ export interface ClassInfo {
   enrolled: number
   status: 'scheduled' | 'cancelled' | 'done'
   cancel_reason: string | null
+  plan_id: number | null
+  plan_name: string | null
 }
 
 export interface ClassDetail extends ClassInfo {
@@ -367,6 +369,7 @@ export interface PortalClass {
   status: 'scheduled' | 'done' | 'cancelled'
   cancel_reason: string | null
   i_am_enrolled: boolean
+  plan_name: string | null
 }
 export interface PortalAttendance {
   visits: { at: string; branch: string; allowed: boolean; reasons: string[]; class_name: string | null }[]
@@ -420,3 +423,17 @@ export interface Coupon {
   status: 'vigente' | 'programado' | 'vencido' | 'agotado' | 'inactivo'
 }
 export interface CouponCheck { code: string; description: string; discount: string; total: string }
+
+// ---- class planning (prototype 2026) ------------------------------------------------------
+export type Intensity = 'low' | 'medium' | 'high'
+export interface Exercise { id: number; name: string; duration_min: number; sets: number; intensity: Intensity; active: boolean }
+export interface ClassPlan {
+  id: number
+  name: string
+  teacher_id: number
+  teacher_name: string
+  updated_at: string
+  items: { position: number; exercise_id: number; exercise: string; duration_min: number; sets: number; intensity: string }[]
+  total_minutes: number
+  upcoming_classes: number
+}

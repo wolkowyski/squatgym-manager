@@ -236,10 +236,13 @@ class ClassSession(Base):
     capacity: Mapped[int] = mapped_column(Integer)
     status: Mapped[ClassStatus] = mapped_column(_enum(ClassStatus), default=ClassStatus.SCHEDULED)
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    # Prototype 2026: the teacher assigns one of their class plans to the class.
+    plan_id: Mapped[int | None] = mapped_column(ForeignKey('class_plans.id', ondelete='SET NULL'))
 
     activity: Mapped[Activity] = relationship()
     branch: Mapped[Branch] = relationship()
     teacher: Mapped['Employee | None'] = relationship()
+    plan: Mapped['ClassPlan | None'] = relationship()
     enrollments: Mapped[list['Enrollment']] = relationship(back_populates='session', cascade='all, delete-orphan')
 
 
@@ -587,3 +590,46 @@ class LogbookEntry(Base):
     employee: Mapped[Employee | None] = relationship()
     class_session: Mapped[ClassSession | None] = relationship()
     created_by: Mapped[User] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Class planning (prototype 2026: Catálogo de ejercicios, Planificaciones)
+# --------------------------------------------------------------------------
+
+class Exercise(Base):
+    """Catálogo maestro de ejercicios: shared by the teachers. Retiring an exercise keeps it in
+    the plans that already use it."""
+    __tablename__ = 'exercises'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    duration_min: Mapped[int] = mapped_column(Integer)
+    sets: Mapped[int] = mapped_column(Integer)
+    intensity: Mapped[str] = mapped_column(String(10))  # low, medium, high
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ClassPlan(Base):
+    """Planificación de clase: an ordered list of exercises a teacher prepares and assigns to
+    their classes. Each line starts with the catalog values and can be adjusted."""
+    __tablename__ = 'class_plans'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    teacher_id: Mapped[int] = mapped_column(ForeignKey('employees.id'), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    teacher: Mapped[Employee] = relationship()
+    items: Mapped[list['ClassPlanItem']] = relationship(back_populates='plan', cascade='all, delete-orphan',
+                                                        order_by='ClassPlanItem.position')
+
+
+class ClassPlanItem(Base):
+    __tablename__ = 'class_plan_items'
+    __table_args__ = (UniqueConstraint('plan_id', 'position'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey('class_plans.id', ondelete='CASCADE'), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    exercise_id: Mapped[int] = mapped_column(ForeignKey('exercises.id'))
+    duration_min: Mapped[int] = mapped_column(Integer)
+    sets: Mapped[int] = mapped_column(Integer)
+    intensity: Mapped[str] = mapped_column(String(10))
+    plan: Mapped[ClassPlan] = relationship(back_populates='items')
+    exercise: Mapped[Exercise] = relationship()

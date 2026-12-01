@@ -224,8 +224,11 @@ def test_quota_is_respected(client, login, db):
 
 
 def test_rsw_4_1_4_cancel_notifies_staff_and_members(client, login, db):
+    # A class of Centro, the branch of the advisor who checks the notice (ordered, so the
+    # test does not depend on the physical order of the rows).
     session = db.scalar(select(ClassSession).where(ClassSession.status == ClassStatus.SCHEDULED,
-                                                   ClassSession.day > today()).limit(1))
+                                                   ClassSession.day > today(), ClassSession.branch_id == 1)
+                        .order_by(ClassSession.day, ClassSession.id).limit(1))
     messages_before = db.scalar(select(func.count(Message.id)))
     r = client.post(f'/api/classes/{session.id}/cancel', headers=login('encargado'), json={'reason': 'Profesor enfermo'})
     assert r.json()['status'] == 'cancelled'

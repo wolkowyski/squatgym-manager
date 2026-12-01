@@ -2,7 +2,7 @@ import { ActionIcon, AppShell, Badge, Burger, Group, Indicator, Menu, NavLink, P
   Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconDoorEnter, IconHeartbeat,
-  IconHistory, IconCreditCard, IconHome, IconId, IconLogout, IconMessage, IconNotebook, IconReceipt2, IconSettings, IconUserShield,
+  IconHistory, IconCreditCard, IconHome, IconId, IconLogout, IconMessage, IconNotebook, IconClipboardList, IconReceipt2, IconSettings, IconUserShield,
   IconUsers, IconUsersGroup, IconTool } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -31,6 +31,7 @@ const NAV = [
   { to: '/socios', label: 'Socios', icon: IconUsers, permission: 'members.read' },
   { to: '/pagos', label: 'Pagos y cuotas', icon: IconReceipt2, permission: 'payments.read' },
   { to: '/clases', label: 'Clases', icon: IconCalendarEvent },
+  { to: '/planificaciones', label: 'Planificaciones', icon: IconClipboardList, permission: 'plans.write' },
   { to: '/stock', label: 'Kiosco y stock', icon: IconBox, permission: 'stock.read' },
   { to: '/maquinas', label: 'Máquinas', icon: IconTool },
   { to: '/personal', label: 'Personal y turnos', icon: IconUsersGroup, permission: 'staff.read' },

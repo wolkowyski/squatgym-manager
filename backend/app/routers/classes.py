@@ -24,7 +24,7 @@ FIELDS = ['teacher_id', 'room', 'day', 'start_time', 'end_time', 'capacity']
 
 def _query():
     return select(ClassSession).options(selectinload(ClassSession.activity), selectinload(ClassSession.branch),
-                                        selectinload(ClassSession.teacher),
+                                        selectinload(ClassSession.teacher), selectinload(ClassSession.plan),
                                         selectinload(ClassSession.enrollments).selectinload(Enrollment.member))
 
 
@@ -32,7 +32,8 @@ def class_out(s: ClassSession) -> ClassOut:
     return ClassOut(id=s.id, activity=ActivityOut.model_validate(s.activity), branch=BranchOut.model_validate(s.branch),
                     teacher_id=s.teacher_id, teacher_name=s.teacher.full_name if s.teacher else None, room=s.room,
                     day=s.day, start_time=s.start_time, end_time=s.end_time, capacity=s.capacity,
-                    enrolled=len(s.enrollments), status=s.status, cancel_reason=s.cancel_reason)
+                    enrolled=len(s.enrollments), status=s.status, cancel_reason=s.cancel_reason,
+                    plan_id=s.plan_id, plan_name=s.plan.name if s.plan else None)
 
 
 def class_detail(s: ClassSession) -> ClassDetail:
@@ -43,7 +44,7 @@ def class_detail(s: ClassSession) -> ClassDetail:
 
 
 def _load(db: Session, class_id: int, lock: bool = False) -> ClassSession:
-    query = _query().where(ClassSession.id == class_id)
+    query = _query().where(ClassSession.id == class_id).execution_options(populate_existing=True)
     if lock:
         query = query.with_for_update(of=ClassSession)
     session = db.scalar(query)

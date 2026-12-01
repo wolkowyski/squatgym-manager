@@ -9,13 +9,19 @@ import { Empty, MemberPicker, useAction } from '../components'
 import { ftime, isoDay } from '../format'
 import { useSession } from '../session'
 import { activityColor } from '../theme'
-import type { ClassDetail } from '../types'
+import type { ClassDetail, ClassPlan } from '../types'
+import { INTENSITY } from './Plans'
 
 export default function ClassPage() {
   const id = Number(useParams().id)
   const { me, can } = useSession()
   const data = useQuery({ queryKey: ['class', id], queryFn: () => api.get<ClassDetail>(`/classes/${id}`) })
   const teachers = useQuery({ queryKey: ['teachers'], queryFn: () => api.get<{ id: number; name: string }[]>('/teachers'), enabled: can('classes.write') })
+  const mayPlan = can('plans.write') && (me.role !== 'teacher' || me.employee_id === data.data?.teacher_id)
+  const plans = useQuery({
+    queryKey: ['plans', data.data?.teacher_id], enabled: mayPlan && !!data.data,
+    queryFn: () => api.get<ClassPlan[]>('/plans', { teacher_id: data.data?.teacher_id ?? undefined }),
+  })
   const [newMember, setNewMember] = useState<number | null>(null)
   const [marks, setMarks] = useState<Record<number, boolean>>({})
   const c = data.data
@@ -32,6 +38,8 @@ export default function ClassPage() {
   const reassign = useAction((teacherId: string | null) => api.patch(`/classes/${id}`, { teacher_id: teacherId ? Number(teacherId) : null }),
     { success: 'Profesor actualizado; se avisó a los inscriptos', invalidate })
   const cancel = useAction((reason: string) => api.post(`/classes/${id}/cancel`, { reason }), { success: 'Clase cancelada; se avisó a los inscriptos', invalidate })
+  const assignPlan = useAction((planId: string | null) => api.put(`/classes/${id}/plan`, { plan_id: planId ? Number(planId) : null }),
+    { success: 'Planificación asignada', invalidate: [...invalidate, ['plans']] })
 
   if (!c) return null
   const scheduled = c.status === 'scheduled'
@@ -70,6 +78,28 @@ export default function ClassPage() {
                 data={(teachers.data ?? []).map((t) => ({ value: String(t.id), label: t.name }))}
                 onChange={(v) => reassign.mutate(v)} description="Si cambia, se avisa a los profesores y a los inscriptos" />
             ) : <Text>{c.teacher_name ?? 'Sin profesor'}</Text>}
+          </Paper>
+          <Paper withBorder p="lg" mt="md">
+            <Text size="sm" c="dimmed">Planificación</Text>
+            {mayPlan && c.status !== 'cancelled' ? (
+              <Select value={c.plan_id ? String(c.plan_id) : null} clearable placeholder="Sin planificación"
+                data={(plans.data ?? []).map((p) => ({ value: String(p.id), label: `${p.name} (${p.total_minutes} min)` }))}
+                onChange={(v) => assignPlan.mutate(v)} />
+            ) : <Text>{c.plan_name ?? 'Sin planificación'}</Text>}
+            {c.plan_id && (() => {
+              const plan = plans.data?.find((p) => p.id === c.plan_id)
+              return plan ? (
+                <Stack gap={4} mt="sm">
+                  {plan.items.map((i) => (
+                    <Group key={i.position} justify="space-between" wrap="nowrap">
+                      <Text size="sm">{i.position}. {i.exercise}</Text>
+                      <Text size="xs" c={INTENSITY[i.intensity as keyof typeof INTENSITY]?.color ?? 'dimmed'} className="num">{i.duration_min} min · {i.sets} series</Text>
+                    </Group>
+                  ))}
+                </Stack>
+              ) : null
+            })()}
+            {mayPlan && <Anchor component={Link} to="/planificaciones" size="sm" mt="sm" display="block">Ir a mis planificaciones</Anchor>}
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 8 }}>

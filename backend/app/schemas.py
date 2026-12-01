@@ -341,6 +341,7 @@ class PortalClass(BaseModel):
     status: ClassStatus
     cancel_reason: str | None
     i_am_enrolled: bool
+    plan_name: str | None = None
 
 
 class PortalVisit(BaseModel):
@@ -457,6 +458,8 @@ class ClassOut(BaseModel):
     enrolled: int
     status: ClassStatus
     cancel_reason: str | None
+    plan_id: int | None = None
+    plan_name: str | None = None
 
 
 class ClassDetail(ClassOut):
@@ -897,3 +900,68 @@ class LogbookOut(BaseModel):
     employee_name: str | None
     class_label: str | None
     created_by: str
+
+
+# ---- class planning (prototype 2026) -----------------------------------------------
+Intensity = Literal['low', 'medium', 'high']
+
+
+class ExerciseIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)]
+    duration_min: Annotated[int, Field(ge=1, le=120)]
+    sets: Annotated[int, Field(ge=1, le=20)]
+    intensity: Intensity
+
+
+class ExerciseUpdate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)] | None = None
+    duration_min: Annotated[int, Field(ge=1, le=120)] | None = None
+    sets: Annotated[int, Field(ge=1, le=20)] | None = None
+    intensity: Intensity | None = None
+    active: bool | None = None
+
+
+class ExerciseOut(ORM):
+    id: int
+    name: str
+    duration_min: int
+    sets: int
+    intensity: str
+    active: bool
+
+
+class PlanItemIn(BaseModel):
+    exercise_id: int
+    duration_min: Annotated[int, Field(ge=1, le=120)]
+    sets: Annotated[int, Field(ge=1, le=20)]
+    intensity: Intensity
+
+
+class PlanIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=100)]
+    items: Annotated[list[PlanItemIn], Field(min_length=1, max_length=40)]
+    teacher_id: int | None = None  # managers can plan for a teacher; a teacher plans for themself
+
+
+class PlanItemOut(BaseModel):
+    position: int
+    exercise_id: int
+    exercise: str
+    duration_min: int
+    sets: int
+    intensity: str
+
+
+class PlanOut(BaseModel):
+    id: int
+    name: str
+    teacher_id: int
+    teacher_name: str
+    updated_at: datetime
+    items: list[PlanItemOut]
+    total_minutes: int
+    upcoming_classes: int
+
+
+class ClassPlanAssign(BaseModel):
+    plan_id: int | None
