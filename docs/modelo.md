@@ -29,7 +29,10 @@ flowchart LR
         UC10[Enviar mensajes y avisos · RU9]
         UC11[Gestionar usuarios, roles y tareas · RU10]
         UC12[Recibir alertas · RU11]
-        UC13[Consultar su estado de cuenta y realizar el pago · diseño 2026]
+        UC13[Estado de cuenta, pago en línea, plan, cronograma, asistencia y declaración de salud · diseño 2026]
+        UC14[Novedades, pedidos de reposición y control de jornadas · diseño 2026]
+        UC15[Planificar sus clases · prototipo 2026]
+        UC16[Crear cupones y aplicarlos en la venta · TPI 1 2026]
     end
 
     S --- UC1 & UC2 & UC3 & UC7 & UC10
@@ -39,6 +42,9 @@ flowchart LR
     E --- UC1 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11
     G --- UC9 & UC11 & UC4
     So --- UC13
+    E --- UC14 & UC16
+    P --- UC15
+    S --- UC16
     UC12 -.- G & E & S & A & P & M
 ```
 
@@ -65,6 +71,15 @@ erDiagram
     EMPLOYEE ||--o{ WORK_DAY : "jornadas"
     EMPLOYEE |o--o| USER : "cuenta"
     MEMBER |o--o| USER : "cuenta del portal"
+    MEMBER ||--o{ HEALTH_DECLARATION : "declara"
+    BRANCH ||--o{ RESTOCK_ORDER : "pide"
+    RESTOCK_ORDER ||--|{ RESTOCK_ITEM : "productos"
+    BRANCH ||--o{ LOGBOOK_ENTRY : "novedades"
+    COUPON ||--o{ STOCK_MOVEMENT : "descuento en la venta"
+    EMPLOYEE ||--o{ CLASS_PLAN : "planifica"
+    CLASS_PLAN ||--|{ CLASS_PLAN_ITEM : "ejercicios en orden"
+    EXERCISE ||--o{ CLASS_PLAN_ITEM : "se usa en"
+    CLASS_PLAN |o--o{ CLASS_SESSION : "se asigna a"
     USER ||--o{ TASK : "asignada a"
     PRODUCT ||--o{ STOCK : "por sucursal"
     PRODUCT ||--o{ STOCK_MOVEMENT : "movimientos"
@@ -103,7 +118,7 @@ erDiagram
     }
 ```
 
-Las 23 tablas están en [`backend/app/models.py`](../backend/app/models.py); cada clase indica el requisito de información (RI) que cubre.
+Las 32 tablas están en [`backend/app/models.py`](../backend/app/models.py); cada clase indica el requisito de información (RI) de la ERS o la parte del diseño 2026 que cubre.
 
 ## Actividad: control de ingreso (RSW 2.1.2 y 2.1.3)
 
@@ -115,12 +130,12 @@ flowchart TD
     C -- No --> K[Bloqueo: dado de baja]
     C -- Sí --> D{¿Certificado médico vigente?}
     D -- No --> K2[Bloqueo: certificado vencido o faltante]
-    D -- Sí --> E{¿Estado de la cuenta?}
+    D -- Sí --> E{¿Estado de la cuenta? · patrón State}
     E -- Al día --> OK[Ingreso permitido]
     E -- Moroso --> F{¿Superó el plazo de tolerancia?}
     F -- Sí --> K3[Bloqueo: meses adeudados y deuda]
     F -- No --> OK2[Ingreso permitido, con aviso de la fecha límite]
-    OK --> W[Avisos: certificado o cuota por vencer, datos incompletos]
+    OK --> W[Avisos: certificado o cuota por vencer, datos incompletos, declaración de salud faltante o vencida]
     K & K2 & K3 & OK & OK2 --> R[(Se registra el intento: CHECK_IN con allowed y motivos)]
 ```
 

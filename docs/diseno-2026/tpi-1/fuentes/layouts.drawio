@@ -1,0 +1,259 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Página-1" id="Fj4CdC5RWqowZqb29OuM">
+    <mxGraphModel grid="0" page="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Cantidad de ventas por sucursal" vertex="1">
+          <mxGeometry height="30" width="160" x="100" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-2" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="440" width="30" x="270" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Encabezado&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="290" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Cuerpo&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="300" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Pie&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="300" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-6" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="60" width="50" x="364" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Total general&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="390" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-8" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="50" width="30" x="380" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=0" value="Fecha&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="390" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-11" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="100" width="30" x="460" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Dia&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="490" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Mes&amp;nbsp;&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="490" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Año&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="490" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-17" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="50" width="30" x="374" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=0" value="&lt;div&gt;Paginas&amp;nbsp;&lt;/div&gt;&lt;div&gt;(n veces)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="390" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-19" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="130" width="30" x="470" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Cuerpo&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="490" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-23" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="60" width="30" x="560" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Cuadro&lt;/div&gt;&lt;div&gt;(m veces)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="580" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Pie&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="490" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Total paginas&lt;br&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="596" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-27" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="80" width="30" x="570" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-28" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="160" width="30" x="660" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-29" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Encabezado&amp;nbsp;&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="680" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-30" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="50" width="30" x="760" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-31" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Sucursal&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="780" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-32" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cuerpo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="680" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-33" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="45" width="30" x="760" y="377.5" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-34" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Movimientos&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(x veces)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="976" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-35" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Pie&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="680" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-36" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="50" width="30" x="760" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-37" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Total por sucursal&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="780" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-38" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="56.5" width="30" x="1066" y="376" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-39" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cuerpo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="1096" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-40" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="140" width="30" x="1176" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-42" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Nombre del producto&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="6" width="140" x="1192" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-43" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Precio unitario&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="1192" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-44" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cantidad vendida&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="1192" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="Y0TCsnJfon98B8ovkGw5-46" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Total&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="1192" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Clases de un mes" vertex="1">
+          <mxGeometry height="30" width="160" x="114" y="1066" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-2" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="440" width="30" x="257" y="861" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Encabezado&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="290" y="869" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Cuerpo&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="279" y="1059" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Pie&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="280" y="1258" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-6" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="151" width="30" x="380" y="805" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=0" value="Fecha&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="390" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-8" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="100" width="30" x="460" y="775" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Dia&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="469" y="775" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-10" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Mes&amp;nbsp;&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="469" y="808" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Año&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="469" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-12" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="60" width="25" x="359" y="1044" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-14" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="177.5" width="30" x="760" y="992.5" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-15" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="60" width="50" x="354" y="1236" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Cantidad de clases&amp;nbsp;&lt;/div&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="390" y="1258" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Paginas&lt;/div&gt;&lt;div&gt;(n veces)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="83" x="374" y="1046" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=0" value="Titulo&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="33" width="90" x="386" y="915" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-20" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="52" width="30" x="458" y="905.5" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Clase del mes de&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="105" x="473" y="915" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Nombre de la clase&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="782" y="997" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cantidad de días&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;a la semana&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30.5" width="140" x="782" y="1044" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Profesor que dicta&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="782" y="1089" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Cantidad de alumnos&lt;/div&gt;&lt;div&gt;por clase&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="140" x="782" y="1134" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-27" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="173" width="25" x="451" y="1041" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cuerpo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="83" x="469" y="1046" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-29" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="60" width="25" x="545" y="1041" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-30" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;LineaTabla&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(m veces)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="559" y="1059" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-31" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="50" width="30" x="650" y="1049" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-32" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cuerpo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="680" y="1056.5" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-36" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Pie (1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="83" x="469" y="1164" as="geometry" />
+        </mxCell>
+        <mxCell id="X3VK1fqWWafBeqcY-VKe-38" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="71" width="30" x="547" y="1162" as="geometry" />
+        </mxCell>
+        <mxCell id="kpHVD22TzwQWVBF5YCRz-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Pagina Actual&lt;br&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="596" y="482" as="geometry" />
+        </mxCell>
+        <mxCell id="kpHVD22TzwQWVBF5YCRz-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Pagina Actual&lt;br&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="570" y="1170" as="geometry" />
+        </mxCell>
+        <mxCell id="kpHVD22TzwQWVBF5YCRz-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Total paginas&lt;br&gt;&lt;div&gt;(1 vez)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="568" y="1203" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Tablas&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(p veces)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="790" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-2" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="235" width="38" x="870" y="287.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Cuerpo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="889" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-4" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="56.5" width="30" x="961" y="376.75" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Encabezado&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="897" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-6" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="56.5" width="30" x="978" y="286.75" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-8" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Tipo de producto&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="111" x="996" y="295" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Pie&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="889" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-10" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.annotation_2;align=left;labelPosition=right;pointerEvents=1;" value="" vertex="1">
+          <mxGeometry height="56.5" width="30" x="961" y="468.75" as="geometry" />
+        </mxCell>
+        <mxCell id="-9_i0Vbxj7JMlh0uU0g_-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Total por tipo&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;(1 vez)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="31" width="111" x="987" y="482" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

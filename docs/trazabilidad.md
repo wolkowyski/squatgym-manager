@@ -140,7 +140,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 
 ## Diseño 2026: CU Realizar Pago (actor Alumno)
 
-No son requisitos de la ERS de 2025: vienen del [TPI 2 de Diseño de Sistemas](diseno-2026), que agrega el portal del socio. Los pasos son los de la descripción del caso de uso.
+No son requisitos de la ERS de 2025: vienen de los [TPI de Diseño de Sistemas](diseno-2026) de 2026. Los pasos son los de la descripción del caso de uso.
 
 | Parte del diseño | Estado | Implementación | Prueba |
 |---|---|---|---|
@@ -153,6 +153,30 @@ No son requisitos de la ERS de 2025: vienen del [TPI 2 de Diseño de Sistemas](d
 | `permiteIngreso()` en el control de ingreso | ✅ | `services/access.py` usa el estado de la cuenta | `test_within_grace_days_a_member_in_arrears_comes_in` |
 | Un pago en línea a la vez por socio | ✅ | Bloqueo de la fila del socio | `test_two_online_payments_of_the_same_debt` |
 | Entidad financiera real | ⛔ | Simulada; otra integración solo necesita implementar `FinancialEntity.charge` | No |
+
+## Diseño 2026: los demás casos de uso del Encargado y del Alumno
+
+| Caso de uso (TPI 2) | Estado | Implementación | Prueba |
+|---|---|---|---|
+| Alumno: Consultar Plan Contratado | ✅ | `GET /portal/plan`, *Mi plan* | `test_consultar_plan_contratado` |
+| Alumno: Consultar Cronograma de Clases | ✅ | `GET /portal/classes?week_of=`, *Cronograma* | `test_consultar_cronograma_…` |
+| Alumno: Consultar Historial de Asistencia | ✅ | `GET /portal/attendance`, *Mi asistencia* | `test_consultar_historial_de_asistencia` |
+| Alumno: Consultar Notificaciones «extend» Configurar preferencias | ✅ | `/notifications` y `/auth/preferences`; avisos al socio en `sync_alerts` y al cancelar o cambiar una clase | `test_consultar_notificaciones_of_the_member` |
+| Alumno: Completar Declaración Jurada de Salud | ✅ | `GET/POST /portal/health-declaration`; ficha del socio (*Salud*) y aviso en el ingreso | `test_declaracion_jurada_…`, `test_entry_control_warns_…` |
+| Encargado: Controlar Asistencia de Profesores (3.1.7) | ✅ | `POST /workdays/{id}/confirm`, `PATCH /workdays/{id}` (auditado) | `test_confirmar_o_corregir_jornadas` |
+| Encargado: Registrar Novedades (3.1.9) | ✅ | `GET/POST /logbook`, *Novedades*; avisa a recepción | `test_registrar_novedad_…` |
+| Encargado: Generar Pedido de Reposición (3.1.10b) | ✅ | `/restock/suggestions`, `/restock/orders`, recibir y cancelar | `test_restock_…`, `test_receiving_the_same_restock_order_twice` |
+
+## Diseño 2026: TPI 1 y prototipo
+
+| Función | Estado | Implementación | Prueba |
+|---|---|---|---|
+| Informe "Cantidad de ventas por sucursal" (layout y Warnier) | ✅ | `GET /reports/sales_by_branch` (JSON, CSV y PDF con subtotales) | `test_sales_by_branch_groups_and_adds_up` |
+| Informe "Listado de las clases de un mes" (layout y Warnier) | ✅ | `GET /reports/monthly_classes` | `test_monthly_classes_counts_the_classes_given` |
+| Promociones y cupones en el kiosco | ✅ | `/coupons`, `coupon_code` en `POST /stock/sales`; el descuento se reparte entre las líneas | `test_coupons.py` |
+| Planes familiares y precios diferenciados por actividad | ⛔ | La cuota es la de la actividad del socio | No |
+| Catálogo de ejercicios y planificación de clases (prototipo del profesor) | ✅ | `/exercises`, `/plans`, `PUT /classes/{id}/plan` | `test_plans.py` |
+| Detectar diferencias entre el stock registrado y el real | ⛔ | Las alertas cubren stock bajo y vencimientos; no hay carga de conteos físicos | No |
 
 ## Requisitos no funcionales
 
