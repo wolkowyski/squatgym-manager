@@ -1,7 +1,9 @@
 """Card checks and the financial entity of the CU "Realizar Pago" (2026 design).
 
-The use case talks to an external actor, the "Sistema de la Entidad Financiera", which
-approves or rejects each charge. This module has a simulated one so the whole flow can be
+The use case talks to an external actor, the "Sistema de la Entidad Financiera". In the
+final design the entity is the one that checks the card: it answers that the data is
+invalid (alternative 12.a), that the payment was rejected (12.b) or that it was approved
+(step 12). This module has a simulated one so the whole flow can be
 used and tested without a real payment provider. Swapping it for a real integration only
 means another class with the same `charge` method (see `FinancialEntity`).
 
@@ -18,7 +20,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Protocol
+from typing import Callable, Protocol
 
 
 @dataclass(frozen=True)
@@ -48,7 +50,7 @@ def luhn_ok(digits: str) -> bool:
 
 
 def card_errors(card: Card, today: date) -> dict[str, str]:
-    """Step 10 of the use case: the system checks the card data before sending it."""
+    """The checks the simulated entity runs on the card data, by field."""
     errors: dict[str, str] = {}
     digits = card.digits
     if not digits.isdigit() or not 13 <= len(digits) <= 19 or not luhn_ok(digits):
@@ -74,6 +76,7 @@ class ChargeResult:
     transaction_id: str | None = None
     authorization_code: str | None = None
     reason: str | None = None  # why it was rejected
+    invalid_fields: dict[str, str] | None = None  # 12.a: which card data is wrong
 
 
 class FinancialEntity(Protocol):
@@ -81,14 +84,21 @@ class FinancialEntity(Protocol):
 
 
 class SimulatedFinancialEntity:
-    """Approves every valid card except the documented test cards that are rejected."""
+    """Checks the card data and approves every valid card except the documented test
+    cards that are rejected."""
 
     REJECTED = {
         '4000000000000002': 'La entidad emisora rechazó la tarjeta',
         '4000000000009995': 'Fondos insuficientes',
     }
 
+    def __init__(self, clock: Callable[[], date] = date.today):
+        self.clock = clock
+
     def charge(self, card: Card, amount: Decimal, description: str) -> ChargeResult:
+        errors = card_errors(card, self.clock())
+        if errors:
+            return ChargeResult(approved=False, reason='Los datos de la tarjeta son inválidos', invalid_fields=errors)
         reason = self.REJECTED.get(card.digits)
         if reason:
             return ChargeResult(approved=False, reason=reason)
@@ -97,4 +107,5 @@ class SimulatedFinancialEntity:
 
 
 def get_financial_entity() -> FinancialEntity:
-    return SimulatedFinancialEntity()
+    from ..db import today  # the app's clock (Argentina time)
+    return SimulatedFinancialEntity(clock=today)

@@ -1,5 +1,5 @@
 """API tests of the member portal: CU "Consultar Estado de Cuenta" and CU "Realizar Pago"
-(2026 design), including the alternative paths 3.a, 10.a and 13.a."""
+(final TPI2), including the alternative paths 12.a and 12.b."""
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -27,12 +27,12 @@ def test_member_sees_only_the_portal(client, login):
 
 def test_consultar_estado_de_cuenta(client, login):
     body = client.get('/api/portal/account', headers=login('socio')).json()
-    # The demo member owes at least one month and, without grace days, is restricted.
+    # The demo member owes at least one month and, without grace days, cannot come in.
     assert float(body['amount_due']) > 0 and body['fees']['overdue']
-    assert body['account_state']['name'] == 'Restringida' and body['account_state']['allows_entry'] is False
+    assert body['account_state']['name'] == 'Moroso' and body['account_state']['allows_entry'] is False
 
 
-def test_10a_invalid_card_data_is_reported_by_field_and_nothing_is_charged(client, login, db):
+def test_12a_invalid_card_data_is_reported_by_field_and_nothing_is_charged(client, login, db):
     before = db.scalar(select(Payment.id).order_by(Payment.id.desc()).limit(1))
     r = pay(client, login('socio'), number='1234 5678', expiry='01/20')
     assert r.status_code == 422
@@ -41,51 +41,52 @@ def test_10a_invalid_card_data_is_reported_by_field_and_nothing_is_charged(clien
     assert db.scalar(select(Payment.id).order_by(Payment.id.desc()).limit(1)) == before
 
 
-def test_13a_rejected_payment_keeps_the_account_as_it_was(client, login, db):
+def test_12b_rejected_payment_keeps_the_account_as_it_was(client, login, db):
     h = login('socio')
     r = pay(client, h, number='4000 0000 0000 9995')
     assert r.status_code == 402 and 'Fondos insuficientes' in r.json()['detail']
-    assert client.get('/api/portal/account', headers=h).json()['account_state']['name'] == 'Restringida'
+    assert client.get('/api/portal/account', headers=h).json()['account_state']['name'] == 'Moroso'
     log = db.scalar(select(AuditLog).where(AuditLog.action == 'payment_rejected').order_by(AuditLog.id.desc()))
     assert log.detail['card_last4'] == '9995'
     assert '4000000000009995' not in str(log.detail)
 
 
-def test_realizar_pago_enables_the_account_and_lets_the_member_in(client, login, db):
+def test_realizar_pago_puts_the_account_al_dia_and_lets_the_member_in(client, login, db):
     h = login('socio')
     owed = client.get('/api/portal/account', headers=h).json()
     r = pay(client, h)
     assert r.status_code == 201, r.text
     result = r.json()
-    assert result['account_state']['name'] == 'Habilitada'
+    assert result['account_state']['name'] == 'Al día'
     assert float(result['amount']) == float(owed['amount_due'])
     assert [p['period'] for p in result['payments']] == owed['fees']['overdue']
     assert {p['transaction_id'] for p in result['payments']} == {result['transaction_id']}
     assert all(p['card_last4'] == '4242' for p in result['payments'])
 
-    # The staff sees the same account as Habilitada, and the entry control lets the member in
+    # The staff sees the same account as "Al día", and the entry control lets the member in
     # unless something else (like the medical certificate) blocks it.
     member_id = portal_member_id(db)
     staff = client.get(f'/api/members/{member_id}/account', headers=login('secretaria')).json()
-    assert staff['account_state']['name'] == 'Habilitada' and not staff['fees']['overdue']
+    assert staff['account_state']['name'] == 'Al día' and not staff['fees']['overdue']
     checkin = client.post('/api/checkins', headers=login('asesor'), json={'member_id': member_id, 'branch_id': 1}).json()
     assert not any('Cuota vencida' in reason for reason in checkin['reasons'])
 
-    # Step 16: the receipt, only for the member's own payments.
+    # Step 14: the payment and its receipt, only for the member's own payments.
     receipt = client.get(f'/api/portal/payments/{result["payments"][0]["id"]}/receipt', headers=h)
     assert receipt.status_code == 200 and receipt.content.startswith(b'%PDF')
     other = db.scalar(select(Payment.id).where(Payment.member_id != member_id).limit(1))
     assert client.get(f'/api/portal/payments/{other}/receipt', headers=h).status_code == 404
 
-    # Alternative 3.a: once the account is up to date there is nothing to pay.
+    # Once the account is "Al día" there is nothing to pay.
     again = pay(client, h)
     assert again.status_code == 409 and 'al día' in again.json()['detail']
 
 
-def test_within_grace_days_a_debtor_comes_in_with_a_warning(client, login, db, monkeypatch):
+def test_within_grace_days_a_member_in_arrears_comes_in_with_a_warning(client, login, db, monkeypatch):
     monkeypatch.setattr(get_settings(), 'debt_grace_days', 400)
     member_id = portal_member_id(db)
-    assert client.get('/api/portal/account', headers=login('socio')).json()['account_state']['name'] == 'Deudora'
+    state = client.get('/api/portal/account', headers=login('socio')).json()['account_state']
+    assert state['name'] == 'Moroso' and state['allows_entry'] is True
     r = client.post('/api/checkins', headers=login('asesor'), json={'member_id': member_id, 'branch_id': 1}).json()
     detail = client.get(f'/api/members/{member_id}', headers=login('asesor')).json()
     assert any('Puede ingresar hasta' in w for w in detail['access']['warnings'])

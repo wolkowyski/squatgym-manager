@@ -7,13 +7,12 @@ import { AccountStateBadge, Empty, PageHeader } from '../components'
 import { fdate, fdatetime, fperiod, METHOD_LABEL, money } from '../format'
 import type { PortalAccount as PortalAccountData } from '../types'
 
-const STATE_TEXT = {
-  Habilitada: 'Tu cuota está al día y podés ingresar al gimnasio.',
-  Deudora: 'Tenés una cuota vencida. Todavía podés ingresar, pero pagala antes de la fecha que figura abajo.',
-  Restringida: 'Tenés una cuota vencida y no podés ingresar hasta pagarla.',
-}
+const stateText = (s: PortalAccountData['account_state']) =>
+  s.name === 'Al día' ? 'Tu cuota está al día y podés ingresar al gimnasio.'
+    : s.allows_entry ? 'Tenés una cuota vencida. Todavía podés ingresar, pero pagala antes de la fecha que figura abajo.'
+      : 'Tenés una cuota vencida y no podés ingresar hasta pagarla.'
 
-/** CU "Consultar Estado de Cuenta" (2026 design, actor Alumno). */
+/** Account status of the member (2026 design, actor Alumno). */
 export default function PortalAccount() {
   const account = useQuery({ queryKey: ['portal-account'], queryFn: () => api.get<PortalAccountData>('/portal/account') })
   const a = account.data
@@ -27,14 +26,14 @@ export default function PortalAccount() {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 5 }}>
           <Paper withBorder p="lg">
-            <AccountStateBadge name={state.name} size="lg" />
-            <Text mt="sm">{STATE_TEXT[state.name]}</Text>
+            <AccountStateBadge state={state} size="lg" />
+            <Text mt="sm">{stateText(state)}</Text>
             <Text size="sm" c="dimmed" mt="lg">Total a pagar</Text>
             <Text className="display num" fz={48} c={owes ? 'plate.7' : 'green.8'}>{money(a.amount_due)}</Text>
             {owes ? (
               <Stack gap={4} mt="xs">
                 <Text size="sm">Meses vencidos: {a.fees.overdue.map(fperiod).join(', ')}</Text>
-                {state.name === 'Deudora' && state.last_day_allowed && (
+                {state.allows_entry && state.last_day_allowed && (
                   <Text size="sm" fw={600}>Podés ingresar hasta el {fdate(state.last_day_allowed)}</Text>
                 )}
                 <Button component={Link} to="/pagar" mt="md" size="md">Realizar pago</Button>

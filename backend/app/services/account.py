@@ -1,25 +1,33 @@
 """A member's account and its state: the State pattern of the 2026 design.
 
-Design (docs/diseno-2026, "Patrones"): the behaviour of an account depends on its
-state, so each state is an object that knows its own rules.
+Design (docs/diseno-2026, section 4): the behaviour of an account depends on the
+member's financial situation, so each situation is an object that knows its own rules.
 
-    Diseño 2026            Code
-    -------------------    ----------------------------
-    Cuenta (Context)       Account
-    EstadoCuenta (State)   AccountState
-    Habilitada             Enabled
-    Deudora                Debtor
-    Restringida            Restricted
-    registrarPago(p)       Account.register_payment(periods)
-    verificarVencimiento   Account.check_due_dates()
-    permiteIngreso()       Account.allows_entry()
-    agregarPago(p)         Account.add_payment(periods)
-    setEstado(e)           Account.set_state(state)
+    Diseño 2026                   Code
+    --------------------------    -----------------------------------
+    Cuenta (Context)              Account
+    EstadoCuenta (State)          AccountState
+    AlDia (ConcreteState)         UpToDate      name "Al día"
+    Moroso (ConcreteState)        InArrears     name "Moroso"
+    setCuenta(c)                  AccountState(account)
+    evaluarPago()                 AccountState.evaluate_payment()
+    verificarVencimiento()        AccountState.check_due_dates()
+    permiteIngreso()              AccountState.allows_entry()
+    Cuenta.cambiarEstado(e)       Account.change_state(state)
+    Cuenta.setPago(p)             Account.register_payment(periods)
+
+When a payment is approved the account registers it and asks its state to evaluate it
+(Account.register_payment): a member in arrears who paid every overdue fee goes back to
+"Al día"; if some overdue fee is still unpaid, the account stays "Moroso".
+
+"Moroso" lets the member in during the grace days (DEBT_GRACE_DAYS) and blocks the entry
+after them. The default is 0 days, which is the 2025 rule (RSW 2.1.2): any overdue fee
+blocks the entry.
 
 The state is not stored in the database. Every time an account is loaded it starts as
-Enabled and the due-date transitions run until the state no longer changes. That plays
-the role of the "periodic control" in the design, and the state can never disagree with
-the payments (for example after a payment is voided, RSW 3.1.4).
+"Al día" and verificarVencimiento runs until the state no longer changes. That plays the
+role of the periodic control of the design, and the state can never disagree with the
+payments (for example after a payment is voided, RSW 3.1.4).
 """
 from __future__ import annotations
 
@@ -34,93 +42,80 @@ from .fees import FeeStatus, fee_status
 from .formatting import fdate, fperiod, money
 
 
-class NothingToPay(Exception):
-    """registrarPago on an Enabled account: there is no debt (design, table 4.5)."""
-
-
 class AccountState(ABC):
-    """EstadoCuenta: the operations whose behaviour depends on the state."""
+    """EstadoCuenta: the operations whose behaviour depends on the state. Like in the
+    design, each state knows its account (setCuenta), so the operations take no arguments."""
 
     name: ClassVar[str]
-    allows_entry: ClassVar[bool]
+
+    def __init__(self, account: Account):
+        self.account = account
 
     @abstractmethod
-    def register_payment(self, account: Account, periods: list[date]) -> None:
-        ...
+    def evaluate_payment(self) -> None:
+        """evaluarPago: after an approved payment, decide whether the state changes."""
 
     @abstractmethod
-    def check_due_dates(self, account: Account) -> None:
-        ...
+    def check_due_dates(self) -> None:
+        """verificarVencimiento: decide whether a due date changes the state."""
 
     @abstractmethod
-    def entry_notice(self, account: Account) -> tuple[str, str] | None:
+    def allows_entry(self) -> bool:
+        """permiteIngreso: whether the member can come in, given the financial situation."""
+
+    @abstractmethod
+    def entry_notice(self) -> tuple[str, str] | None:
         """('block' | 'warning', message) shown at the entry control, or None."""
 
     def __repr__(self) -> str:
         return self.name
 
 
-class Enabled(AccountState):
-    """Habilitada: no overdue fee."""
+class UpToDate(AccountState):
+    """AlDia: no overdue fee."""
 
-    name = 'Habilitada'
-    allows_entry = True
+    name = 'Al día'
 
-    def register_payment(self, account, periods):
-        raise NothingToPay('La cuenta está al día: no hay deuda para pagar')
+    def evaluate_payment(self):
+        pass  # no overdue debt: the account stays up to date
 
-    def check_due_dates(self, account):
-        if account.fees.overdue:
-            account.set_state(Debtor())
+    def check_due_dates(self):
+        if self.account.fees.overdue:
+            self.account.change_state(InArrears(self.account))
 
-    def entry_notice(self, account):
-        fees = account.fees
+    def allows_entry(self):
+        return True
+
+    def entry_notice(self):
+        fees = self.account.fees
         if fees.due_soon and fees.next_due:
             return 'warning', f'La cuota vence el {fdate(fees.next_due)}'
         return None
 
 
-class Debtor(AccountState):
-    """Deudora: a fee is overdue, but the member is still within the grace days."""
+class InArrears(AccountState):
+    """Moroso: at least one fee is overdue."""
 
-    name = 'Deudora'
-    allows_entry = True
+    name = 'Moroso'
 
-    def register_payment(self, account, periods):
-        account.add_payment(periods)
-        if not account.fees.overdue:
-            account.set_state(Enabled())
+    def evaluate_payment(self):
+        if not self.account.fees.overdue:  # the whole overdue debt was paid
+            self.account.change_state(UpToDate(self.account))
 
-    def check_due_dates(self, account):
-        if account.days_overdue > account.grace_days:
-            account.set_state(Restricted())
+    def check_due_dates(self):
+        pass  # stays in arrears while an overdue fee is unpaid
 
-    def entry_notice(self, account):
-        return 'warning', (f'{_overdue_text(account)}. Puede ingresar hasta el '
-                           f'{fdate(account.last_day_allowed)}')
+    def allows_entry(self):
+        account = self.account
+        return account.days_overdue <= account.grace_days
 
-
-class Restricted(AccountState):
-    """Restringida: the debt is older than the grace days, so the entry is blocked."""
-
-    name = 'Restringida'
-    allows_entry = False
-
-    def register_payment(self, account, periods):
-        account.add_payment(periods)
-        if not account.fees.overdue:
-            account.set_state(Enabled())
-
-    def check_due_dates(self, account):
-        pass  # only a payment takes the account out of this state
-
-    def entry_notice(self, account):
-        return 'block', _overdue_text(account)
-
-
-def _overdue_text(account: Account) -> str:
-    months = ', '.join(fperiod(p) for p in account.fees.overdue)
-    return f'Cuota vencida: {months} (deuda {money(account.fees.debt)})'
+    def entry_notice(self):
+        account = self.account
+        months = ', '.join(fperiod(p) for p in account.fees.overdue)
+        text = f'Cuota vencida: {months} (deuda {money(account.fees.debt)})'
+        if self.allows_entry():
+            return 'warning', f'{text}. Puede ingresar hasta el {fdate(account.last_day_allowed)}'
+        return 'block', text
 
 
 class Account:
@@ -132,32 +127,30 @@ class Account:
         self.today = today
         self.grace_days = get_settings().debt_grace_days if grace_days is None else grace_days
         self.fees: FeeStatus = fee_status(member, self.paid, today)
-        self.state: AccountState = Enabled()
+        self.state: AccountState = UpToDate(self)
         self.check_due_dates()
 
-    # ---- operations delegated to the state ----------------------------------------
     def register_payment(self, periods: list[date]) -> None:
-        self.state.register_payment(self, periods)
+        """Registers an approved payment and lets the state evaluate it (design 4.3)."""
+        self.paid |= set(periods)
+        self.fees = fee_status(self.member, self.paid, self.today)
+        self.state.evaluate_payment()
 
     def check_due_dates(self) -> None:
         while True:
             before = self.state
-            self.state.check_due_dates(self)
+            self.state.check_due_dates()
             if self.state is before:
                 return
 
     def allows_entry(self) -> bool:
-        return self.state.allows_entry
+        return self.state.allows_entry()
 
     def entry_notice(self) -> tuple[str, str] | None:
-        return self.state.entry_notice(self)
+        return self.state.entry_notice()
 
-    # ---- used by the states -----------------------------------------------------
-    def add_payment(self, periods: list[date]) -> None:
-        self.paid |= set(periods)
-        self.fees = fee_status(self.member, self.paid, self.today)
-
-    def set_state(self, state: AccountState) -> None:
+    def change_state(self, state: AccountState) -> None:
+        """cambiarEstado: called by the states themselves."""
         self.state = state
 
     def summary(self) -> dict:
@@ -176,6 +169,6 @@ class Account:
 
     @property
     def last_day_allowed(self) -> date | None:
-        """Last day a debtor can still come in (the end of the grace days)."""
+        """Last day a member in arrears can still come in (the end of the grace days)."""
         since = self.fees.overdue_since
         return since + timedelta(days=self.grace_days) if since else None

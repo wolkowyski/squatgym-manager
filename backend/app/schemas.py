@@ -143,7 +143,7 @@ class FeeStatusOut(BaseModel):
 
 
 class AccountStateOut(BaseModel):
-    """State of the account (2026 design): Habilitada, Deudora or Restringida."""
+    """State of the account (2026 design): "Al día" or "Moroso", and whether it allows the entry."""
     name: str
     allows_entry: bool
     days_overdue: int

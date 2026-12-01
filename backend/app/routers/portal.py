@@ -1,8 +1,8 @@
 """Member portal, from the 2026 design (actor Alumno):
 CU "Consultar Estado de Cuenta" and CU "Realizar Pago" with an electronic payment.
 
-The step numbers in the comments are the ones of the use case description in
-docs/diseno-2026 (camino estándar and caminos alternativos 3.a, 10.a and 13.a).
+The step numbers in the comments are the ones of the use case description in the final
+TPI2 (docs/diseno-2026): camino estándar and caminos alternativos 12.a and 12.b.
 """
 from typing import Annotated
 
@@ -18,7 +18,7 @@ from ..services import pdf
 from ..services.account import Account
 from ..services.fees import paid_periods
 from ..services.formatting import fperiod, money
-from ..services.gateway import Card, FinancialEntity, card_errors, get_financial_entity
+from ..services.gateway import Card, FinancialEntity, get_financial_entity
 from .payments import METHODS, _query, payment_out
 
 router = APIRouter(prefix='/portal', tags=['portal del socio'])
@@ -42,7 +42,7 @@ def _own_member(db, user: User, lock: bool = False) -> Member:
 
 @router.get('/account', response_model=PortalAccount)
 def my_account(db: DB, user: MemberUser):
-    """CU Consultar Estado de Cuenta, steps 1 to 4."""
+    """CU Consultar Estado de Cuenta: activities, amount due and state of the account."""
     member = _own_member(db, user)
     account = _account(db, member)
     payments = db.scalars(_query().where(Payment.member_id == member.id)
@@ -59,36 +59,36 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
     member = _own_member(db, user, lock=True)
     if member.status != MemberStatus.ACTIVE:
         raise conflict('Tu inscripción está dada de baja: acercate a la recepción')
-    account = _account(db, member)  # steps 3-4: «include» Consultar Estado de Cuenta
+    account = _account(db, member)  # step 3: the activities and the amount due
     periods = list(account.fees.overdue)
     if not periods:
-        # Alternative 3.a: the account is Habilitada and there is nothing to pay.
+        # The account is "Al día": there is no amount to pay (the screen says so too).
         raise conflict('Tu cuenta está al día: no hay deuda para pagar')
 
     card = Card(**body.card.model_dump())
-    errors = card_errors(card, today())  # step 10
-    if errors:
-        # Alternative 10.a: say which fields are wrong (never echoing the card number).
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            {'message': 'Revisá los datos de la tarjeta', 'fields': errors})
-
     amount = account.amount_due
     months = ', '.join(fperiod(p) for p in periods)
-    result = entity.charge(card, amount, f'SquatGym: cuota {months}')  # steps 12-13
+    result = entity.charge(card, amount, f'SquatGym: cuota {months}')  # steps 11-12
+    if result.invalid_fields:
+        # Alternative 12.a: the entity says the card data is invalid; the member corrects it
+        # (back to step 8). The fields say which data is wrong, never echoing the number.
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            {'message': 'Los datos de la tarjeta son incorrectos: corregilos', 'fields': result.invalid_fields})
     if not result.approved:
-        # Alternative 13.a: nothing is registered and the account keeps its state.
+        # Alternative 12.b: nothing is registered and the account keeps its state; the
+        # member chooses the payment method again (back to step 5).
         audit.record(db, user, 'payment_rejected', 'member', member.id,
                      {'amount': amount, 'card_last4': card.last4, 'reason': result.reason})
         db.commit()
         raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED,
-                            f'El pago no pudo realizarse: {result.reason}. Probá con otra tarjeta.')
+                            f'El pago no pudo realizarse: {result.reason}. Elegí otro medio de pago o probá con otra tarjeta.')
 
-    account.register_payment(periods)  # step 15: the state takes the account to Habilitada
+    account.register_payment(periods)  # step 13: Cuenta registers it and its state evaluates it
     created = [Payment(member_id=member.id, period=p, amount=member.activity.monthly_fee, method=body.method,
                        paid_at=now(), branch_id=member.branch_id, registered_by_id=user.id,
                        transaction_id=result.transaction_id, authorization_code=result.authorization_code,
                        card_last4=card.last4) for p in periods]
-    db.add_all(created)  # step 14
+    db.add_all(created)
     db.flush()
     audit.record(db, user, 'create', 'payment', created[0].id,
                  {'member_id': member.id, 'periods': periods, 'amount': amount, 'method': body.method,
@@ -102,7 +102,7 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
 
 @router.get('/payments/{payment_id}/receipt')
 def my_receipt(payment_id: int, db: DB, user: MemberUser):
-    """Step 16: the receipt of a payment, only for the member's own payments."""
+    """The receipt of a payment (step 14 shows the payment), only the member's own."""
     p = db.scalar(_query().where(Payment.id == payment_id, Payment.member_id == user.member_id))
     if p is None:
         raise not_found('Pago')

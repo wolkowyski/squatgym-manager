@@ -1,4 +1,4 @@
-import { Alert, Button, Grid, Group, Paper, PasswordInput, Radio, SimpleGrid, Stack, Stepper, Table, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Grid, Group, Modal, Paper, PasswordInput, Radio, SimpleGrid, Stack, Stepper, Table, Text, TextInput, Title } from '@mantine/core'
 import { IconCreditCard, IconFileDownload, IconInfoCircle } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -24,7 +24,8 @@ const formatExpiry = (value: string) => {
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
 }
 
-/** CU "Realizar Pago" (2026 design): summary, payment method and card, receipt. */
+/** CU "Realizar Pago" (final TPI2): amount due, payment method and card, confirmation,
+ * and the payment made. Step numbers are the ones of the use case description. */
 export default function PortalPay() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -32,6 +33,7 @@ export default function PortalPay() {
   const [step, setStep] = useState(0)
   const [method, setMethod] = useState<Method>('debit')
   const [card, setCard] = useState<Card>(EMPTY)
+  const [confirming, setConfirming] = useState(false)
   const [result, setResult] = useState<PortalPaymentResult | null>(null)
   const pay = useMutation({
     mutationFn: () => api.post<PortalPaymentResult>('/portal/payments', { method, card }),
@@ -41,8 +43,10 @@ export default function PortalPay() {
       setStep(2)
       queryClient.invalidateQueries({ queryKey: ['portal-account'] })
     },
-    // 13.a: a rejected payment asks for another card.
+    // 12.a (422) keeps the data to correct it (back to step 8). 12.b (402) clears the card
+    // so the member picks the payment method again (back to step 5).
     onError: (error) => { if (error instanceof ApiError && error.status === 402) setCard({ ...EMPTY, holder: card.holder }) },
+    onSettled: () => setConfirming(false),
   })
   const fields = pay.error instanceof ApiError ? pay.error.fields : {}
   const set = (key: keyof Card) => (value: string) => setCard((c) => ({ ...c, [key]: value }))
@@ -54,17 +58,18 @@ export default function PortalPay() {
   return (
     <>
       <PageHeader title="Realizar pago" description="Pagá las cuotas vencidas con tarjeta y la cuenta queda habilitada en el momento." />
-      <Stepper active={step} mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
+      {/* Once approved, every step shows as completed. */}
+      <Stepper active={step === 2 ? 3 : step} mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
         <Stepper.Step label="Resumen" description="Qué vas a pagar" />
         <Stepper.Step label="Medio de pago" description="Datos de la tarjeta" />
-        <Stepper.Step label="Comprobante" description="Pago aprobado" />
+        <Stepper.Step label="Pago realizado" description="Comprobante" />
       </Stepper>
 
       {step === 0 && (
         <Paper withBorder p="lg" maw={640}>
           <Group justify="space-between" mb="md">
             <Title order={3}>{a.member_name}</Title>
-            <AccountStateBadge name={a.account_state.name} />
+            <AccountStateBadge state={a.account_state} />
           </Group>
           {owes ? (
             <>
@@ -83,7 +88,7 @@ export default function PortalPay() {
               <Button mt="md" size="md" onClick={() => setStep(1)}>Continuar con el pago</Button>
             </>
           ) : (
-            // 3.a: the account has no debt.
+            // The account is "Al día": there is nothing to pay.
             <Alert color="green" title="Cuenta al día">No tenés cuotas vencidas para pagar.
               <Button component={Link} to="/" variant="subtle" ml="xs" size="compact-sm">Volver</Button>
             </Alert>
@@ -130,8 +135,8 @@ export default function PortalPay() {
                 </Group>
                 <Group justify="space-between" mt="sm">
                   <Button variant="default" onClick={() => setStep(0)}>Volver</Button>
-                  <Button size="md" loading={pay.isPending} disabled={!card.number || !card.holder || !card.expiry || !card.cvv}
-                    onClick={() => pay.mutate()}>
+                  <Button size="md" disabled={!card.number || !card.holder || !card.expiry || !card.cvv}
+                    onClick={() => setConfirming(true)}>
                     Pagar {money(a.amount_due)}
                   </Button>
                 </Group>
@@ -147,14 +152,25 @@ export default function PortalPay() {
               <Text size="sm" mt="xs">Con cualquier nombre, un vencimiento futuro y cualquier código.</Text>
             </Alert>
           </Grid.Col>
+          {/* Steps 9 and 10: the system asks for confirmation and the member accepts. */}
+          <Modal opened={confirming} onClose={() => !pay.isPending && setConfirming(false)} title="Confirmá el pago" centered>
+            <Text>
+              Vas a pagar <b>{money(a.amount_due)}</b> ({a.fees.overdue.map(fperiod).join(', ')}) con la{' '}
+              {method === 'debit' ? 'tarjeta de débito' : 'tarjeta de crédito'} terminada en <b>{card.number.replace(/\D/g, '').slice(-4)}</b>.
+            </Text>
+            <Group justify="flex-end" mt="lg">
+              <Button variant="default" disabled={pay.isPending} onClick={() => setConfirming(false)}>Cancelar</Button>
+              <Button loading={pay.isPending} onClick={() => pay.mutate()}>Confirmar pago</Button>
+            </Group>
+          </Modal>
         </Grid>
       )}
 
       {step === 2 && result && (
         <Paper withBorder p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
           <Text className="display" fz={36} c="green.9">Pago aprobado</Text>
-          <AccountStateBadge name={result.account_state.name} />
-          <SimpleGrid cols={2} mt="md" spacing="xs">
+          <AccountStateBadge state={result.account_state} />
+          <SimpleGrid cols={2} mt="md" spacing="xs" style={{ gridTemplateColumns: '140px 1fr' }}>
             <Text c="dimmed" size="sm">Importe</Text><Text className="num">{money(result.amount)}</Text>
             <Text c="dimmed" size="sm">Meses</Text><Text>{result.payments.map((p) => fperiod(p.period)).join(', ')}</Text>
             <Text c="dimmed" size="sm">Tarjeta</Text><Text>terminada en {result.card_last4}</Text>

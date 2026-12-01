@@ -124,14 +124,14 @@ export default function MemberPage() {
             <Paper withBorder p="lg" mt="md">
               <Group justify="space-between">
                 <Text size="sm" c="dimmed">Deuda</Text>
-                <AccountStateBadge name={d.account_state.name} size="sm" />
+                <AccountStateBadge state={d.account_state} size="sm" />
               </Group>
               <Text className="display num" fz={44} c={owed.length ? 'plate.7' : 'green.8'}>{money(d.fees.debt)}</Text>
               <Text size="sm" c="dimmed" mt={4}>
                 {owed.length ? `Meses vencidos: ${owed.map(fperiod).join(', ')}` : d.fees.paid_until ? `Pagó hasta ${fperiod(d.fees.paid_until)}` : 'Sin pagos todavía'}
               </Text>
               {d.fees.next_due && <Text size="sm" c="dimmed">Próximo vencimiento: {fdate(d.fees.next_due)}</Text>}
-              {d.account_state.name === 'Deudora' && d.account_state.last_day_allowed && (
+              {d.account_state.name === 'Moroso' && d.account_state.allows_entry && d.account_state.last_day_allowed && (
                 <Text size="sm" fw={600} mt={4}>Puede ingresar hasta el {fdate(d.account_state.last_day_allowed)}</Text>
               )}
             </Paper>

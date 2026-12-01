@@ -31,8 +31,8 @@ export interface Fees {
   overdue_since: string | null
 }
 
-/** Account state of the 2026 design (State pattern). */
-export type AccountStateName = 'Habilitada' | 'Deudora' | 'Restringida'
+/** Account state of the final 2026 design (State pattern): AlDia or Moroso. */
+export type AccountStateName = 'Al día' | 'Moroso'
 export interface AccountState {
   name: AccountStateName
   allows_entry: boolean

@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     fee_due_day: int = 10
     # How many days before expiration a fee or a medical certificate counts as "about to expire".
     warning_days: int = 7
-    # Days after a missed due date during which a debtor can still come in (account "Deudora"
-    # in the 2026 design). After them the account becomes "Restringida" and the entry is blocked.
+    # Days after a missed due date during which a member in arrears (account "Moroso" in the
+    # 2026 design) can still come in. After them permiteIngreso() is false.
     # 0 keeps the 2025 requirement (RSW 2.1.2): any overdue fee blocks the entry.
     debt_grace_days: int = 0
     cors_origins: list[str] = ['http://localhost:5173']
