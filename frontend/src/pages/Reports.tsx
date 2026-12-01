@@ -20,6 +20,8 @@ const KINDS = [
   { value: 'classes', label: 'Clases y asistencia por actividad' },
   { value: 'machines', label: 'Estado y mantenimiento de equipos' },
   { value: 'staff', label: 'Asistencia y desempeño del personal' },
+  { value: 'sales_by_branch', label: 'Cantidad de ventas por sucursal (layout del TPI 1)' },
+  { value: 'monthly_classes', label: 'Clases del período (layout del TPI 1)' },
 ]
 const LABEL = Object.fromEntries(KINDS.map((k) => [k.value, k.label]))
 
@@ -62,7 +64,9 @@ export default function Reports() {
                   <Table.Thead><Table.Tr>{r.columns.map((c) => <Table.Th key={c}>{c}</Table.Th>)}</Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {r.rows.slice(0, 300).map((row, i) => (
-                      <Table.Tr key={i}>{row.map((v, j) => <Table.Td key={j} className="num">{v}</Table.Td>)}</Table.Tr>
+                      <Table.Tr key={i} fw={r.emphasis.includes(i) ? 700 : undefined} bg={r.emphasis.includes(i) ? 'gray.0' : undefined}>
+                        {row.map((v, j) => <Table.Td key={j} className="num">{v}</Table.Td>)}
+                      </Table.Tr>
                     ))}
                   </Table.Tbody>
                   {r.totals && <Table.Tfoot><Table.Tr>{r.totals.map((v, j) => <Table.Th key={j} className="num">{v}</Table.Th>)}</Table.Tr></Table.Tfoot>}

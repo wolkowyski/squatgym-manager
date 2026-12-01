@@ -329,7 +329,7 @@ export interface Dashboard {
   members_by_activity: { activity: string; members: number }[]
 }
 
-export interface Report { kind: string; title: string; subtitle: string; columns: string[]; rows: (string | number)[][]; totals: (string | number)[] | null }
+export interface Report { kind: string; title: string; subtitle: string; columns: string[]; rows: (string | number)[][]; totals: (string | number)[] | null; emphasis: number[] }
 
 // ---- member portal: other use cases of the actor Alumno (2026 design) ----------------
 export interface HealthDeclaration {

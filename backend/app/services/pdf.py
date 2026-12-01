@@ -61,7 +61,9 @@ def receipt(number: int, member: str, dni: str, period: str, amount: str, method
 
 
 def table(title: str, subtitle: str, columns: list[str], rows: list[list], widths: list[float] | None = None,
-          totals: list | None = None) -> bytes:
+          totals: list | None = None, emphasis: list[int] | None = None) -> bytes:
+    """emphasis: indexes of the rows printed in bold (the subtotals of a grouped report)."""
+    bold = set(emphasis or [])
     landscape = len(columns) > 6
     doc = _Doc(title, subtitle, landscape)
     usable = doc.w - doc.l_margin - doc.r_margin
@@ -78,11 +80,11 @@ def table(title: str, subtitle: str, columns: list[str], rows: list[list], width
 
     head()
     doc.set_font('Helvetica', '', 8.5)
-    for row in rows:
+    for index, row in enumerate(rows):
         if doc.get_y() > doc.h - 22:
             doc.add_page()
             head()
-            doc.set_font('Helvetica', '', 8.5)
+        doc.set_font('Helvetica', 'B' if index in bold else '', 8.5)
         for value, w in zip(row, widths):
             doc.cell(w, 6, _safe(value)[:int(w / 1.7)], border=1)
         doc.ln()

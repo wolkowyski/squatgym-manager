@@ -27,12 +27,14 @@ MONTH = literal_column("'month'")  # literal, so SELECT and GROUP BY use the sam
 SALE_AMOUNT = -StockMovement.quantity * StockMovement.unit_price - func.coalesce(StockMovement.discount, 0)
 Reader = Annotated[User, Depends(require('reports.read'))]
 Kind = Literal['attendance', 'payments', 'debtors', 'sales', 'purchase_trends', 'transfers', 'classes', 'machines',
-               'staff']
+               'staff', 'sales_by_branch', 'monthly_classes']
 TITLES = {
     'attendance': 'Asistencia de socios', 'payments': 'Pagos de cuotas', 'debtors': 'Socios con cuota vencida',
     'sales': 'Ventas del kiosco', 'purchase_trends': 'Tendencias de compra de socios',
     'transfers': 'Transferencias de stock entre sucursales', 'classes': 'Clases y asistencia por actividad',
     'machines': 'Estado y mantenimiento de equipos', 'staff': 'Asistencia y desempeño del personal',
+    # The two layouts of the TPI 1 of Diseño de Sistemas 2026 (docs/diseno-2026/tpi-1).
+    'sales_by_branch': 'Cantidad de ventas por sucursal', 'monthly_classes': 'Clases del período',
 }
 
 
@@ -43,6 +45,7 @@ class Report(BaseModel):
     columns: list[str]
     rows: list[list]
     totals: list | None = None
+    emphasis: list[int] = []  # indexes of subtotal rows (grouped reports), shown in bold
 
 
 class BranchKpis(BaseModel):
@@ -169,9 +172,63 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
     branch_name = db.get(Branch, branch_id).name if branch_id else 'todas las sucursales'
     subtitle = f'Del {fdate(since)} al {fdate(until)} · {branch_name}'
     in_range = lambda col: func.date(col).between(since, until)  # noqa: E731
-    rows, totals = [], None
+    rows, totals, emphasis = [], None, []
 
-    if kind == 'attendance':
+    if kind == 'sales_by_branch':
+        # Layout "Cantidad de ventas por sucursal" (TPI 1): branch, then product type, then
+        # product, with a total per type, per branch and the general total (Warnier diagram).
+        query = (select(Branch.name, Product.category, Product.name, func.max(StockMovement.unit_price),
+                        func.sum(-StockMovement.quantity), func.sum(SALE_AMOUNT))
+                 .select_from(StockMovement).join(Product).join(Branch)
+                 .where(in_range(StockMovement.at), StockMovement.kind == MovementKind.SALE)
+                 .group_by(Branch.name, Product.category, Product.name)
+                 .order_by(Branch.name, Product.category, Product.name))
+        if branch_id:
+            query = query.where(StockMovement.branch_id == branch_id)
+        categories = {'drink': 'Bebidas', 'supplement': 'Suplementos', 'clothing': 'Indumentaria', 'other': 'Otros'}
+        columns = ['Sucursal', 'Tipo de producto', 'Producto', 'Precio unitario', 'Cantidad vendida', 'Total']
+        data = db.execute(query).all()
+        grand_units, grand_total = 0, Decimal(0)
+        for branch in dict.fromkeys(r[0] for r in data):
+            branch_units, branch_total = 0, Decimal(0)
+            for category in dict.fromkeys(r[1] for r in data if r[0] == branch):
+                lines = [r for r in data if r[0] == branch and r[1] == category]
+                for _, _, product, price, units, total in lines:
+                    rows.append([branch, categories.get(category, category), product, money(price), int(units),
+                                 money(total)])
+                units, total = sum(int(r[4]) for r in lines), sum((r[5] for r in lines), Decimal(0))
+                emphasis.append(len(rows))
+                rows.append(['', f'Total {categories.get(category, category).lower()}', '', '', units, money(total)])
+                branch_units, branch_total = branch_units + units, branch_total + total
+            emphasis.append(len(rows))
+            rows.append([f'Total {branch}', '', '', '', branch_units, money(branch_total)])
+            grand_units, grand_total = grand_units + branch_units, grand_total + branch_total
+        totals = ['Total general', '', '', '', grand_units, money(grand_total)]
+    elif kind == 'monthly_classes':
+        # Layout "Listado de todas las clases de un mes" (TPI 1): each class with how many days
+        # a week it is given, the teacher and the students per class.
+        query = (select(ClassSession).options(selectinload(ClassSession.activity), selectinload(ClassSession.branch),
+                                              selectinload(ClassSession.teacher),
+                                              selectinload(ClassSession.enrollments))
+                 .where(ClassSession.day.between(since, until), ClassSession.status != ClassStatus.CANCELLED))
+        if branch_id:
+            query = query.where(ClassSession.branch_id == branch_id)
+        if activity_id:
+            query = query.where(ClassSession.activity_id == activity_id)
+        groups: dict[tuple, list[ClassSession]] = defaultdict(list)
+        for s in db.scalars(query):
+            groups[(s.activity.name, s.branch.name, s.teacher.full_name if s.teacher else 'Sin profesor')].append(s)
+        weeks = max(((until - since).days + 1) / 7, 1)
+        columns = ['Clase', 'Sucursal', 'Días por semana', 'Días', 'Profesor que dicta', 'Clases', 'Alumnos por clase']
+        days = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
+        for (activity, branch, teacher), sessions in sorted(groups.items()):
+            weekdays = sorted({s.day.weekday() for s in sessions})
+            per_class = sum(len(s.enrollments) for s in sessions) / len(sessions)
+            rows.append([activity, branch, round(len(sessions) / weeks) or 1, ', '.join(days[d] for d in weekdays),
+                         teacher, len(sessions), f'{per_class:.1f}'])
+        totals = ['Cantidad de clases', '', '', '', '', sum(r[5] for r in rows), '']
+
+    elif kind == 'attendance':
         query = (select(CheckIn).join(Member).where(in_range(CheckIn.at))
                  .options(selectinload(CheckIn.member).selectinload(Member.activity), selectinload(CheckIn.branch),
                           selectinload(CheckIn.registered_by)).order_by(CheckIn.at))
@@ -299,7 +356,8 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
         rows = [[f'{e.last_name}, {e.first_name}', jobs[e.job.value], e.branch.name, days[e.id],
                  f'{hours[e.id]:.1f}', classes[e.id] if e.job.value == 'teacher' else '-', e.performance_notes or '']
                 for e in db.scalars(query.order_by(Employee.last_name))]
-    return Report(kind=kind, title=TITLES[kind], subtitle=subtitle, columns=columns, rows=rows, totals=totals)
+    return Report(kind=kind, title=TITLES[kind], subtitle=subtitle, columns=columns, rows=rows, totals=totals,
+                  emphasis=emphasis)
 
 
 @router.get('/history', response_model=list[dict])
@@ -333,7 +391,8 @@ def report(kind: Kind, db: DB, user: Reader, since: date | None = None, until: d
         return Response(buffer.getvalue().encode('utf-8-sig'), media_type='text/csv; charset=utf-8',
                         headers={'Content-Disposition': f'attachment; filename="{filename}.csv"'})
     if format == 'pdf':
-        content = pdf.table(result.title, result.subtitle, result.columns, result.rows, totals=result.totals)
+        content = pdf.table(result.title, result.subtitle, result.columns, result.rows, totals=result.totals,
+                            emphasis=result.emphasis)
         return Response(content, media_type='application/pdf',
                         headers={'Content-Disposition': f'attachment; filename="{filename}.pdf"'})
     return result

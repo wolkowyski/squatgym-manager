@@ -344,14 +344,14 @@ def test_rsw_13_1_1_dashboard_compares_branches(client, login):
 def test_rsw_8_1_3_every_report_exports_to_csv_and_pdf(client, login):
     h = login('gerencia')
     for kind in ('attendance', 'payments', 'debtors', 'sales', 'purchase_trends', 'transfers', 'classes',
-                 'machines', 'staff'):
+                 'machines', 'staff', 'sales_by_branch', 'monthly_classes'):
         data = client.get(f'/api/reports/{kind}', headers=h).json()
         assert data['columns'], kind
         csv = client.get(f'/api/reports/{kind}', headers=h, params={'format': 'csv'})
         assert csv.headers['content-type'].startswith('text/csv')
         assert client.get(f'/api/reports/{kind}', headers=h, params={'format': 'pdf'}).content.startswith(b'%PDF')
     history = client.get('/api/reports/history', headers=h).json()
-    assert len(history) >= 27
+    assert len(history) >= 33
 
 
 # ---- RU9 / RU11: messages and notifications -------------------------------------------------
