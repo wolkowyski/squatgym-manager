@@ -621,6 +621,7 @@ class SaleIn(BaseModel):
     branch_id: int
     member_id: int | None = None
     items: Annotated[list[SaleItem], Field(min_length=1)]
+    coupon_code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, max_length=30)] | None = None
 
 
 class PurchaseIn(BaseModel):
@@ -648,12 +649,57 @@ class MovementOut(BaseModel):
     member_name: str | None
     reference: str | None
     user: str
+    discount: Decimal | None = None
 
 
 class SaleOut(BaseModel):
     reference: str
+    subtotal: Decimal
+    discount: Decimal = Decimal('0')
+    coupon_code: str | None = None
     total: Decimal
     movements: list[MovementOut]
+
+
+# ---- coupons (TPI 1 2026) -------------------------------------------------------
+class CouponIn(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r'^[A-Za-z0-9-]{4,30}$')]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    kind: Literal['percent', 'amount']
+    value: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+    valid_from: date
+    valid_until: date
+    branch_id: int | None = None
+    max_uses: Annotated[int, Field(gt=0)] | None = None
+
+
+class CouponUpdate(BaseModel):
+    active: bool | None = None
+    valid_until: date | None = None
+    max_uses: Annotated[int, Field(gt=0)] | None = None
+
+
+class CouponOut(BaseModel):
+    id: int
+    code: str
+    description: str
+    kind: str
+    value: Decimal
+    valid_from: date
+    valid_until: date
+    branch: str | None
+    max_uses: int | None
+    uses: int
+    discounted: Decimal
+    active: bool
+    status: str  # vigente, programado, vencido, agotado, inactivo
+
+
+class CouponCheck(BaseModel):
+    code: str
+    description: str
+    discount: Decimal
+    total: Decimal
 
 
 # ---- machines ---------------------------------------------------------------

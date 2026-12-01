@@ -17,12 +17,14 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine, today
-from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Employee, Enrollment, HealthDeclaration,
+from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Coupon, Employee, Enrollment,
+                     HealthDeclaration,
                      Incident, LogbookEntry, Machine, MachineStatus, Maintenance, Member, MemberStatus,
                      MemberStatusChange, Message, MovementKind, Payment, Product, RestockItem, RestockOrder,
                      RestockStatus, Role, Shift, Stock, StockMovement, Task, TaskStatus, User, WorkDay)
 from .security import hash_password
 from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
+from .services.coupons import discount_for, split
 from .services.health import QUESTIONS
 
 DEMO_PASSWORD = 'squatgym'
@@ -87,6 +89,7 @@ class Seeder:
         self.health_declarations()
         self.portal_classes()
         self.manager_records()
+        self.coupons()
         db.commit()
 
     # ---- staff and users ----------------------------------------------------
@@ -264,6 +267,39 @@ class Seeder:
         # Work days older than three days are already confirmed by the branch manager.
         for w in db.scalars(select(WorkDay).where(WorkDay.day < t - timedelta(days=3), WorkDay.check_out.is_not(None))):
             w.confirmed_at, w.confirmed_by_id = _dt(w.day + timedelta(days=1), 9), manager.id
+        db.flush()
+
+    def coupons(self) -> None:
+        """Kiosk coupons (TPI 1 2026): one in force, one for Centro with a limit, one expired and
+        one programmed; some recent sales used the first one."""
+        db, rnd, t = self.db, self.rnd, self.today
+        manager, centro = self.users['gerencia'], self.branches[0]
+        welcome = Coupon(code='BIENVENIDA10', description='10 % en la primera compra del mes', kind='percent',
+                         value=Decimal('10'), valid_from=t - timedelta(days=30), valid_until=t + timedelta(days=60),
+                         created_by_id=manager.id)
+        db.add_all([welcome,
+                    Coupon(code='SOCIO2000', description='$ 2.000 menos en suplementos', kind='amount',
+                           value=Decimal('2000'), valid_from=t - timedelta(days=10), valid_until=t + timedelta(days=20),
+                           branch=centro, max_uses=30, created_by_id=manager.id),
+                    Coupon(code='VERANO25', description='25 % en indumentaria (temporada pasada)', kind='percent',
+                           value=Decimal('25'), valid_from=t - timedelta(days=120), valid_until=t - timedelta(days=40),
+                           created_by_id=manager.id),
+                    Coupon(code='NAVIDAD15', description='15 % en todo el kiosco para las fiestas', kind='percent',
+                           value=Decimal('15'), valid_from=t + timedelta(days=15), valid_until=t + timedelta(days=31),
+                           created_by_id=manager.id)])
+        db.flush()
+        recent = db.scalars(select(StockMovement).where(StockMovement.kind == MovementKind.SALE,
+                                                        StockMovement.at >= _dt(t - timedelta(days=25), 0))
+                            .order_by(StockMovement.at))
+        sales: dict[str, list[StockMovement]] = {}
+        for m in recent:
+            sales.setdefault(m.reference, []).append(m)
+        for reference in [r for r in sales if rnd.random() < 0.2]:
+            lines = sales[reference]
+            amounts = [-m.quantity * m.unit_price for m in lines]
+            shares = split(discount_for(welcome, sum(amounts, Decimal(0))), amounts)
+            for m, share in zip(lines, shares):
+                m.coupon_id, m.discount = welcome.id, share
         db.flush()
 
     # ---- payments -------------------------------------------------------------

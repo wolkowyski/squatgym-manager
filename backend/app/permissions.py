@@ -50,6 +50,8 @@ PERMISSIONS: dict[str, set[Role]] = {
     'logbook.read': {M, BM, SEC},
     'logbook.write': {M, BM},
     'workdays.confirm': {M, BM},
+    # TPI 1 2026: cupones del kiosco (they are created by management and applied at the sale)
+    'coupons.write': {M, BM},
     # 2026 design, actor Alumno: "Consultar Estado de Cuenta" and "Realizar Pago" for themselves
     'portal.use': {Role.MEMBER},
 }

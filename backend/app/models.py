@@ -380,6 +380,26 @@ class MovementKind(str, enum.Enum):
     ADJUSTMENT = 'adjustment'
 
 
+class Coupon(Base):
+    """Cupón de descuento del kiosco (TPI 1 y prototipo de 2026: "Cupones", "aplicar promociones").
+    A percentage or a fixed amount, valid between two dates, for one branch or both, with an
+    optional limit of uses."""
+    __tablename__ = 'coupons'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    description: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10))  # percent, amount
+    value: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_until: Mapped[date] = mapped_column(Date)
+    branch_id: Mapped[int | None] = mapped_column(ForeignKey('branches.id'))  # None: both branches
+    max_uses: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
+    branch: Mapped[Branch | None] = relationship()
+
+
 class StockMovement(Base):
     """RI 6.1.2: every change of stock."""
     __tablename__ = 'stock_movements'
@@ -393,6 +413,10 @@ class StockMovement(Base):
     member_id: Mapped[int | None] = mapped_column(ForeignKey('members.id'))  # buyer, for purchase trends
     reference: Mapped[str | None] = mapped_column(String(60))  # groups a sale or a transfer
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
+    # Coupon of the sale (TPI 1 2026): the discount is split among the lines of the sale, so
+    # what a line earned is quantity * unit_price - discount.
+    coupon_id: Mapped[int | None] = mapped_column(ForeignKey('coupons.id'), index=True)
+    discount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     product: Mapped[Product] = relationship()
     branch: Mapped[Branch] = relationship()
     member: Mapped[Member | None] = relationship()

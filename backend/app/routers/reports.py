@@ -23,6 +23,8 @@ from ..services.formatting import fdate, fdatetime, fperiod, money
 
 router = APIRouter(prefix='/reports', tags=['informes'])
 MONTH = literal_column("'month'")  # literal, so SELECT and GROUP BY use the same expression
+# What a sale line earned: quantity times the list price, minus its share of a coupon.
+SALE_AMOUNT = -StockMovement.quantity * StockMovement.unit_price - func.coalesce(StockMovement.discount, 0)
 Reader = Annotated[User, Depends(require('reports.read'))]
 Kind = Literal['attendance', 'payments', 'debtors', 'sales', 'purchase_trends', 'transfers', 'classes', 'machines',
                'staff']
@@ -100,7 +102,7 @@ def dashboard(db: DB, user: Reader, since: date | None = None, until: date | Non
     in_range = lambda col: func.date(col).between(since, until)  # noqa: E731
     fees = by_branch(select(Payment.branch_id, func.sum(Payment.amount))
                      .where(in_range(Payment.paid_at), Payment.voided.is_(False)).group_by(Payment.branch_id))
-    sales = by_branch(select(StockMovement.branch_id, func.sum(-StockMovement.quantity * StockMovement.unit_price))
+    sales = by_branch(select(StockMovement.branch_id, func.sum(SALE_AMOUNT))
                       .where(in_range(StockMovement.at), StockMovement.kind == MovementKind.SALE)
                       .group_by(StockMovement.branch_id))
     checkins = by_branch(select(CheckIn.branch_id, func.count()).where(in_range(CheckIn.at), CheckIn.allowed)
@@ -141,7 +143,7 @@ def dashboard(db: DB, user: Reader, since: date | None = None, until: date | Non
                                         Payment.branch_id.in_(ids))
                                  .group_by(func.date_trunc(MONTH, Payment.paid_at))).all())
     sale_months = dict(db.execute(select(func.date_trunc(MONTH, StockMovement.at),
-                                         func.sum(-StockMovement.quantity * StockMovement.unit_price))
+                                         func.sum(SALE_AMOUNT))
                                   .where(func.date(StockMovement.at) >= six_months,
                                          StockMovement.kind == MovementKind.SALE, StockMovement.branch_id.in_(ids))
                                   .group_by(func.date_trunc(MONTH, StockMovement.at))).all())
@@ -150,8 +152,7 @@ def dashboard(db: DB, user: Reader, since: date | None = None, until: date | Non
                'fees': float(next((v for k, v in fee_months.items() if k.date() == m), 0) or 0),
                'sales': float(next((v for k, v in sale_months.items() if k.date() == m), 0) or 0)} for m in months]
 
-    top = db.execute(select(Product.name, func.sum(-StockMovement.quantity),
-                            func.sum(-StockMovement.quantity * StockMovement.unit_price))
+    top = db.execute(select(Product.name, func.sum(-StockMovement.quantity), func.sum(SALE_AMOUNT))
                      .join(Product).where(in_range(StockMovement.at), StockMovement.kind == MovementKind.SALE,
                                           StockMovement.branch_id.in_(ids))
                      .group_by(Product.name).order_by(func.sum(-StockMovement.quantity).desc()).limit(5))
@@ -226,11 +227,14 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
             query = query.where(StockMovement.branch_id == branch_id)
         items = list(db.scalars(query))
         if kind == 'sales':
-            columns = ['Fecha', 'Comprobante', 'Producto', 'Sucursal', 'Cantidad', 'Precio', 'Subtotal', 'Vendió']
+            columns = ['Fecha', 'Comprobante', 'Producto', 'Sucursal', 'Cantidad', 'Precio', 'Descuento', 'Subtotal',
+                       'Vendió']
+            amount = lambda m: -m.quantity * m.unit_price - (m.discount or 0)  # noqa: E731
             rows = [[fdatetime(m.at), m.reference, m.product.name, m.branch.name, -m.quantity, money(m.unit_price),
-                     money(-m.quantity * m.unit_price), m.user.full_name] for m in items]
+                     money(m.discount) if m.discount else '', money(amount(m)), m.user.full_name] for m in items]
             totals = ['Total', '', '', '', sum(-m.quantity for m in items), '',
-                      money(sum((-m.quantity * m.unit_price for m in items), Decimal(0))), '']
+                      money(sum((m.discount or 0 for m in items), Decimal(0))),
+                      money(sum((amount(m) for m in items), Decimal(0))), '']
         else:
             columns = ['Fecha', 'Referencia', 'Producto', 'Sucursal', 'Movimiento', 'Cantidad', 'Responsable']
             rows = [[fdatetime(m.at), m.reference, m.product.name, m.branch.name,
@@ -238,11 +242,11 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
                      m.user.full_name] for m in items]
     elif kind == 'purchase_trends':
         query = (select(Member.last_name, Member.first_name, Product.name, func.count(func.distinct(StockMovement.reference)),
-                        func.sum(-StockMovement.quantity), func.sum(-StockMovement.quantity * StockMovement.unit_price))
+                        func.sum(-StockMovement.quantity), func.sum(SALE_AMOUNT))
                  .join(Member, Member.id == StockMovement.member_id).join(Product)
                  .where(in_range(StockMovement.at), StockMovement.kind == MovementKind.SALE)
                  .group_by(Member.last_name, Member.first_name, Product.name)
-                 .order_by(func.sum(-StockMovement.quantity * StockMovement.unit_price).desc()))
+                 .order_by(func.sum(SALE_AMOUNT).desc()))
         if branch_id:
             query = query.where(StockMovement.branch_id == branch_id)
         columns = ['Socio', 'Producto', 'Compras', 'Unidades', 'Total gastado']

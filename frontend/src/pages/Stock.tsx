@@ -4,11 +4,12 @@ import { DateInput } from '@mantine/dates'
 import { IconMinus, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { BranchSelect, Empty, MemberPicker, PageHeader, useAction } from '../components'
 import { CATEGORY_LABEL, fdate, fdatetime, money, MOVEMENT_LABEL } from '../format'
 import { useSession } from '../session'
-import type { Movement, Product, StockRow } from '../types'
+import type { CouponCheck, Movement, Product, StockRow } from '../types'
+import Coupons from './Coupons'
 import Restock from './Restock'
 
 /** RSW 6.1.2 / 6.1.3: sale at the front desk; stock is discounted in the same transaction. */
@@ -17,13 +18,27 @@ function Sale() {
   const stock = useQuery({ queryKey: ['stock', branchId], queryFn: () => api.get<StockRow[]>('/stock', { branch_id: branchId }) })
   const [cart, setCart] = useState<Record<number, number>>({})
   const [member, setMember] = useState<number | null>(null)
+  const [code, setCode] = useState('')
+  const [coupon, setCoupon] = useState<CouponCheck | null>(null)
+  const [couponError, setCouponError] = useState<string | null>(null)
   const rows = stock.data ?? []
   const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ row: rows.find((r) => r.product_id === Number(id))!, quantity: q }))
   const total = items.reduce((s, i) => s + Number(i.row.price) * i.quantity, 0)
   const sell = useAction(() => api.post<{ reference: string; total: string }>('/stock/sales', {
-    branch_id: branchId, member_id: member, items: items.map((i) => ({ product_id: i.row.product_id, quantity: i.quantity })),
-  }), { success: (r) => `Venta ${r.reference} registrada por ${money(r.total)}`, invalidate: [['stock'], ['movements']], onSuccess: () => { setCart({}); setMember(null) } })
-  const add = (id: number, delta: number, max: number) => setCart({ ...cart, [id]: Math.max(0, Math.min(max, (cart[id] ?? 0) + delta)) })
+    branch_id: branchId, member_id: member, coupon_code: coupon?.code ?? null,
+    items: items.map((i) => ({ product_id: i.row.product_id, quantity: i.quantity })),
+  }), {
+    success: (r) => `Venta ${r.reference} registrada por ${money(r.total)}`, invalidate: [['stock'], ['movements'], ['coupons']],
+    onSuccess: () => { setCart({}); setMember(null); setCode(''); setCoupon(null) },
+  })
+  // The discount depends on the subtotal, so any change in the cart takes the coupon off.
+  const add = (id: number, delta: number, max: number) => {
+    setCart({ ...cart, [id]: Math.max(0, Math.min(max, (cart[id] ?? 0) + delta)) })
+    setCoupon(null)
+  }
+  const applyCoupon = () => api.get<CouponCheck>('/coupons/check', { code, branch_id: branchId, subtotal: total.toFixed(2) })
+    .then((c) => { setCoupon(c); setCouponError(null) })
+    .catch((e) => { setCoupon(null); setCouponError(e instanceof ApiError ? e.message : 'No se pudo verificar el cupón') })
 
   return (
     <Grid gap="lg">
@@ -57,9 +72,20 @@ function Sale() {
             ))}
           </Stack>
           <MemberPicker mt="md" label="Socio (opcional)" value={member} onChange={(v) => setMember(v)} description="Para el informe de tendencias de compra" />
+          <Group mt="md" align="flex-end" gap="xs" wrap="nowrap">
+            <TextInput label="Cupón" placeholder="Código" value={code} flex={1} error={couponError}
+              onChange={(e) => { setCode(e.currentTarget.value.toUpperCase()); setCoupon(null); setCouponError(null) }} />
+            <Button variant="light" onClick={applyCoupon} disabled={!code || !items.length}>Aplicar</Button>
+          </Group>
+          {coupon && (
+            <Group justify="space-between" mt="xs">
+              <Text size="sm" c="green.8">{coupon.code}: {coupon.description}</Text>
+              <Text size="sm" c="green.8" className="num">− {money(coupon.discount)}</Text>
+            </Group>
+          )}
           <Group justify="space-between" mt="md">
             <Text fw={600}>Total</Text>
-            <Text className="display num" fz={32}>{money(total)}</Text>
+            <Text className="display num" fz={32}>{money(coupon ? coupon.total : total)}</Text>
           </Group>
           <Group grow mt="sm">
             <Button variant="default" onClick={() => setCart({})} disabled={!items.length} leftSection={<IconTrash size={16} />}>Vaciar</Button>
@@ -221,12 +247,14 @@ export default function StockPage() {
           {can('stock.sell') && <Tabs.Tab value="venta">Vender</Tabs.Tab>}
           <Tabs.Tab value="stock">Stock</Tabs.Tab>
           <Tabs.Tab value="reposicion">Pedidos de reposición</Tabs.Tab>
+          <Tabs.Tab value="cupones">Cupones</Tabs.Tab>
           <Tabs.Tab value="movimientos">Movimientos</Tabs.Tab>
           <Tabs.Tab value="productos">Productos</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="venta"><Sale /></Tabs.Panel>
         <Tabs.Panel value="stock"><StockTable /></Tabs.Panel>
         <Tabs.Panel value="reposicion"><Restock /></Tabs.Panel>
+        <Tabs.Panel value="cupones"><Coupons /></Tabs.Panel>
         <Tabs.Panel value="movimientos"><Movements /></Tabs.Panel>
         <Tabs.Panel value="productos"><Products /></Tabs.Panel>
       </Tabs>

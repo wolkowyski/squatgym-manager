@@ -402,3 +402,21 @@ export interface LogbookEntry {
   class_label: string | null
   created_by: string
 }
+
+// ---- kiosk coupons (TPI 1 2026) ---------------------------------------------------------
+export interface Coupon {
+  id: number
+  code: string
+  description: string
+  kind: 'percent' | 'amount'
+  value: string
+  valid_from: string
+  valid_until: string
+  branch: string | null
+  max_uses: number | null
+  uses: number
+  discounted: string
+  active: boolean
+  status: 'vigente' | 'programado' | 'vencido' | 'agotado' | 'inactivo'
+}
+export interface CouponCheck { code: string; description: string; discount: string; total: string }

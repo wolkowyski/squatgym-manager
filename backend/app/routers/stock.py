@@ -4,15 +4,17 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, get_or_404, require
-from ..models import Branch, Member, MovementKind, Product, Stock, StockMovement, User
-from ..schemas import (MovementOut, ProductIn, ProductUpdate, PurchaseIn, SaleIn, SaleOut, StockRow, TransferIn)
+from ..models import Branch, Coupon, Member, MovementKind, Product, Stock, StockMovement, User
+from ..schemas import (CouponCheck, CouponIn, CouponOut, CouponUpdate, MovementOut, ProductIn, ProductUpdate, PurchaseIn,
+                       SaleIn, SaleOut, StockRow, TransferIn)
+from ..services import coupons
 
 router = APIRouter(tags=['stock'])
 Reader = Annotated[User, Depends(require('stock.read'))]
@@ -39,7 +41,7 @@ def movement_out(m: StockMovement, members: dict[int, str] | None = None) -> Mov
     return MovementOut(id=m.id, at=m.at, kind=m.kind, product=m.product.name, branch=m.branch.name,
                        quantity=m.quantity, unit_price=m.unit_price,
                        member_name=(members or {}).get(m.member_id) if m.member_id else None,
-                       reference=m.reference, user=m.user.full_name)
+                       reference=m.reference, user=m.user.full_name, discount=m.discount)
 
 
 def _movements(db: Session, ids: list[int]) -> list[MovementOut]:
@@ -129,7 +131,15 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
     if body.member_id:
         get_or_404(db, Member, body.member_id, 'Socio')
     reference = f'V-{now():%Y%m%d}-{secrets.token_hex(3).upper()}'
+    coupon = None
+    if body.coupon_code:
+        # Locked so two sales cannot both take the last use of a limited coupon.
+        coupon = db.scalar(select(Coupon).where(Coupon.code == body.coupon_code).with_for_update())
+        problem = coupons.why_not_usable(db, coupon, body.branch_id, today())
+        if problem:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
     ids, total = [], Decimal('0')
+    lines: list[StockMovement] = []
     # Lock rows in product order so two sales with the same products cannot deadlock.
     for item in sorted(body.items, key=lambda i: i.product_id):
         product = get_or_404(db, Product, item.product_id, 'Producto')
@@ -142,13 +152,74 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
                                  quantity=-item.quantity, unit_price=product.price, member_id=body.member_id,
                                  reference=reference, user_id=user.id)
         db.add(movement)
-        db.flush()
-        ids.append(movement.id)
+        lines.append(movement)
         total += product.price * item.quantity
-    audit.record(db, user, 'sale', 'stock', None, {'reference': reference, 'total': total,
+    discount = Decimal('0')
+    if coupon:
+        discount = coupons.discount_for(coupon, total)
+        shares = coupons.split(discount, [-m.quantity * m.unit_price for m in lines])
+        for movement, share in zip(lines, shares):
+            movement.coupon_id, movement.discount = coupon.id, share
+    db.flush()
+    ids = [m.id for m in lines]
+    audit.record(db, user, 'sale', 'stock', None, {'reference': reference, 'total': total - discount,
+                                                    'coupon': coupon.code if coupon else None, 'discount': discount,
                                                     'items': [i.model_dump() for i in body.items]})
     db.commit()
-    return SaleOut(reference=reference, total=total, movements=_movements(db, ids))
+    return SaleOut(reference=reference, subtotal=total, discount=discount, coupon_code=coupon.code if coupon else None,
+                   total=total - discount, movements=_movements(db, ids))
+
+
+# ---- coupons (TPI 1 2026) -------------------------------------------------------
+CouponWriter = Annotated[User, Depends(require('coupons.write'))]
+
+
+@router.get('/coupons', response_model=list[CouponOut])
+def list_coupons(db: DB, _: Reader):
+    return coupons.listing(db, today())
+
+
+@router.get('/coupons/check', response_model=CouponCheck)
+def check_coupon(code: str, branch_id: int, subtotal: Decimal, db: DB,
+                 _: Annotated[User, Depends(require('stock.sell'))]):
+    """Preview of the discount before the sale (the sale checks it again)."""
+    coupon = db.scalar(select(Coupon).where(Coupon.code == code.strip().upper()))
+    problem = coupons.why_not_usable(db, coupon, branch_id, today())
+    if problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+    discount = coupons.discount_for(coupon, subtotal)
+    return CouponCheck(code=coupon.code, description=coupon.description, discount=discount, total=subtotal - discount)
+
+
+@router.post('/coupons', response_model=CouponOut, status_code=201)
+def create_coupon(body: CouponIn, db: DB, user: CouponWriter):
+    if body.valid_until < body.valid_from:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La fecha de fin es anterior a la de inicio')
+    if body.kind == 'percent' and body.value > 100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El porcentaje no puede superar 100')
+    if body.branch_id:
+        get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    if db.scalar(select(Coupon.id).where(Coupon.code == body.code)):
+        raise conflict(f'Ya existe un cupón con el código {body.code}')
+    coupon = Coupon(**body.model_dump(), created_by_id=user.id)
+    db.add(coupon)
+    db.flush()
+    audit.record(db, user, 'create', 'coupon', coupon.id, body.model_dump())
+    db.commit()
+    return next(c for c in coupons.listing(db, today()) if c.id == coupon.id)
+
+
+@router.patch('/coupons/{coupon_id}', response_model=CouponOut)
+def update_coupon(coupon_id: int, body: CouponUpdate, db: DB, user: CouponWriter):
+    coupon = get_or_404(db, Coupon, coupon_id, 'Cupón')
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get('valid_until') and changes['valid_until'] < coupon.valid_from:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La fecha de fin es anterior a la de inicio')
+    for key, value in changes.items():
+        setattr(coupon, key, value)
+    audit.record(db, user, 'update', 'coupon', coupon.id, changes)
+    db.commit()
+    return next(c for c in coupons.listing(db, today()) if c.id == coupon.id)
 
 
 @router.post('/stock/transfers', response_model=list[MovementOut], status_code=201)

@@ -61,5 +61,5 @@ export const ENTITY_LABEL: Record<string, string> = {
   member: 'Socio', member_document: 'Documento', payment: 'Pago', class: 'Clase', employee: 'Empleado',
   workday: 'Jornada', task: 'Tarea', product: 'Producto', stock: 'Stock', machine: 'Máquina', incident: 'Incidencia',
   maintenance: 'Mantenimiento', message: 'Mensaje', user: 'Usuario', user_preferences: 'Preferencias',
-  health_declaration: 'Declaración de salud', restock_order: 'Pedido de reposición', logbook: 'Novedad',
+  health_declaration: 'Declaración de salud', restock_order: 'Pedido de reposición', logbook: 'Novedad', coupon: 'Cupón',
 }
