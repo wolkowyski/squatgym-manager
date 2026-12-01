@@ -187,6 +187,8 @@ export interface WorkDay {
   check_out: string | null
   hours: number | null
   notes: string | null
+  confirmed_at: string | null
+  confirmed_by: string | null
 }
 
 export interface Task {
@@ -372,4 +374,31 @@ export interface PortalAttendance {
   visits_this_month: number
   classes_attended: number
   classes_missed: number
+}
+
+// ---- branch manager (2026 design, actor Encargado) -------------------------------------
+export interface RestockSuggestion { product_id: number; product: string; category: string; quantity: number; min_stock: number; suggested: number }
+export interface RestockOrder {
+  id: number
+  branch_id: number
+  branch: string
+  supplier: string | null
+  notes: string | null
+  status: 'requested' | 'received' | 'cancelled'
+  created_at: string
+  created_by: string
+  closed_at: string | null
+  closed_by: string | null
+  items: { product_id: number; product: string; quantity: number }[]
+  units: number
+}
+export interface LogbookEntry {
+  id: number
+  at: string
+  branch: string
+  kind: 'absence' | 'incident' | 'shift_change' | 'other'
+  description: string
+  employee_name: string | null
+  class_label: string | null
+  created_by: string
 }

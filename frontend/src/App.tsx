@@ -25,6 +25,7 @@ const Account = lazy(() => import('./pages/Account'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
 const PortalAccount = lazy(() => import('./pages/PortalAccount'))
 const PortalPay = lazy(() => import('./pages/PortalPay'))
+const Logbook = lazy(() => import('./pages/Logbook'))
 const PortalPlan = lazy(() => import('./pages/PortalPlan'))
 const PortalSchedule = lazy(() => import('./pages/PortalSchedule'))
 const PortalAttendance = lazy(() => import('./pages/PortalAttendance'))
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/clases/:id" element={<ClassPage />} />
             <Route path="/personal" element={<Guard permission="staff.read"><Staff /></Guard>} />
             <Route path="/tareas" element={<Tasks />} />
+            <Route path="/novedades" element={<Guard permission="logbook.read"><Logbook /></Guard>} />
             <Route path="/stock" element={<Guard permission="stock.read"><StockPage /></Guard>} />
             <Route path="/maquinas" element={<Machines />} />
             <Route path="/maquinas/:id" element={<MachinePage />} />

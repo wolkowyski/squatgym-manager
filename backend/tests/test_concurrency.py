@@ -109,3 +109,29 @@ def test_two_online_payments_of_the_same_debt(engine, real_client):
             db.execute(delete(Payment).where(Payment.member_id == member_id, Payment.id.not_in(before)))
             db.execute(delete(AuditLog).where(AuditLog.entity == 'payment', AuditLog.detail['transaction_id'].isnot(None)))
             db.commit()
+
+
+def test_receiving_the_same_restock_order_twice(engine, real_client):
+    """Pedido de reposición (2026 design): the order row lock makes the second request see the
+    order already received, so the stock goes up only once."""
+    from app.models import RestockOrder
+    h = token(real_client, 'encargado')
+    with Session(engine) as db:
+        product_id = db.scalar(select(Product.id).order_by(Product.id).limit(1))
+        before = db.scalar(select(Stock.quantity).where(Stock.product_id == product_id, Stock.branch_id == 1))
+    order = real_client.post('/api/restock/orders', headers=h, json={
+        'branch_id': 1, 'items': [{'product_id': product_id, 'quantity': 10}]}).json()
+    try:
+        results = run_together(*[lambda: real_client.post(f'/api/restock/orders/{order["id"]}/receive', headers=h)] * 2)
+        assert sorted(r.status_code for r in results) == [200, 409]
+        with Session(engine) as db:
+            after = db.scalar(select(Stock.quantity).where(Stock.product_id == product_id, Stock.branch_id == 1))
+            assert after == before + 10
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(StockMovement).where(StockMovement.reference == f'PR-{order["id"]}'))
+            db.execute(delete(RestockOrder).where(RestockOrder.id == order['id']))
+            stock = db.scalar(select(Stock).where(Stock.product_id == product_id, Stock.branch_id == 1))
+            stock.quantity = before
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'restock_order', AuditLog.entity_id == order['id']))
+            db.commit()

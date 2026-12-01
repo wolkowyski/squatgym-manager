@@ -45,6 +45,11 @@ PERMISSIONS: dict[str, set[Role]] = {
     'users.manage': {M, BM},
     'tasks.assign': {M, BM},
     'audit.read': {M, BM},
+    # 2026 design, actor Encargado: pedidos de reposición, novedades y asistencia de profesores
+    'restock.write': {M, BM},
+    'logbook.read': {M, BM, SEC},
+    'logbook.write': {M, BM},
+    'workdays.confirm': {M, BM},
     # 2026 design, actor Alumno: "Consultar Estado de Cuenta" and "Realizar Pago" for themselves
     'portal.use': {Role.MEMBER},
 }

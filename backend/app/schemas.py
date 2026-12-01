@@ -540,6 +540,15 @@ class WorkDayOut(BaseModel):
     check_out: time | None
     hours: float | None
     notes: str | None
+    confirmed_at: datetime | None = None
+    confirmed_by: str | None = None
+
+
+class WorkDayUpdate(BaseModel):
+    """Correction of a work day by the branch manager (2026 design, requisito 3.1.7b)."""
+    check_in: time | None = None
+    check_out: time | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
 
 
 class TaskIn(BaseModel):
@@ -780,3 +789,65 @@ class AuditOut(BaseModel):
     entity: str
     entity_id: int | None
     detail: dict | None
+
+
+# ---- branch manager (2026 design, actor Encargado) ----------------------------
+class RestockSuggestion(BaseModel):
+    product_id: int
+    product: str
+    category: str
+    quantity: int
+    min_stock: int
+    suggested: int
+
+
+class RestockItemIn(BaseModel):
+    product_id: int
+    quantity: Annotated[int, Field(gt=0, le=10000)]
+
+
+class RestockOrderIn(BaseModel):
+    branch_id: int
+    supplier: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    items: Annotated[list[RestockItemIn], Field(min_length=1)]
+
+
+class RestockItemOut(BaseModel):
+    product_id: int
+    product: str
+    quantity: int
+
+
+class RestockOrderOut(BaseModel):
+    id: int
+    branch_id: int
+    branch: str
+    supplier: str | None
+    notes: str | None
+    status: str
+    created_at: datetime
+    created_by: str
+    closed_at: datetime | None
+    closed_by: str | None
+    items: list[RestockItemOut]
+    units: int
+
+
+class LogbookIn(BaseModel):
+    branch_id: int
+    kind: Literal['absence', 'incident', 'shift_change', 'other']
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+    employee_id: int | None = None
+    class_session_id: int | None = None
+
+
+class LogbookOut(BaseModel):
+    id: int
+    at: datetime
+    branch: str
+    kind: str
+    description: str
+    employee_name: str | None
+    class_label: str | None
+    created_by: str

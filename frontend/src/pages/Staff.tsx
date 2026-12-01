@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api'
 import { BranchSelect, Empty, PageHeader, useAction } from '../components'
-import { fdate, ftime, isoDay, ROLE_LABEL, WEEKDAYS } from '../format'
+import { fdate, fdatetime, ftime, isoDay, ROLE_LABEL, WEEKDAYS } from '../format'
 import { useSession } from '../session'
 import type { Employee, Role, WorkDay } from '../types'
 
@@ -77,7 +77,33 @@ function ShiftsModal({ employee, onClose }: { employee: Employee; onClose: () =>
   )
 }
 
+/** Correction of a work day by the branch manager (2026 design, requisito 3.1.7b). */
+function CorrectWorkDay({ workday, onClose }: { workday: WorkDay; onClose: () => void }) {
+  const [checkIn, setCheckIn] = useState(ftime(workday.check_in))
+  const [checkOut, setCheckOut] = useState(workday.check_out ? ftime(workday.check_out) : '')
+  const [notes, setNotes] = useState(workday.notes ?? '')
+  const save = useAction(() => api.patch(`/workdays/${workday.id}`, { check_in: checkIn, check_out: checkOut || null, notes: notes || null }),
+    { success: 'Jornada corregida y confirmada', invalidate: [['workdays']], onSuccess: onClose })
+  return (
+    <Modal opened onClose={onClose} title={`Corregir jornada de ${workday.employee_name}, ${fdate(workday.day)}`}>
+      <Stack>
+        <Group grow>
+          <TimeInput label="Entrada" value={checkIn} onChange={(e) => setCheckIn(e.currentTarget.value)} />
+          <TimeInput label="Salida" value={checkOut} onChange={(e) => setCheckOut(e.currentTarget.value)} />
+        </Group>
+        <TextInput label="Observaciones" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
+        <Text size="xs" c="dimmed">El cambio queda en la auditoría con el valor anterior y el nuevo.</Text>
+        <Group justify="flex-end"><Button onClick={() => save.mutate(undefined)} loading={save.isPending}>Guardar y confirmar</Button></Group>
+      </Stack>
+    </Modal>
+  )
+}
+
 function WorkDays({ employees }: { employees: Employee[] }) {
+  const { can, me } = useSession()
+  // A branch manager controls the work days of their own branch; management, all of them.
+  const controls = (w: WorkDay) => can('workdays.confirm') && (me.role === 'manager' || w.branch === me.branch_name)
+  const [correcting, setCorrecting] = useState<WorkDay | null>(null)
   const [range, setRange] = useState<[string | null, string | null]>([isoDay(dayjs().subtract(13, 'day')), isoDay(new Date())])
   const [employee, setEmployee] = useState<string | null>(null)
   const [draft, setDraft] = useState({ employee_id: null as string | null, day: isoDay(new Date()) as string | null, check_in: '08:00', check_out: '' })
@@ -88,6 +114,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
     return api.post('/workdays', { employee_id: emp.id, branch_id: emp.branch.id, day: draft.day, check_in: draft.check_in, check_out: draft.check_out || null })
   }, { success: 'Jornada registrada', invalidate: [['workdays']] })
   const checkOut = useAction((id: number) => api.patch(`/workdays/${id}/check-out`), { success: 'Salida registrada', invalidate: [['workdays']] })
+  const confirm = useAction((id: number) => api.post(`/workdays/${id}/confirm`), { success: 'Jornada confirmada', invalidate: [['workdays']] })
   const total = (data.data ?? []).reduce((s, w) => s + (w.hours ?? 0), 0)
   return (
     <Stack>
@@ -107,7 +134,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
       </Group>
       <Paper withBorder>
         <Table>
-          <Table.Thead><Table.Tr><Table.Th>Día</Table.Th><Table.Th>Empleado</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Entrada</Table.Th><Table.Th>Salida</Table.Th><Table.Th ta="right">Horas</Table.Th></Table.Tr></Table.Thead>
+          <Table.Thead><Table.Tr><Table.Th>Día</Table.Th><Table.Th>Empleado</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Entrada</Table.Th><Table.Th>Salida</Table.Th><Table.Th ta="right">Horas</Table.Th><Table.Th>Control</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(data.data ?? []).map((w) => (
               <Table.Tr key={w.id}>
@@ -115,6 +142,16 @@ function WorkDays({ employees }: { employees: Employee[] }) {
                 <Table.Td className="num">{ftime(w.check_in)}</Table.Td>
                 <Table.Td className="num">{w.check_out ? ftime(w.check_out) : <Button size="compact-xs" variant="light" onClick={() => checkOut.mutate(w.id)}>Marcar salida</Button>}</Table.Td>
                 <Table.Td ta="right" className="num">{w.hours?.toFixed(1) ?? '—'}</Table.Td>
+                <Table.Td>
+                  {w.confirmed_at ? <Text size="xs" c="green.8" title={`${w.confirmed_by}, ${fdatetime(w.confirmed_at)}`}>Confirmada</Text>
+                    : controls(w) && w.check_out ? (
+                      <Group gap={4} wrap="nowrap">
+                        <Button size="compact-xs" variant="light" onClick={() => confirm.mutate(w.id)}>Confirmar</Button>
+                        <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>
+                      </Group>
+                    ) : <Text size="xs" c="dimmed">Pendiente</Text>}
+                  {w.confirmed_at && controls(w) && <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>}
+                </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -122,6 +159,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
         {data.data?.length === 0 && <Empty>Sin jornadas en ese período.</Empty>}
       </Paper>
       <Text size="sm" c="dimmed">Total: {total.toFixed(1)} horas. Sirve de base para la liquidación de sueldos, que hace el estudio contable.</Text>
+      {correcting && <CorrectWorkDay workday={correcting} onClose={() => setCorrecting(null)} />}
     </Stack>
   )
 }

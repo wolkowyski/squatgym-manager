@@ -15,8 +15,8 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .db import SessionLocal
-from .routers import (auth, checkins, classes, communication, machines, members, payments, portal, reports, staff,
-                      stock, users)
+from .routers import (auth, checkins, classes, communication, machines, management, members, payments, portal,
+                      reports, staff, stock, users)
 from .services.notifications import sync_alerts
 
 log = logging.getLogger('squatgym')
@@ -39,8 +39,8 @@ app = FastAPI(title='SquatGym Manager', version='1.0.0', lifespan=lifespan,
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=['*'], allow_headers=['*'],
                    allow_credentials=True)
 
-for module in (auth, users, members, payments, portal, checkins, classes, staff, stock, machines, communication,
-               reports):
+for module in (auth, users, members, payments, portal, checkins, classes, staff, stock, management, machines,
+               communication, reports):
     app.include_router(module.router, prefix='/api')
 
 

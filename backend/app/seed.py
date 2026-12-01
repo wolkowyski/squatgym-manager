@@ -18,9 +18,9 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .db import Base, SessionLocal, engine, today
 from .models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Employee, Enrollment, HealthDeclaration,
-                     Incident, Machine, MachineStatus, Maintenance, Member, MemberStatus, MemberStatusChange, Message,
-                     MovementKind, Payment, Product, Role, Shift, Stock, StockMovement, Task, TaskStatus, User,
-                     WorkDay)
+                     Incident, LogbookEntry, Machine, MachineStatus, Maintenance, Member, MemberStatus,
+                     MemberStatusChange, Message, MovementKind, Payment, Product, RestockItem, RestockOrder,
+                     RestockStatus, Role, Shift, Stock, StockMovement, Task, TaskStatus, User, WorkDay)
 from .security import hash_password
 from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
 from .services.health import QUESTIONS
@@ -86,6 +86,7 @@ class Seeder:
         # 2026 design. New data goes last so the random data above stays the same.
         self.health_declarations()
         self.portal_classes()
+        self.manager_records()
         db.commit()
 
     # ---- staff and users ----------------------------------------------------
@@ -231,6 +232,38 @@ class Seeder:
                 continue
             past = s.day < t
             s.enrollments.append(Enrollment(member=member, attended=(rnd.random() < 0.75) if past else None))
+        db.flush()
+
+    def manager_records(self) -> None:
+        """Branch manager (2026 design): restock orders, logbook entries and confirmed work days."""
+        db, t = self.db, self.today
+        manager, centro = self.users['encargado'], self.branches[0]
+        products = {p.name: p for p in db.scalars(select(Product))}
+        received = RestockOrder(branch=centro, supplier='Distribuidora del Nordeste', created_by_id=manager.id,
+                                created_at=_dt(t - timedelta(days=9), 10), status=RestockStatus.RECEIVED,
+                                closed_at=_dt(t - timedelta(days=6), 11), closed_by_id=manager.id,
+                                items=[RestockItem(product=products['Agua mineral 500 ml'], quantity=48),
+                                       RestockItem(product=products['Bebida isotónica 500 ml'], quantity=24)])
+        db.add(received)
+        db.flush()
+        for item in received.items:
+            db.add(StockMovement(at=received.closed_at, kind=MovementKind.PURCHASE, product=item.product,
+                                 branch=centro, quantity=item.quantity, reference=f'PR-{received.id}', user=manager))
+        db.add(RestockOrder(branch=centro, supplier='Suplementos Chaco', created_by_id=manager.id,
+                            created_at=_dt(t - timedelta(days=1), 17), notes='Entregar antes del viernes',
+                            items=[RestockItem(product=products['Proteína whey 1 kg'], quantity=6),
+                                   RestockItem(product=products['Creatina 300 g'], quantity=4)]))
+        e = self.employees
+        entries = [(12, 'absence', 'Avisó que no viene por enfermedad; Pablo Acosta cubre la clase.', e['Valeria Romero']),
+                   (8, 'incident', 'Se cortó la luz 20 minutos en el Salón 2 durante la clase de Cardio.', None),
+                   (5, 'shift_change', 'Cambia el turno del jueves con el asesor de la tarde por esta semana.', None),
+                   (2, 'other', 'Llegó el nuevo equipo de música para el Salón 1.', None)]
+        for back, kind, text, employee in entries:
+            db.add(LogbookEntry(branch=centro, at=_dt(t - timedelta(days=back), 9, 30), kind=kind, description=text,
+                                employee=employee, created_by_id=manager.id))
+        # Work days older than three days are already confirmed by the branch manager.
+        for w in db.scalars(select(WorkDay).where(WorkDay.day < t - timedelta(days=3), WorkDay.check_out.is_not(None))):
+            w.confirmed_at, w.confirmed_by_id = _dt(w.day + timedelta(days=1), 9), manager.id
         db.flush()
 
     # ---- payments -------------------------------------------------------------

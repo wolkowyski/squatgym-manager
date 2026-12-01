@@ -306,8 +306,13 @@ class WorkDay(Base):
     check_out: Mapped[time | None] = mapped_column(Time)
     registered_by_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
     notes: Mapped[str | None] = mapped_column(String(200))
+    # 2026 design, CU "Controlar Asistencia de Profesores" (requisito 3.1.7): the branch
+    # manager confirms the record or corrects it (the correction is audited).
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_by_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
     employee: Mapped[Employee] = relationship()
     branch: Mapped[Branch] = relationship()
+    confirmed_by: Mapped[User | None] = relationship(foreign_keys=[confirmed_by_id])
 
 
 class TaskStatus(str, enum.Enum):
@@ -499,3 +504,62 @@ class GeneratedReport(Base):
     format: Mapped[str] = mapped_column(String(10))
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
     user: Mapped[User] = relationship()
+
+
+# --------------------------------------------------------------------------
+# Branch manager (2026 design, actor Encargado)
+# --------------------------------------------------------------------------
+
+class RestockStatus(str, enum.Enum):
+    REQUESTED = 'requested'
+    RECEIVED = 'received'
+    CANCELLED = 'cancelled'
+
+
+class RestockOrder(Base):
+    """Pedido de reposición (CU "Generar Pedido de Reposición", requisito 3.1.10b). When the
+    goods arrive the order is received and the stock goes up in the same transaction."""
+    __tablename__ = 'restock_orders'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    branch_id: Mapped[int] = mapped_column(ForeignKey('branches.id'), index=True)
+    supplier: Mapped[str | None] = mapped_column(String(80))
+    notes: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[RestockStatus] = mapped_column(_enum(RestockStatus), default=RestockStatus.REQUESTED)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+
+    branch: Mapped[Branch] = relationship()
+    created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
+    closed_by: Mapped[User | None] = relationship(foreign_keys=[closed_by_id])
+    items: Mapped[list['RestockItem']] = relationship(back_populates='order', cascade='all, delete-orphan')
+
+
+class RestockItem(Base):
+    __tablename__ = 'restock_items'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey('restock_orders.id', ondelete='CASCADE'), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id'))
+    quantity: Mapped[int] = mapped_column(Integer)
+    order: Mapped[RestockOrder] = relationship(back_populates='items')
+    product: Mapped[Product] = relationship()
+
+
+class LogbookEntry(Base):
+    """Novedades internas (CU "Registrar Novedades", requisito 3.1.9): absences, incidents
+    and shift changes, linked to an employee or a class when it applies."""
+    __tablename__ = 'logbook_entries'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    branch_id: Mapped[int] = mapped_column(ForeignKey('branches.id'), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # absence, incident, shift_change, other
+    description: Mapped[str] = mapped_column(Text)
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey('employees.id'))
+    class_session_id: Mapped[int | None] = mapped_column(ForeignKey('class_sessions.id'))
+    created_by_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
+
+    branch: Mapped[Branch] = relationship()
+    employee: Mapped[Employee | None] = relationship()
+    class_session: Mapped[ClassSession | None] = relationship()
+    created_by: Mapped[User] = relationship()

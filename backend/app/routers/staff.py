@@ -12,7 +12,7 @@ from ..deps import DB, CurrentUser, conflict, get_or_404, require
 from ..models import Branch, Employee, Role, Shift, Task, TaskStatus, User, WorkDay
 from ..permissions import can
 from ..schemas import (EmployeeBase, EmployeeOut, EmployeeUpdate, ShiftIn, TaskIn, TaskOut, TaskSupervise,
-                       WorkDayIn, WorkDayOut)
+                       WorkDayIn, WorkDayOut, WorkDayUpdate)
 from ..services.notifications import notify
 
 router = APIRouter(tags=['personal'])
@@ -95,7 +95,8 @@ def _hours(w: WorkDay) -> float | None:
 
 def workday_out(w: WorkDay) -> WorkDayOut:
     return WorkDayOut(id=w.id, employee_id=w.employee_id, employee_name=w.employee.full_name, branch=w.branch.name,
-                      day=w.day, check_in=w.check_in, check_out=w.check_out, hours=_hours(w), notes=w.notes)
+                      day=w.day, check_in=w.check_in, check_out=w.check_out, hours=_hours(w), notes=w.notes,
+                      confirmed_at=w.confirmed_at, confirmed_by=w.confirmed_by.full_name if w.confirmed_by else None)
 
 
 @router.post('/workdays', response_model=WorkDayOut, status_code=201)
@@ -123,12 +124,57 @@ def check_out(workday_id: int, db: DB, user: Annotated[User, Depends(require('wo
     return workday_out(workday)
 
 
+# 2026 design, CU "Controlar Asistencia de Profesores" (requisitos 3.1.7a y 3.1.7b): the
+# branch manager confirms each record or corrects it; a correction counts as confirmed.
+Confirmer = Annotated[User, Depends(require('workdays.confirm'))]
+
+
+def _check_branch(user: User, workday: WorkDay) -> None:
+    if user.role != Role.MANAGER and user.branch_id != workday.branch_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'La jornada es de otra sucursal')
+
+
+@router.post('/workdays/{workday_id}/confirm', response_model=WorkDayOut)
+def confirm_workday(workday_id: int, db: DB, user: Confirmer):
+    workday = get_or_404(db, WorkDay, workday_id, 'Jornada')
+    _check_branch(user, workday)
+    if workday.check_out is None:
+        raise conflict('Falta registrar la salida para confirmar la jornada')
+    workday.confirmed_at, workday.confirmed_by_id = now(), user.id
+    audit.record(db, user, 'confirm', 'workday', workday.id, {})
+    db.commit()
+    db.refresh(workday)
+    return workday_out(workday)
+
+
+@router.patch('/workdays/{workday_id}', response_model=WorkDayOut)
+def correct_workday(workday_id: int, body: WorkDayUpdate, db: DB, user: Confirmer):
+    workday = get_or_404(db, WorkDay, workday_id, 'Jornada')
+    _check_branch(user, workday)
+    changes = body.model_dump(exclude_unset=True)
+    check_in = changes.get('check_in', workday.check_in)
+    check_out = changes.get('check_out', workday.check_out)
+    if check_out is not None and check_out <= check_in:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La salida debe ser posterior a la entrada')
+    before = {k: getattr(workday, k) for k in changes}
+    for key, value in changes.items():
+        setattr(workday, key, value)
+    workday.confirmed_at, workday.confirmed_by_id = now(), user.id
+    audit.record(db, user, 'update', 'workday', workday.id,
+                 {k: {'before': str(before[k]) if before[k] is not None else None,
+                      'after': str(v) if v is not None else None} for k, v in changes.items()})
+    db.commit()
+    db.refresh(workday)
+    return workday_out(workday)
+
+
 @router.get('/workdays', response_model=list[WorkDayOut])
 def list_workdays(db: DB, _: Reader, employee_id: int | None = None, branch_id: int | None = None,
                   since: date | None = None, until: date | None = None,
                   limit: Annotated[int, Query(le=1000)] = 200):
     """RSW 5.1.2: attendance history of the staff."""
-    query = select(WorkDay).options(selectinload(WorkDay.employee), selectinload(WorkDay.branch))
+    query = select(WorkDay).options(selectinload(WorkDay.employee), selectinload(WorkDay.branch),
+                                    selectinload(WorkDay.confirmed_by))
     if employee_id:
         query = query.where(WorkDay.employee_id == employee_id)
     if branch_id:

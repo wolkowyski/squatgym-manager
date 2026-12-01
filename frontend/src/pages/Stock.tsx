@@ -9,6 +9,7 @@ import { BranchSelect, Empty, MemberPicker, PageHeader, useAction } from '../com
 import { CATEGORY_LABEL, fdate, fdatetime, money, MOVEMENT_LABEL } from '../format'
 import { useSession } from '../session'
 import type { Movement, Product, StockRow } from '../types'
+import Restock from './Restock'
 
 /** RSW 6.1.2 / 6.1.3: sale at the front desk; stock is discounted in the same transaction. */
 function Sale() {
@@ -219,11 +220,13 @@ export default function StockPage() {
         <Tabs.List mb="md">
           {can('stock.sell') && <Tabs.Tab value="venta">Vender</Tabs.Tab>}
           <Tabs.Tab value="stock">Stock</Tabs.Tab>
+          <Tabs.Tab value="reposicion">Pedidos de reposición</Tabs.Tab>
           <Tabs.Tab value="movimientos">Movimientos</Tabs.Tab>
           <Tabs.Tab value="productos">Productos</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="venta"><Sale /></Tabs.Panel>
         <Tabs.Panel value="stock"><StockTable /></Tabs.Panel>
+        <Tabs.Panel value="reposicion"><Restock /></Tabs.Panel>
         <Tabs.Panel value="movimientos"><Movements /></Tabs.Panel>
         <Tabs.Panel value="productos"><Products /></Tabs.Panel>
       </Tabs>
