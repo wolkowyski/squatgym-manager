@@ -25,8 +25,10 @@ Es la **implementación de la Especificación de Requisitos (IEEE 830)** que hic
 | Casos de uso, modelo de datos y reglas de negocio | 2026 | [`docs/modelo.md`](docs/modelo.md) |
 | Implementación, pruebas y deploy | 2026 | este repositorio |
 | Requisito → código → prueba | 2026 | [`docs/trazabilidad.md`](docs/trazabilidad.md) |
+| Diseño del CU Realizar Pago, arquitectura y patrón State | 2026, TPI 2 de Diseño de Sistemas, HexaCode (K3.1) | [`docs/diseno-2026/`](docs/diseno-2026) |
 
 **ERS (2025):** Juliana Agostina Bonguan · Constanza Abril Centurión · Gustavo Félix Fernández Calvi · Braian Leonel Wolkowyski.
+**Diseño (2026, HexaCode):** Juan Alejo Acosta · Cain Abel Bader Soraire · María Paz Moray · María Eugenia Sanchez · Oscar Martin Sulca Gomez · Braian Leonel Wolkowyski.
 **Implementación (2026):** Braian Leonel Wolkowyski.
 
 De las 83 filas de la matriz (requisitos de software y no funcionales), **74 están implementadas, 7 en parte y 2 quedaron fuera de alcance**. Lo principal que no está completo:
@@ -43,9 +45,11 @@ De las 83 filas de la matriz (requisitos de software y no funcionales), **74 est
 | **Asesor/a de turno** | Control de ingreso por DNI, jornadas del personal, reporte de incidencias en la sala |
 | **Profesor/a** | Su cronograma y la asistencia de sus clases (solo de las suyas) |
 | **Mantenimiento** | Fichas de máquinas, incidencias, service y garantías |
+| **Socio** | Su estado de cuenta y el pago en línea de las cuotas vencidas con tarjeta, según el [diseño 2026](docs/diseno-2026) |
 
 **Reglas importantes**, detalladas en [`docs/modelo.md`](docs/modelo.md):
 - **Control de ingreso:** el sistema bloquea al socio si tiene un mes vencido o el certificado médico vencido, y registra el intento con el motivo. También avisa si algo está por vencer o si faltan datos.
+- **Estado de la cuenta (patrón State, diseño 2026):** *Al día* o *Moroso*. Un moroso puede ingresar durante `DEBT_GRACE_DAYS` días. Ese plazo vale 0 por defecto, que es la regla de la ERS.
 - **Cuotas:** la de cada mes vence el día 10. Una reinscripción después de una baja no cobra los meses en que el socio no estuvo. Un pago mal cargado se anula con motivo, así queda el historial.
 - **Alertas automáticas:** se generan una vez por día para cuotas, certificados, stock bajo, productos por vencer, garantías, service e incidencias repetidas.
 - **Concurrencia:** las ventas, transferencias e inscripciones bloquean las filas que tocan, y la base no permite dos pagos válidos del mismo mes. Si dos personas venden la última unidad al mismo tiempo, una venta se registra y la otra recibe un error claro.
@@ -59,6 +63,8 @@ De las 83 filas de la matriz (requisitos de software y no funcionales), **74 est
 | ![Clases](docs/capturas/clases.png) | ![Kiosco](docs/capturas/kiosco.png) |
 | **Máquina con incidencias repetidas** | **Informes exportables** |
 | ![Máquina](docs/capturas/maquina.png) | ![Informes](docs/capturas/informes.png) |
+| **Portal del socio: estado de cuenta** | **Portal del socio: pago en línea** |
+| ![Estado de cuenta del socio](docs/capturas/portal-estado-cuenta.png) | ![Confirmación del pago en línea](docs/capturas/portal-pago-confirmacion.png) |
 
 La identidad visual se basa en los colores de los discos olímpicos (rojo 25 kg, azul 20, amarillo 15, verde 10), que identifican las actividades y las sucursales.
 
@@ -84,6 +90,9 @@ Todos usan la contraseña `squatgym`:
 | `asesor` | Asesor de turno |
 | `profesora` | Profesora de Zumba |
 | `mantenimiento` | Mantenimiento |
+| `socio` | Socio con una cuota vencida, para probar el pago en línea |
+
+El pago en línea usa una **entidad financiera simulada**. La tarjeta `4242 4242 4242 4242` se aprueba y la `4000 0000 0000 9995` se rechaza por fondos insuficientes; el resto de las tarjetas de prueba está en [`docs/diseno-2026`](docs/diseno-2026#realizar-pago-en-la-aplicación).
 
 ### Para desarrollar
 
@@ -109,10 +118,11 @@ cd backend
 python -m pytest -v
 ```
 
-Son **45 pruebas contra PostgreSQL real**. Cada una corre en una transacción que se descarta al final, y los nombres indican qué requisito verifican (por ejemplo, `test_rsw_2_1_3_debtor_is_blocked_and_the_attempt_is_recorded`).
+Son **69 pruebas contra PostgreSQL real**. Cada una corre en una transacción que se descarta al final, y los nombres indican qué requisito verifican (por ejemplo, `test_rsw_2_1_3_debtor_is_blocked_and_the_attempt_is_recorded`).
 - [`test_fees.py`](backend/tests/test_fees.py): reglas de cuota y control de ingreso.
 - [`test_api.py`](backend/tests/test_api.py): cada requisito a través de la API, con los distintos roles.
-- [`test_concurrency.py`](backend/tests/test_concurrency.py): dos ventas simultáneas de la última unidad y un pago enviado tres veces a la vez, con hilos reales.
+- [`test_concurrency.py`](backend/tests/test_concurrency.py): dos ventas simultáneas de la última unidad, un pago enviado tres veces a la vez y dos pagos en línea de la misma deuda, con hilos reales.
+- [`test_account_state.py`](backend/tests/test_account_state.py) y [`test_portal.py`](backend/tests/test_portal.py): el patrón State y el caso de uso Realizar Pago del diseño 2026.
 
 GitHub Actions corre las pruebas, compila el frontend y arma la imagen Docker en cada push.
 
@@ -125,13 +135,15 @@ squatgym-manager/
 │   │   ├── models.py          23 tablas (cada una indica el RI de la ERS que cubre)
 │   │   ├── permissions.py     matriz de permisos por rol
 │   │   ├── routers/           API por módulo (socios, pagos, ingreso, clases, stock, …)
-│   │   ├── services/          reglas de cuota, control de ingreso, alertas, PDF
+│   │   ├── services/          reglas de cuota, estado de la cuenta (State), control de ingreso,
+│   │   │                      entidad financiera simulada, alertas, PDF
 │   │   └── seed.py            datos de demostración
 │   ├── alembic/               migraciones
 │   └── tests/
 ├── frontend/                  React + TypeScript + Mantine
 ├── docs/
 │   ├── tpi-2025/              ERS e informes de entrevistas (2025)
+│   ├── diseno-2026/           TPI 2 de Diseño (HexaCode) y su correspondencia con el código
 │   ├── modelo.md              casos de uso, modelo de datos, reglas (2026)
 │   ├── trazabilidad.md        RSW → código → prueba
 │   └── capturas/
@@ -153,6 +165,7 @@ squatgym-manager/
 
 Código: [MIT](LICENSE) © 2026 Braian Leonel Wolkowyski.
 La ERS y los informes de [`docs/tpi-2025`](docs/tpi-2025) son del Grupo 7 de Análisis de Sistemas de Información (UTN FRRe, 2025).
+El TPI 2 de [`docs/diseno-2026`](docs/diseno-2026) es del grupo HexaCode de Diseño de Sistemas de Información (UTN FRRe, 2026).
 
 ---
 

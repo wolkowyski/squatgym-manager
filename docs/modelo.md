@@ -1,6 +1,6 @@
 # Modelo del sistema (2026)
 
-La ERS de 2025 ([`tpi-2025/`](tpi-2025)) define **qué** tiene que hacer el sistema. Este documento muestra **cómo** se modeló para implementarlo. Los diagramas se hicieron en 2026, a partir de la ERS, y no forman parte de la entrega del TPI.
+La ERS de 2025 ([`tpi-2025/`](tpi-2025)) define **qué** tiene que hacer el sistema. Este documento muestra **cómo** se modeló para implementarlo. Los diagramas se hicieron en 2026, a partir de la ERS, y no forman parte de la entrega del TPI. El portal del socio sigue además el diseño del TPI 2 de Diseño de Sistemas (2026), que se detalla en [`diseno-2026/`](diseno-2026).
 
 ## Casos de uso por actor
 
@@ -14,6 +14,7 @@ flowchart LR
     A([Asesor de turno])
     P([Profesor])
     M([Mantenimiento])
+    So([Socio])
 
     subgraph Sistema[SquatGym Manager]
         UC1[Registrar y consultar socios · RU1]
@@ -28,6 +29,7 @@ flowchart LR
         UC10[Enviar mensajes y avisos · RU9]
         UC11[Gestionar usuarios, roles y tareas · RU10]
         UC12[Recibir alertas · RU11]
+        UC13[Consultar su estado de cuenta y realizar el pago · diseño 2026]
     end
 
     S --- UC1 & UC2 & UC3 & UC7 & UC10
@@ -36,6 +38,7 @@ flowchart LR
     M --- UC8
     E --- UC1 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11
     G --- UC9 & UC11 & UC4
+    So --- UC13
     UC12 -.- G & E & S & A & P & M
 ```
 
@@ -61,6 +64,7 @@ erDiagram
     EMPLOYEE ||--o{ SHIFT : "turnos"
     EMPLOYEE ||--o{ WORK_DAY : "jornadas"
     EMPLOYEE |o--o| USER : "cuenta"
+    MEMBER |o--o| USER : "cuenta del portal"
     USER ||--o{ TASK : "asignada a"
     PRODUCT ||--o{ STOCK : "por sucursal"
     PRODUCT ||--o{ STOCK_MOVEMENT : "movimientos"
@@ -79,6 +83,8 @@ erDiagram
         date period "un pago por mes (índice único parcial)"
         decimal amount
         bool voided
+        string transaction_id "pago en línea"
+        string card_last4 "solo los últimos 4 dígitos"
     }
     CHECK_IN {
         datetime at
@@ -109,11 +115,13 @@ flowchart TD
     C -- No --> K[Bloqueo: dado de baja]
     C -- Sí --> D{¿Certificado médico vigente?}
     D -- No --> K2[Bloqueo: certificado vencido o faltante]
-    D -- Sí --> E{¿Hay cuotas vencidas?}
-    E -- Sí --> K3[Bloqueo: meses adeudados y deuda]
-    E -- No --> OK[Ingreso permitido]
+    D -- Sí --> E{¿Estado de la cuenta?}
+    E -- Al día --> OK[Ingreso permitido]
+    E -- Moroso --> F{¿Superó el plazo de tolerancia?}
+    F -- Sí --> K3[Bloqueo: meses adeudados y deuda]
+    F -- No --> OK2[Ingreso permitido, con aviso de la fecha límite]
     OK --> W[Avisos: certificado o cuota por vencer, datos incompletos]
-    K & K2 & K3 & OK --> R[(Se registra el intento: CHECK_IN con allowed y motivos)]
+    K & K2 & K3 & OK & OK2 --> R[(Se registra el intento: CHECK_IN con allowed y motivos)]
 ```
 
 ## Reglas de cuota
@@ -123,7 +131,7 @@ Están implementadas en [`backend/app/services/fees.py`](../backend/app/services
 - Cada socio paga un período (mes) por vez. La cuota del mes M vence el día `FEE_DUE_DAY` de ese mes (por defecto, el 10).
 - Se adeuda cada mes desde el último alta. Una reinscripción después de una baja empieza un período nuevo, así que no se cobran los meses en que estuvo de baja.
 - El primer mes vence el día del alta, si ese día es posterior al día de vencimiento habitual.
-- Un mes está **vencido** cuando pasó su vencimiento y no tiene un pago válido. Cualquier mes vencido bloquea el ingreso.
+- Un mes está **vencido** cuando pasó su vencimiento y no tiene un pago válido. Con un mes vencido, la cuenta pasa a *Moroso* (patrón State, [`services/account.py`](../backend/app/services/account.py)). El ingreso se bloquea cuando la mora supera `DEBT_GRACE_DAYS`. Ese plazo vale 0 por defecto, así que cualquier mes vencido bloquea el ingreso, como pide la ERS.
 - Un pago anulado no cuenta. Para corregirlo, se anula y se registra de nuevo, así queda el historial (RSW 3.1.4).
 - La base de datos garantiza un solo pago válido por socio y período, con un índice único parcial (`WHERE NOT voided`). Esto también evita el doble envío del mismo pago.
 
@@ -131,4 +139,5 @@ Están implementadas en [`backend/app/services/fees.py`](../backend/app/services
 
 - **Ventas y transferencias:** bloquean las filas de stock con `SELECT … FOR UPDATE`, siempre en el mismo orden (por producto o por sucursal) para que no haya *deadlocks*. Dos ventas simultáneas de la última unidad terminan en una venta y un `409`.
 - **Inscripción a clases:** bloquea la fila de la clase, así dos inscripciones simultáneas no ocupan el mismo último lugar.
+- **Pagos:** el pago en recepción y el pago en línea bloquean la fila del socio. Si el socio envía dos veces el pago en línea de la misma deuda, el segundo pedido espera, encuentra la deuda saldada y no se cobra dos veces.
 - [`tests/test_concurrency.py`](../backend/tests/test_concurrency.py) lo prueba con hilos reales contra PostgreSQL.

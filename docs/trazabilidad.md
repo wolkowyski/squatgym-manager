@@ -28,7 +28,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | RSW | Requisito | Estado | Implementación | Prueba |
 |---|---|---|---|---|
 | 2.1.1 | Marcar asistencia por fecha, horario y actividad | ✅ | `POST /checkins` (socios) y `POST /workdays` (personal) | `test_rsw_2_1_2_…`, `test_rsw_5_1_5_…` |
-| 2.1.2 | Validar cuota al día y certificado vigente | ✅ | `services/fees.py` + `services/access.py` | `test_fees`, `test_rsw_2_1_2_up_to_date_member_can_enter` |
+| 2.1.2 | Validar cuota al día y certificado vigente | ✅ | `services/fees.py`, `services/account.py` (estado de la cuenta) y `services/access.py` | `test_fees`, `test_rsw_2_1_2_up_to_date_member_can_enter` |
 | 2.1.3 | Alertar y bloquear el ingreso | ✅ | Pantalla *Ingreso* en rojo con los motivos; el intento bloqueado se guarda | `test_rsw_2_1_3_debtor_is_blocked_…` |
 | 2.1.4 | Historial filtrado por fechas, actividad o sucursal | ✅ | `GET /checkins?since&until&branch_id&activity_id` | `test_rsw_2_1_3_…` |
 | 2.1.5 | Reportes de asistencia en PDF y Excel | ✅ | `GET /reports/attendance` con `format=pdf` o `format=csv` | `test_rsw_8_1_3_every_report_exports_…` |
@@ -138,6 +138,22 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 12.1.1 | Reportes y alertas de vencimientos automáticos | 🟡 | Las alertas sí; los reportes programados no (ver 8.1.4) | `test_rsw_11_1_1_…` |
 | 12.1.2 – 12.1.4 | Formularios digitales con firma electrónica | ⛔ | Fuera de alcance: requiere un proveedor de firma | No |
 
+## Diseño 2026: CU Realizar Pago (actor Alumno)
+
+No son requisitos de la ERS de 2025: vienen del [TPI 2 de Diseño de Sistemas](diseno-2026), que agrega el portal del socio. Los pasos son los de la descripción del caso de uso.
+
+| Parte del diseño | Estado | Implementación | Prueba |
+|---|---|---|---|
+| Pasos 1 a 3: actividades, precio y monto total | ✅ | `GET /portal/account`, pantallas *Mi estado de cuenta* y *Realizar pago* | `test_consultar_estado_de_cuenta` |
+| Pasos 4 a 14: medio de pago, tarjeta, confirmación, entidad financiera, registro y comprobante | ✅ | `POST /portal/payments`, `GET /portal/payments/{id}/receipt` | `test_realizar_pago_puts_the_account_al_dia` |
+| 12.a: la entidad informa datos de tarjeta inválidos | ✅ | `SimulatedFinancialEntity.charge` devuelve los campos con error; la API responde 422 | `test_12a_…`, `test_the_entity_reports_invalid_data_and_rejected_cards` |
+| 12.b: pago rechazado | ✅ | 402, nada se registra y el intento queda en la auditoría con los últimos 4 dígitos | `test_12b_…` |
+| Medios QR y transferencia | 🟡 | Se muestran deshabilitados: se pagan en recepción | No |
+| Patrón State: `Cuenta`, `EstadoCuenta`, `AlDia`, `Moroso` | ✅ | `services/account.py` | `test_account_state` |
+| `permiteIngreso()` en el control de ingreso | ✅ | `services/access.py` usa el estado de la cuenta | `test_within_grace_days_a_member_in_arrears_comes_in` |
+| Un pago en línea a la vez por socio | ✅ | Bloqueo de la fila del socio | `test_two_online_payments_of_the_same_debt` |
+| Entidad financiera real | ⛔ | Simulada; otra integración solo necesita implementar `FinancialEntity.charge` | No |
+
 ## Requisitos no funcionales
 
 | RNF | Requisito | Estado | Cómo se cumple |
@@ -147,7 +163,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 1.3 | Exportar en CSV o PDF | ✅ | Informes, comprobantes |
 | 1.4 | Usuarios concurrentes sin perder integridad | ✅ | Bloqueos de fila, índice único parcial y transacciones; probado con hilos (`test_concurrency`) |
 | 1.5 | Auditoría de acciones críticas | ✅ | Tabla `audit_log` y pantalla *Auditoría* |
-| 1.6 | Roles y permisos | ✅ | Seis roles, matriz en `permissions.py` |
+| 1.6 | Roles y permisos | ✅ | Seis roles del personal y el socio (solo el portal); matriz en `permissions.py` |
 | 1.7 | Tecnologías modernas, SQL, framework robusto | ✅ | FastAPI + SQLAlchemy + PostgreSQL + Alembic; React + TypeScript |
 | 1.8 | HTTPS | ✅ | Lo provee el hosting (Render); la app confía en los encabezados del proxy |
 | 1.9 | Interfaz intuitiva | ✅ | Pantallas por rol, mensajes de error claros en español |
