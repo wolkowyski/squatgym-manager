@@ -2,15 +2,18 @@
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Public default, only acceptable for local development and the demo.
+DEV_JWT_SECRET = 'solo-para-desarrollo-cambiar-en-produccion'
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file='.env', extra='ignore')
 
     database_url: str = 'postgresql+psycopg://squatgym:squatgym@localhost:5433/squatgym'
-    jwt_secret: str = 'solo-para-desarrollo-cambiar-en-produccion'
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_minutes: int = 60 * 10  # a working shift
     timezone: str = 'America/Argentina/Buenos_Aires'
     # Day of the month when the fee of that month is due.
@@ -24,6 +27,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ['http://localhost:5173']
     # Folder with the built frontend (served by FastAPI in production).
     frontend_dist: str = '../frontend/dist'
+    # Demo deployments (public test users). With DEMO_MODE=false a real JWT_SECRET is mandatory.
     demo_mode: bool = True
 
     @field_validator('database_url')
@@ -34,6 +38,13 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return 'postgresql+psycopg://' + url[len(prefix):]
         return url
+
+    @model_validator(mode='after')
+    def require_real_secret_outside_demo(self) -> 'Settings':
+        # Tokens signed with a secret published in the repository could be forged by anyone.
+        if not self.demo_mode and self.jwt_secret == DEV_JWT_SECRET:
+            raise ValueError('JWT_SECRET must be set when DEMO_MODE is false')
+        return self
 
     @property
     def tz(self) -> ZoneInfo:
