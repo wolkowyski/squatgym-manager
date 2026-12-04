@@ -24,7 +24,9 @@ export function useSession(): Session {
 
 export function SessionProvider({ me, children }: { me: Me; children: ReactNode }) {
   const queryClient = useQueryClient()
-  const branches = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/branches') })
+  // Members (portal) have no access to the branch list and don't need it.
+  const branches = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/branches'),
+    enabled: me.permissions.includes('classes.read') })
   const [branchId, setBranch] = useState<number>(() => Number(localStorage.getItem(BRANCH_KEY)) || me.branch_id || 1)
   const setBranchId = useCallback((id: number) => {
     localStorage.setItem(BRANCH_KEY, String(id))
