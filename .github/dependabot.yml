@@ -18,6 +18,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Node majors are moved by hand, only to LTS lines (odd versions are never LTS),
+      # together with node-version in ci.yml.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
