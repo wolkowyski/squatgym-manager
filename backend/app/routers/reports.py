@@ -298,7 +298,8 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
                      'Salida' if m.kind == MovementKind.TRANSFER_OUT else 'Entrada', abs(m.quantity),
                      m.user.full_name] for m in items]
     elif kind == 'purchase_trends':
-        query = (select(Member.last_name, Member.first_name, Product.name, func.count(func.distinct(StockMovement.reference)),
+        query = (select(Member.last_name, Member.first_name, Product.name,
+                        func.count(func.distinct(StockMovement.reference)),
                         func.sum(-StockMovement.quantity), func.sum(SALE_AMOUNT))
                  .join(Member, Member.id == StockMovement.member_id).join(Product)
                  .where(in_range(StockMovement.at), StockMovement.kind == MovementKind.SALE)
@@ -329,7 +330,8 @@ def _build(db: Session, kind: str, since: date, until: date, branch_id: int | No
             query = query.where(Machine.branch_id == branch_id)
         incidents = Counter(db.scalars(select(Incident.machine_id).where(in_range(Incident.reported_at))))
         costs = dict(db.execute(select(Maintenance.machine_id, func.sum(Maintenance.cost))
-                                .where(Maintenance.done_on.between(since, until)).group_by(Maintenance.machine_id)).all())
+                                .where(Maintenance.done_on.between(since, until))
+                                .group_by(Maintenance.machine_id)).all())
         status_labels = {'operational': 'Operativa', 'under_repair': 'En reparación',
                          'out_of_service': 'Fuera de servicio'}
         columns = ['Código', 'Equipo', 'Sucursal', 'Estado', 'Garantía hasta', 'Próximo service', 'Incidencias',

@@ -2,7 +2,7 @@
 de Reposición, Registrar Novedades and Controlar Asistencia de Profesores."""
 from sqlalchemy import select
 
-from app.models import (AuditLog, ClassSession, Employee, Notification, Product, RestockOrder, Role, Stock,
+from app.models import (AuditLog, ClassSession, Employee, Product, RestockOrder, Role, Stock,
                         StockMovement, WorkDay)
 
 CENTRO, LAPRIDA = 1, 2
@@ -16,7 +16,8 @@ def stock_of(db, product_id: int, branch_id: int) -> int:
 def test_suggestions_are_the_products_under_their_minimum(client, login, db):
     rows = client.get('/api/restock/suggestions', headers=login('encargado'), params={'branch_id': CENTRO}).json()
     for row in rows:
-        assert row['quantity'] <= row['min_stock'] and row['suggested'] == max(row['min_stock'] * 2 - row['quantity'], 1)
+        assert row['quantity'] <= row['min_stock']
+        assert row['suggested'] == max(row['min_stock'] * 2 - row['quantity'], 1)
     low = [s for s in db.scalars(select(Stock).where(Stock.branch_id == CENTRO)) if s.quantity <= s.product.min_stock]
     assert {r['product_id'] for r in rows} == {s.product_id for s in low}
 
@@ -49,7 +50,8 @@ def test_restock_permissions_and_branch(client, login, db):
     assert client.post('/api/restock/orders', headers=login('secretaria'), json=body).status_code == 403
     assert client.post('/api/restock/orders', headers=login('encargado'), json=body).status_code == 403  # other branch
     assert client.post('/api/restock/orders', headers=login('gerencia'), json=body).status_code == 201
-    pending = db.scalar(select(RestockOrder).where(RestockOrder.status == 'requested', RestockOrder.branch_id == CENTRO))
+    pending = db.scalar(select(RestockOrder).where(RestockOrder.status == 'requested',
+                                                   RestockOrder.branch_id == CENTRO))
     cancelled = client.post(f'/api/restock/orders/{pending.id}/cancel', headers=login('encargado')).json()
     assert cancelled['status'] == 'cancelled'
 

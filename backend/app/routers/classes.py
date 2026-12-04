@@ -259,7 +259,8 @@ def teachers(db: DB, _: Reader):
 @router.get('/classes-stats/occupancy', response_model=list[dict])
 def occupancy(db: DB, _: Reader, since: date, until: date, branch_id: int | None = None):
     """Average occupancy and attendance by activity (used by reports and the teacher's view)."""
-    query = (select(Activity.name, func.count(func.distinct(ClassSession.id)), func.count(Enrollment.id), func.count(Enrollment.id).filter(Enrollment.attended.is_(True)))
+    query = (select(Activity.name, func.count(func.distinct(ClassSession.id)), func.count(Enrollment.id),
+                    func.count(Enrollment.id).filter(Enrollment.attended.is_(True)))
              .join(ClassSession, ClassSession.activity_id == Activity.id)
              .outerjoin(Enrollment, Enrollment.session_id == ClassSession.id)
              .where(ClassSession.day.between(since, until), ClassSession.status != ClassStatus.CANCELLED)

@@ -107,7 +107,8 @@ def report_incident(body: IncidentIn, db: DB, user: Annotated[User, Depends(requ
     db.add(incident)
     db.flush()
     notify(db, 'incident', f'Incidencia en {machine.code} ({machine.kind})', body=body.description,
-           link=f'/maquinas/{machine.id}', roles=[Role.BRANCH_MANAGER.value, Role.MAINTENANCE.value, Role.MANAGER.value],
+           link=f'/maquinas/{machine.id}',
+           roles=[Role.BRANCH_MANAGER.value, Role.MAINTENANCE.value, Role.MANAGER.value],
            branch_id=machine.branch_id)
     audit.record(db, user, 'create', 'incident', incident.id, {'machine_id': machine.id, **body.model_dump()})
     db.commit()

@@ -109,7 +109,8 @@ def sync_alerts(db: Session, today: date | None = None) -> int:
         add(kind='fee_overdue', title=f'{n} socio(s) con la cuota vencida en {branches[bid]}',
             link='/socios?estado=morosos', roles=FRONT_DESK, branch_id=bid, dedupe_key=f'fee_overdue:{bid}:{stamp}')
     for bid, n in due_soon.items():
-        add(kind='fee_due', title=f'{n} cuota(s) vencen en los próximos {settings.warning_days} días en {branches[bid]}',
+        add(kind='fee_due',
+            title=f'{n} cuota(s) vencen en los próximos {settings.warning_days} días en {branches[bid]}',
             link='/socios?estado=por_vencer', roles=FRONT_DESK, branch_id=bid, dedupe_key=f'fee_due:{bid}:{stamp}')
     for bid, n in cert_expired.items():
         add(kind='certificate', title=f'{n} socio(s) sin certificado médico vigente en {branches[bid]}',
@@ -156,7 +157,8 @@ def sync_alerts(db: Session, today: date | None = None) -> int:
     for stock in db.scalars(select(Stock).join(Product)):
         product = stock.product
         if stock.quantity <= product.min_stock:
-            add(kind='low_stock', title=f'Stock bajo: {product.name} ({stock.quantity} u.) en {branches[stock.branch_id]}',
+            add(kind='low_stock',
+                title=f'Stock bajo: {product.name} ({stock.quantity} u.) en {branches[stock.branch_id]}',
                 link='/stock', roles=FRONT_DESK, branch_id=stock.branch_id,
                 dedupe_key=f'low_stock:{product.id}:{stock.branch_id}:{stamp}')
         if stock.expires_on and stock.quantity > 0 and stock.expires_on <= today + timedelta(days=30):

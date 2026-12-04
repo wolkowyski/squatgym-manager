@@ -25,7 +25,8 @@ def test_consultar_plan_contratado(client, login, db):
     monday = today() - timedelta(days=today().weekday())
     expected = db.scalars(select(ClassSession.id).where(
         ClassSession.activity_id == member.activity_id, ClassSession.branch_id == member.branch_id,
-        ClassSession.day.between(monday, monday + timedelta(days=6)), ClassSession.status != ClassStatus.CANCELLED)).all()
+        ClassSession.day.between(monday, monday + timedelta(days=6)),
+        ClassSession.status != ClassStatus.CANCELLED)).all()
     assert plan['classes_per_week'] == len(expected)
     assert plan['health_declaration_until'] is None  # the demo member has not declared yet
 
@@ -85,7 +86,8 @@ def test_entry_control_warns_when_the_declaration_is_missing(client, login, db):
     declared = select(HealthDeclaration.member_id)
     member = db.scalar(select(Member).where(Member.id.not_in(declared), Member.status == 'active',
                                             Member.medical_certificate_until > today()).limit(1))
-    r = client.post('/api/checkins', headers=login('asesor'), json={'member_id': member.id, 'branch_id': member.branch_id})
+    r = client.post('/api/checkins', headers=login('asesor'),
+                    json={'member_id': member.id, 'branch_id': member.branch_id})
     assert 'Falta la declaración jurada de salud' in r.json()['warnings']
 
 

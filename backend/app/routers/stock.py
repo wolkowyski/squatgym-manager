@@ -12,8 +12,8 @@ from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, get_or_404, require
 from ..models import Branch, Coupon, Member, MovementKind, Product, Stock, StockMovement, User
-from ..schemas import (CouponCheck, CouponIn, CouponOut, CouponUpdate, MovementOut, ProductIn, ProductUpdate, PurchaseIn,
-                       SaleIn, SaleOut, StockRow, TransferIn)
+from ..schemas import (CouponCheck, CouponIn, CouponOut, CouponUpdate, MovementOut, ProductIn, ProductUpdate,
+                       PurchaseIn, SaleIn, SaleOut, StockRow, TransferIn)
 from ..services import coupons
 
 router = APIRouter(tags=['stock'])

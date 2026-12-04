@@ -83,7 +83,8 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
         # Alternative 12.a: the entity says the card data is invalid; the member corrects it
         # (back to step 8). The fields say which data is wrong, never echoing the number.
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            {'message': 'Los datos de la tarjeta son incorrectos: corregilos', 'fields': result.invalid_fields})
+                            {'message': 'Los datos de la tarjeta son incorrectos: corregilos',
+                             'fields': result.invalid_fields})
     if not result.approved:
         # Alternative 12.b: nothing is registered and the account keeps its state; the
         # member chooses the payment method again (back to step 5).
@@ -91,7 +92,8 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
                      {'amount': amount, 'card_last4': card.last4, 'reason': result.reason})
         db.commit()
         raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED,
-                            f'El pago no pudo realizarse: {result.reason}. Elegí otro medio de pago o probá con otra tarjeta.')
+                            f'El pago no pudo realizarse: {result.reason}. '
+                            'Elegí otro medio de pago o probá con otra tarjeta.')
 
     account.register_payment(periods)  # step 13: Cuenta registers it and its state evaluates it
     created = [Payment(member_id=member.id, period=p, amount=member.activity.monthly_fee, method=body.method,

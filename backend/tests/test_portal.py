@@ -68,7 +68,8 @@ def test_realizar_pago_puts_the_account_al_dia_and_lets_the_member_in(client, lo
     member_id = portal_member_id(db)
     staff = client.get(f'/api/members/{member_id}/account', headers=login('secretaria')).json()
     assert staff['account_state']['name'] == 'Al día' and not staff['fees']['overdue']
-    checkin = client.post('/api/checkins', headers=login('asesor'), json={'member_id': member_id, 'branch_id': 1}).json()
+    checkin = client.post('/api/checkins', headers=login('asesor'),
+                          json={'member_id': member_id, 'branch_id': 1}).json()
     assert not any('Cuota vencida' in reason for reason in checkin['reasons'])
 
     # Step 14: the payment and its receipt, only for the member's own payments.
