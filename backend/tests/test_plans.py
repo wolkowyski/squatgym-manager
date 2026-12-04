@@ -29,7 +29,8 @@ def test_teacher_creates_edits_and_assigns_their_plan(client, login, db):
     h = login('profesora')
     me = teacher_of(db, 'profesora')
     ex = list(db.scalars(select(Exercise).order_by(Exercise.id).limit(3)))
-    items = [{'exercise_id': x.id, 'duration_min': x.duration_min, 'sets': x.sets, 'intensity': x.intensity} for x in ex]
+    items = [{'exercise_id': x.id, 'duration_min': x.duration_min, 'sets': x.sets, 'intensity': x.intensity}
+             for x in ex]
     r = client.post('/api/plans', headers=h, json={'name': 'Zumba suave', 'items': items, 'teacher_id': 999})
     assert r.status_code == 201, r.text
     plan = r.json()
@@ -39,7 +40,8 @@ def test_teacher_creates_edits_and_assigns_their_plan(client, login, db):
 
     # Reorder and change a line (Planificación de clase: modificar).
     reordered = [{**items[2], 'sets': 5}, items[0]]
-    edited = client.put(f'/api/plans/{plan["id"]}', headers=h, json={'name': 'Zumba suave 2', 'items': reordered}).json()
+    edited = client.put(f'/api/plans/{plan["id"]}', headers=h,
+                        json={'name': 'Zumba suave 2', 'items': reordered}).json()
     assert [i['exercise_id'] for i in edited['items']] == [ex[2].id, ex[0].id] and edited['items'][0]['sets'] == 5
 
     mine = db.scalar(select(ClassSession).where(ClassSession.teacher_id == me.id, ClassSession.day >= today(),

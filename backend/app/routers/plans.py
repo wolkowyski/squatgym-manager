@@ -5,7 +5,6 @@ A teacher works on their own plans and assigns them to their own classes; the ma
 the branch manager can see and change all of them (RSW 14.1: the teacher only manages
 their classes).
 """
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status

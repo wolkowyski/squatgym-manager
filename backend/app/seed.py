@@ -62,7 +62,7 @@ class Seeder:
         return f'362 4{self.rnd.randint(100000, 999999)}'
 
     def run(self) -> None:
-        db, rnd = self.db, self.rnd
+        db = self.db
         centro = Branch(name='Centro', address='Calle French 414, Resistencia', phone='362 4400414')
         laprida = Branch(name='Laprida', address='Av. Laprida 405, Resistencia', phone='362 4400405')
         db.add_all([centro, laprida])
@@ -128,7 +128,8 @@ class Seeder:
                 emp.shifts = [Shift(branch=branch, weekday=d, start_time=time(start), end_time=time(end))
                               for d in range(6)]
             elif job == Role.TEACHER:
-                emp.shifts = [Shift(branch=branch, weekday=d, start_time=time(17), end_time=time(22)) for d in (0, 2, 4)]
+                emp.shifts = [Shift(branch=branch, weekday=d, start_time=time(17), end_time=time(22))
+                              for d in (0, 2, 4)]
             elif job == Role.MAINTENANCE:
                 emp.shifts = [Shift(branch=b, weekday=d, start_time=time(9), end_time=time(13))
                               for d, b in ((1, centro), (3, laprida), (5, centro))]
@@ -259,12 +260,14 @@ class Seeder:
                             items=[RestockItem(product=products['Proteína whey 1 kg'], quantity=6),
                                    RestockItem(product=products['Creatina 300 g'], quantity=4)]))
         e = self.employees
-        entries = [(12, 'absence', 'Avisó que no viene por enfermedad; Pablo Acosta cubre la clase.', e['Valeria Romero']),
+        entries = [(12, 'absence', 'Avisó que no viene por enfermedad; Pablo Acosta cubre la clase.',
+                    e['Valeria Romero']),
                    (8, 'incident', 'Se cortó la luz 20 minutos en el Salón 2 durante la clase de Cardio.', None),
                    (5, 'shift_change', 'Cambia el turno del jueves con el asesor de la tarde por esta semana.', None),
                    (2, 'other', 'Llegó el nuevo equipo de música para el Salón 1.', None)]
-        for back, kind, text, employee in entries:
-            db.add(LogbookEntry(branch=centro, at=_dt(t - timedelta(days=back), 9, 30), kind=kind, description=text,
+        for back, kind, description, employee in entries:
+            db.add(LogbookEntry(branch=centro, at=_dt(t - timedelta(days=back), 9, 30), kind=kind,
+                                description=description,
                                 employee=employee, created_by_id=manager.id))
         # Work days older than three days are already confirmed by the branch manager.
         for w in db.scalars(select(WorkDay).where(WorkDay.day < t - timedelta(days=3), WorkDay.check_out.is_not(None))):
@@ -324,15 +327,18 @@ class Seeder:
                                           ['Entrada en calor articular', 'Marcha y desplazamientos laterales',
                                            'Coreografía básica', 'Coreografía con giros', 'Elongación final']),
             ('Pablo Acosta', 'Aeróbicos'): ('Aeróbicos de bajo impacto',
-                                            ['Entrada en calor articular', 'Step básico', 'Sentadillas con peso corporal',
-                                             'Estocadas alternadas', 'Elongación final']),
+                                            ['Entrada en calor articular', 'Step básico',
+                                             'Sentadillas con peso corporal', 'Estocadas alternadas',
+                                             'Elongación final']),
             ('Pablo Acosta', 'Cardio'): ('Cardio por intervalos',
-                                         ['Trote suave', 'Bicicleta fija por intervalos', 'Burpees', 'Saltos en el lugar',
-                                          'Plancha abdominal', 'Respiración y vuelta a la calma']),
+                                         ['Trote suave', 'Bicicleta fija por intervalos', 'Burpees',
+                                          'Saltos en el lugar', 'Plancha abdominal',
+                                          'Respiración y vuelta a la calma']),
         }
         for (teacher, activity), (name, steps) in plans.items():
             plan = ClassPlan(name=name, teacher=e[teacher], updated_at=_dt(t - timedelta(days=20), 19),
-                             items=[ClassPlanItem(position=n, exercise=exercises[x], duration_min=exercises[x].duration_min,
+                             items=[ClassPlanItem(position=n, exercise=exercises[x],
+                                                  duration_min=exercises[x].duration_min,
                                                   sets=exercises[x].sets, intensity=exercises[x].intensity)
                                     for n, x in enumerate(steps, start=1)])
             db.add(plan)

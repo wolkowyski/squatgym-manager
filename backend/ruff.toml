@@ -1,0 +1,8 @@
+# Lint: pyflakes and pycodestyle. Run with `ruff check .` from backend/.
+line-length = 120
+target-version = "py313"
+# Applied migrations are generated code: they are not rewritten for style.
+extend-exclude = ["alembic/versions"]
+
+[lint]
+select = ["E", "F", "W"]

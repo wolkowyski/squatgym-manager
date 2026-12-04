@@ -69,7 +69,8 @@ def update_employee(employee_id: int, body: EmployeeUpdate, db: DB, user: Writer
 @router.put('/employees/{employee_id}/shifts', response_model=EmployeeOut)
 def set_shifts(employee_id: int, shifts: list[ShiftIn], db: DB, user: Writer):
     """RSW 5.1.4: replaces the weekly shifts and notifies the employee of the change."""
-    employee = db.scalar(_query().where(Employee.id == employee_id)) or get_or_404(db, Employee, employee_id, 'Empleado')
+    employee = (db.scalar(_query().where(Employee.id == employee_id))
+                or get_or_404(db, Employee, employee_id, 'Empleado'))
     for s in shifts:
         if s.end_time <= s.start_time:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Cada turno debe terminar después de empezar')

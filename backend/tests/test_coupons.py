@@ -34,7 +34,8 @@ def sale(client, h, items, code=None, branch=CENTRO):
 
 def test_sale_with_a_coupon_discounts_and_the_report_shows_it(client, login, db):
     h = login('secretaria')
-    water, bar = (db.scalar(select(Product).where(Product.name == n)) for n in ('Agua mineral 500 ml', 'Barra proteica'))
+    water, bar = (db.scalar(select(Product).where(Product.name == n))
+                  for n in ('Agua mineral 500 ml', 'Barra proteica'))
     items = [{'product_id': water.id, 'quantity': 2}, {'product_id': bar.id, 'quantity': 1}]
     subtotal = water.price * 2 + bar.price
     check = client.get('/api/coupons/check', headers=h,

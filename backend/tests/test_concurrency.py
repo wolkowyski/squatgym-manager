@@ -107,7 +107,8 @@ def test_two_online_payments_of_the_same_debt(engine, real_client):
     finally:
         with Session(engine) as db:
             db.execute(delete(Payment).where(Payment.member_id == member_id, Payment.id.not_in(before)))
-            db.execute(delete(AuditLog).where(AuditLog.entity == 'payment', AuditLog.detail['transaction_id'].isnot(None)))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'payment',
+                                              AuditLog.detail['transaction_id'].isnot(None)))
             db.commit()
 
 

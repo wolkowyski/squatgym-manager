@@ -230,7 +230,8 @@ def test_rsw_4_1_4_cancel_notifies_staff_and_members(client, login, db):
                                                    ClassSession.day > today(), ClassSession.branch_id == 1)
                         .order_by(ClassSession.day, ClassSession.id).limit(1))
     messages_before = db.scalar(select(func.count(Message.id)))
-    r = client.post(f'/api/classes/{session.id}/cancel', headers=login('encargado'), json={'reason': 'Profesor enfermo'})
+    r = client.post(f'/api/classes/{session.id}/cancel', headers=login('encargado'),
+                    json={'reason': 'Profesor enfermo'})
     assert r.json()['status'] == 'cancelled'
     assert db.scalar(select(func.count(Message.id))) == messages_before + (1 if session.enrollments else 0)
     titles = [n['title'] for n in client.get('/api/notifications', headers=login('asesor')).json()]
