@@ -1,5 +1,5 @@
 # One image with everything: the React build is served by FastAPI.
-FROM node:24-alpine AS web
+FROM node:25-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
