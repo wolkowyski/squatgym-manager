@@ -14,7 +14,7 @@ from ..models import Branch, Member, Payment, User
 from ..schemas import AccountStatement, AccountStateOut, FeeStatusOut, Page, PaymentCreate, PaymentOut, PaymentVoid
 from ..services import pdf
 from ..services.account import Account
-from ..services.fees import month_start, paid_periods
+from ..services.fees import amount_for, month_start, paid_periods
 from ..services.formatting import fdatetime, fperiod, money
 
 router = APIRouter(tags=['pagos'])
@@ -45,9 +45,11 @@ def register_payment(body: PaymentCreate, db: DB, user: Writer):
     # Same lock as the online payment of the member portal, so both cannot pay the same period.
     db.execute(select(Member.id).where(Member.id == member.id).with_for_update())
     period = month_start(body.period)
-    if period in paid_periods(db, [member.id])[member.id]:
+    paid = paid_periods(db, [member.id])[member.id]
+    if period in paid:
         raise conflict(f'El período {fperiod(period)} ya está pago')
-    payment = Payment(member_id=member.id, period=period, amount=body.amount or member.activity.monthly_fee,
+    overdue = period in Account(member, paid, today()).fees.overdue
+    payment = Payment(member_id=member.id, period=period, amount=body.amount or amount_for(member, overdue),
                       method=body.method, paid_at=now(), branch_id=body.branch_id, registered_by_id=user.id)
     db.add(payment)
     try:

@@ -7,6 +7,8 @@ from sqlalchemy import select
 
 from app.db import today
 from app.models import ClassSession, ClassStatus, Enrollment, HealthDeclaration, Member, User
+from app.services.account import Account
+from app.services.fees import paid_periods
 from app.services.health import QUESTIONS
 
 NO = {key: False for key in QUESTIONS}
@@ -112,3 +114,31 @@ def test_consultar_notificaciones_of_the_member(client, login, db):
     # Preferences: the member can turn off the notices in the portal.
     assert client.put('/api/auth/preferences', headers=h, json={'email': False, 'in_app': False}).status_code == 200
     assert client.get('/api/notifications', headers=h).json() == []
+
+
+def test_the_member_takes_and_leaves_a_place_in_a_class(client, login, db):
+    h, member, manager = login('socio'), portal_member(db), login('encargado')
+    day = today() + timedelta(days=3)
+    new = {'activity_id': member.activity_id, 'branch_id': member.branch_id, 'room': 'Sala nueva',
+           'day': day.isoformat(), 'start_time': '09:00', 'end_time': '10:00', 'capacity': 1}
+    mine = client.post('/api/classes', headers=manager, json=new).json()[0]['id']
+    other = client.post('/api/classes', headers=manager, json={**new, 'activity_id': 1, 'room': 'Otra'}).json()[0]['id']
+    url = f'/api/portal/classes/{mine}/enrollment'
+
+    r = client.post(url, headers=h)  # the demo member owes a month
+    assert r.status_code == 409 and 'pagala' in r.json()['detail']
+    for p in Account(member, paid_periods(db, [member.id])[member.id], today()).fees.overdue:
+        client.post('/api/payments', headers=manager, json={'member_id': member.id, 'period': p.isoformat(),
+                                                            'method': 'cash', 'branch_id': 1})
+
+    def seen():
+        week = client.get('/api/portal/classes', headers=h, params={'week_of': day.isoformat()}).json()
+        return next((c['i_am_enrolled'], c['can_enroll'], c['enrolled']) for c in week if c['id'] == mine)
+    assert seen() == (False, True, 0)
+    assert client.post(url, headers=h).status_code == 204
+    assert seen() == (True, False, 1)  # it had one place
+    assert client.post(url, headers=h).status_code == 409
+    assert client.delete(url, headers=h).status_code == 204
+    assert seen() == (False, True, 0)
+    # Only the classes of their activity and branch.
+    assert client.post(f'/api/portal/classes/{other}/enrollment', headers=h).status_code == 404

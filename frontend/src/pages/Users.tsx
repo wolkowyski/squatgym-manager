@@ -4,7 +4,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { BranchSelect, PageHeader, useAction } from '../components'
+import { BranchSelect, CardTable, PageHeader, useAction } from '../components'
 import { ROLE_LABEL, STAFF_ROLES } from '../format'
 import { useSession } from '../session'
 import type { UserAccount } from '../types'
@@ -28,8 +28,8 @@ export default function Users() {
     <>
       <PageHeader title="Usuarios y roles" description="Cada rol ve solo las funciones que le corresponden."
         actions={<Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)}>Nuevo usuario</Button>} />
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Nombre</Table.Th><Table.Th>Usuario</Table.Th><Table.Th>Rol</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Activo</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(users.data ?? []).map((u) => (
@@ -44,7 +44,7 @@ export default function Users() {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
       </Paper>
       <Modal opened={creating} onClose={() => setCreating(false)} title="Nuevo usuario">
         <Stack>

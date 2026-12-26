@@ -1,208 +1,283 @@
+<div align="center">
+
+<img src="docs/img/logo.svg" alt="A bar that gets its plates one by one" width="120">
+
 # SquatGym Manager
 
-[![CI](https://github.com/wolkowyski/squatgym-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/wolkowyski/squatgym-manager/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+**It runs a gym with two branches: who can come in, who owes, what is given today and what is left in the kiosk.**
 
-Sistema de gestión para un gimnasio con dos sucursales: socios, cuotas, control de ingreso, clases, kiosco, máquinas, personal e informes.
+A web app for the front desk, the teachers, the office and the members.<br>FastAPI, PostgreSQL and React, in one Docker image. The interface is in Spanish.
 
-Es la **implementación de la Especificación de Requisitos (IEEE 830)** que hicimos en el TPI de **Análisis de Sistemas de Información** (UTN FRRe, 2025). En la materia el trabajo terminaba en el análisis. Acá está el sistema funcionando, con una [matriz de trazabilidad](docs/trazabilidad.md) que conecta cada requisito de la ERS con el código que lo implementa y la prueba que lo verifica.
+<a href="#on-windows"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/download-windows-dark.svg"><img src="docs/img/en/download-windows-light.svg" alt="Run on Windows" height="46"></picture></a>
+<a href="#on-linux-and-macos"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/download-linux-dark.svg"><img src="docs/img/en/download-linux-light.svg" alt="Run on Linux" height="46"></picture></a>
 
-> SquatGym es un **escenario ficticio** que planteó la cátedra para el TPI. Los nombres, socios y datos de la demo son inventados.
+<a href="https://github.com/wolkowyski/squatgym-manager/releases/latest"><img src="https://img.shields.io/github/v/release/wolkowyski/squatgym-manager?style=flat-square&color=2f81f7&label=version" alt="version"></a>
+<a href="https://github.com/wolkowyski/squatgym-manager/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wolkowyski/squatgym-manager/ci.yml?branch=main&style=flat-square&label=tests" alt="tests"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6e7681?style=flat-square" alt="license: MIT"></a>
 
-![Pantalla de ingreso: un socio con la cuota vencida queda bloqueado](docs/capturas/ingreso-bloqueado.png)
+<img src="https://img.shields.io/badge/Python%203.15-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.15">
+<img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+<img src="https://img.shields.io/badge/PostgreSQL%2016-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+<img src="https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy">
+<img src="https://img.shields.io/badge/React%2019-087EA4?style=flat-square&logo=react&logoColor=white" alt="React 19">
+<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/Mantine-1C7ED6?style=flat-square&logo=mantine&logoColor=white" alt="Mantine">
+<img src="https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white" alt="pytest">
+<img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+<img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions">
 
----
+**English** · [Español](README.es.md)
 
-## De la ERS al código
+[The problem](#-the-problem) &nbsp;·&nbsp;
+[What it does](#-what-it-does) &nbsp;·&nbsp;
+[Installation](#-installation) &nbsp;·&nbsp;
+[Features](#-features) &nbsp;·&nbsp;
+[How it works](#-how-it-works) &nbsp;·&nbsp;
+[From the requirements to the code](#-from-the-requirements-to-the-code) &nbsp;·&nbsp;
+[Limits](#-limits)
 
-| Etapa | Cuándo | Dónde |
-|---|---|---|
-| Relevamiento (entrevistas), factibilidad y ERS | 2025, TPI N.º 1 de Análisis de Sistemas, Grupo 7 (K2.1) | [`docs/tpi-2025/`](docs/tpi-2025) |
-| Casos de uso, modelo de datos y reglas de negocio | 2026 | [`docs/modelo.md`](docs/modelo.md) |
-| Implementación, pruebas y deploy | 2026 | este repositorio |
-| Requisito → código → prueba | 2026 | [`docs/trazabilidad.md`](docs/trazabilidad.md) |
-| Informes con layout y Warnier, diagramas de navegación y prototipo | 2026, TPI 1 de Diseño de Sistemas, HexaCode (K3.1) | [`docs/diseno-2026/tpi-1/`](docs/diseno-2026/tpi-1) |
-| Casos de uso del Encargado y del Alumno, Realizar Pago, arquitectura y patrón State | 2026, TPI 2 de Diseño de Sistemas, HexaCode (K3.1) | [`docs/diseno-2026/`](docs/diseno-2026) |
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/entry-phone.webp">
+  <img src="docs/img/entry.webp" alt="The entry screen says in red that Santiago cannot come in because he owes a month. He pays it on his phone, his card says that he can come in, and the entry screen turns green" width="100%">
+</picture>
 
-**ERS (2025):** Grupo 7 de Análisis de Sistemas de Información (K2.1), del que formé parte.
-**Diseño (2026):** grupo HexaCode de Diseño de Sistemas de Información (K3.1), del que formé parte.
-**Implementación (2026):** Braian Leonel Wolkowyski.
+<sub>Santiago owes a month and cannot come in. He pays on his phone, and the same screen lets him pass.</sub>
 
-De las 83 filas de la matriz (requisitos de software y no funcionales), **74 están implementadas, 7 en parte y 2 quedaron fuera de alcance**. El detalle está en [Límites](#límites).
+</div>
 
-## Qué hace
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/problem-dark.svg"><img src="docs/img/icons/problem-light.svg" alt="" width="26" align="absmiddle"></picture> The problem
 
-| Rol | Qué ve y qué hace |
+SquatGym has two branches and no system: attendance, payments and classes are kept on paper and in Google Drive. In the [interviews](docs/tpi-2025), its owners said what that costs them:
+
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/lock-dark.svg"><img src="docs/img/icons/lock-light.svg" alt="" width="36" align="absmiddle"></picture><br>Who can come in? | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/branch-dark.svg"><img src="docs/img/icons/branch-light.svg" alt="" width="36" align="absmiddle"></picture><br>Two branches, two records | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/bars-dark.svg"><img src="docs/img/icons/bars-light.svg" alt="" width="36" align="absmiddle"></picture><br>No numbers |
+|:---:|:---:|:---:|
+| Payments are written down by hand and nobody controls who comes in, so at the door it is not known who owes. | What happens in one does not show in the other. Putting it together is one more job. | There is no control of the places in each class, and no reports on payments, attendance or the machines that break. |
+
+It is a fictional case that the course of Systems Analysis gave to its students. The project ended with the requirements; this is the system.
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/what-dark.svg"><img src="docs/img/icons/what-light.svg" alt="" width="26" align="absmiddle"></picture> What it does
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/img/en/account-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/img/en/account-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/account-dark.svg">
+  <img src="docs/img/en/account-light.svg" alt="An account is up to date or in arrears. It goes into arrears when the 10th passes without a payment, and comes back when every month owed is paid. Up to date, the member comes in; in arrears, they stay out and the screen says how much they owe" width="100%">
+</picture>
+
+Everything turns around that question at the door. Each person sees only what their job needs:
+
+| Role | What they do |
 |---|---|
-| **Gerencia** | Panel que compara las dos sucursales (socios, morosidad, cobros, ventas, ingresos, ocupación de clases, máquinas). Además: informes, usuarios y auditoría |
-| **Encargado/a** | Clases (programar, cancelar, reasignar profesor), personal, turnos y jornadas (las confirma o corrige), tareas con supervisión, anulación de pagos, novedades de la sucursal, pedidos de reposición y cupones. Ve los informes de su sucursal |
-| **Secretaría** | Alta y edición de socios con documentos, pagos con comprobante PDF, ventas del kiosco con cupones de descuento, mensajes a socios |
-| **Asesor/a de turno** | Control de ingreso por DNI, jornadas del personal, reporte de incidencias en la sala |
-| **Profesor/a** | Su cronograma, la asistencia de sus clases (solo de las suyas) y la planificación de cada clase con el catálogo de ejercicios |
-| **Mantenimiento** | Fichas de máquinas, incidencias, service y garantías |
-| **Socio** | Portal con los casos de uso del actor Alumno del [diseño 2026](docs/diseno-2026): estado de cuenta, pago en línea con tarjeta, su plan, el cronograma de su actividad, su asistencia, avisos y la declaración jurada de salud |
+| **Management** | Compare both branches and periods, reports, users, audit log |
+| **Branch manager** | Schedule classes, staff and their hours, tasks, restock orders, coupons, void a payment |
+| **Secretary** | Members and their documents, payments with a PDF receipt, kiosk, messages |
+| **Floor advisor** | The entry, the hours of the staff, broken machines |
+| **Teacher** | Their schedule, the attendance and the plan of each class |
+| **Maintenance** | The record of each machine, its incidents, service and warranty |
+| **Member** | Their card, their account, online payment, a place in a class, health declaration |
 
-**Reglas importantes**, detalladas en [`docs/modelo.md`](docs/modelo.md):
-- **Control de ingreso:** el sistema bloquea al socio si tiene un mes vencido o el certificado médico vencido, y registra el intento con el motivo. También avisa si algo está por vencer o si faltan datos.
-- **Estado de la cuenta (patrón State, diseño 2026):** *Al día* o *Moroso*. Un moroso puede ingresar durante `DEBT_GRACE_DAYS` días. Ese plazo vale 0 por defecto, que es la regla de la ERS.
-- **Cuotas:** la de cada mes vence el día 10. Una reinscripción después de una baja no cobra los meses en que el socio no estuvo. Un pago mal cargado se anula con motivo, así queda el historial.
-- **Alertas automáticas:** se generan una vez por día para cuotas, certificados, stock bajo, productos por vencer, garantías, service e incidencias repetidas.
-- **Concurrencia:** las ventas, transferencias e inscripciones bloquean las filas que tocan, y la base no permite dos pagos válidos del mismo mes. Si dos personas venden la última unidad al mismo tiempo, una venta se registra y la otra recibe un error claro.
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/install-dark.svg"><img src="docs/img/icons/install-light.svg" alt="" width="26" align="absmiddle"></picture> Installation
 
-## Arquitectura
+You need [Docker](https://www.docker.com/products/docker-desktop/). The image is already built, and the demo comes with six months of data.
 
-Una sola imagen Docker: FastAPI sirve la API en `/api` y también el build de React, así el sistema se despliega como un único servicio.
+### On Windows
 
-```mermaid
-flowchart LR
-    U["Navegador<br/>React + Mantine"] -- "HTTPS + JWT" --> API
-    subgraph APP["Contenedor squatgym-manager"]
-        API["FastAPI<br/>routers por módulo"] --> PERM["Permisos por rol<br/>y auditoría"]
-        API --> SRV["Servicios<br/>cuotas · estado de cuenta (State)<br/>control de ingreso · alertas · PDF"]
-        SRV --> GW["Entidad financiera<br/>simulada"]
-        SPA["Build de React<br/>(archivos estáticos)"]
-    end
-    API -- "SQLAlchemy 2<br/>bloqueo de filas" --> DB[("PostgreSQL 16<br/>migraciones Alembic")]
+With Docker Desktop open, in PowerShell:
+
+```powershell
+git clone https://github.com/wolkowyski/squatgym-manager.git
+cd squatgym-manager
+docker compose up -d --wait
+start http://localhost:8000
 ```
 
-- **Permisos:** cada endpoint declara el permiso que exige (`require('payments.write')`), y la matriz rol → permisos está en un solo lugar ([`permissions.py`](backend/app/permissions.py)). El frontend usa la misma lista para mostrar u ocultar pantallas, pero la autorización real ocurre en la API.
-- **Reglas de negocio fuera de los routers:** las cuotas, el estado de la cuenta y el control de ingreso son servicios sin HTTP, y por eso se prueban directamente.
-- **Concurrencia en la base:** `SELECT … FOR UPDATE` en ventas, transferencias e inscripciones, y un índice único parcial que impide dos pagos válidos del mismo mes.
-
-## Capturas
-
-| Panel de gerencia | Ficha de un socio |
-|---|---|
-| ![Panel de gerencia](docs/capturas/panel-gerencia.png) | ![Ficha de socio](docs/capturas/ficha-socio.png) |
-| **Clases de la semana** | **Kiosco** |
-| ![Clases](docs/capturas/clases.png) | ![Kiosco](docs/capturas/kiosco.png) |
-| **Máquina con incidencias repetidas** | **Informes exportables** |
-| ![Máquina](docs/capturas/maquina.png) | ![Informes](docs/capturas/informes.png) |
-| **Portal del socio: estado de cuenta** | **Portal del socio: pago en línea** |
-| ![Estado de cuenta del socio](docs/capturas/portal-estado-cuenta.png) | ![Confirmación del pago en línea](docs/capturas/portal-pago-confirmacion.png) |
-| **Planificación de una clase** | **Pedido de reposición** |
-| ![Planificación de una clase](docs/capturas/planificacion-de-clase.png) | ![Pedido de reposición](docs/capturas/pedido-de-reposicion.png) |
-
-La identidad visual se basa en los colores de los discos olímpicos (rojo 25 kg, azul 20, amarillo 15, verde 10), que identifican las actividades y las sucursales.
-
-## Cómo ejecutarlo
-
-### Con Docker (recomendado)
+### On Linux and macOS
 
 ```bash
-docker compose up
+git clone https://github.com/wolkowyski/squatgym-manager.git
+cd squatgym-manager
+docker compose up -d --wait
 ```
 
-Abrí <http://localhost:8000>. Compose descarga la imagen publicada en [GitHub Container Registry](https://github.com/wolkowyski/squatgym-manager/pkgs/container/squatgym-manager), crea la base, aplica las migraciones y carga los datos de demostración. Para construir la imagen desde el código: `docker compose up --build`.
+Open [localhost:8000](http://localhost:8000) and pick a user from the list. All of them have the password `squatgym`:
 
-### Usuarios de prueba
+`gerencia` · `encargado` · `secretaria` · `asesor` · `profesora` · `mantenimiento` · `socio`
 
-Todos usan la contraseña `squatgym`:
+If something else uses port 8000, set another one first: `$env:PORT=8010` in PowerShell, or `export PORT=8010`. `docker compose down -v` stops everything and deletes the database.
 
-| Usuario | Rol |
+<details>
+<summary><b>With your own data</b></summary>
+
+| What it controls | Default |
 |---|---|
-| `gerencia` | Gerencia (Melisa López) |
-| `encargado` | Encargada de la sucursal Centro |
-| `secretaria` | Secretaría de Centro |
-| `asesor` | Asesor de turno |
-| `profesora` | Profesora de Zumba |
-| `mantenimiento` | Mantenimiento |
-| `socio` | Socio con una cuota vencida y sin declaración de salud, para probar el portal |
+| The PostgreSQL database<br>`DATABASE_URL` | the one of Compose |
+| Public users and secret, only for the demo<br>`DEMO_MODE` | `false` |
+| Signs the sessions: a random text of 32 characters or more. Without it, the app does not start<br>`JWT_SECRET` | none |
+| Loads the demo if the database is empty<br>`SEED_DEMO` | `false` |
+| Day of the month when the fee is due<br>`FEE_DUE_DAY` | `10` |
+| Days that a member in arrears can still come in<br>`DEBT_GRACE_DAYS` | `0` |
+| Surcharge of an overdue month, in percent. The demo uses 10<br>`LATE_FEE_PERCENT` | `0` |
 
-El pago en línea usa una **entidad financiera simulada**. La tarjeta `4242 4242 4242 4242` se aprueba y la `4000 0000 0000 9995` se rechaza por fondos insuficientes; el resto de las tarjetas de prueba está en [`docs/diseno-2026`](docs/diseno-2026#realizar-pago-en-la-aplicación).
+[`render.yaml`](render.yaml) prepares the same image for [Render](https://render.com) with an external PostgreSQL. For a backup: `pg_dump "$DATABASE_URL" -Fc -f squatgym.dump`.
 
-### Para desarrollar
+</details>
 
-```bash
-docker compose up -d db                         # PostgreSQL en el puerto 5433
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/features-dark.svg"><img src="docs/img/icons/features-light.svg" alt="" width="26" align="absmiddle"></picture> Features
 
-cd backend
-python -m venv .venv && .venv/Scripts/activate  # en Linux o macOS: source .venv/bin/activate
-pip install -r requirements-dev.txt
-alembic upgrade head
-python -m app.seed                              # datos de demo (--reset para recargarlos)
-uvicorn app.main:app --reload                   # API en :8000, documentación en /docs
+### How are the two branches doing?
 
-cd ../frontend
-npm install
-npm run dev                                     # interfaz en :5173 (usa la API de :8000)
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/dashboard-phone.webp">
+  <img src="docs/img/dashboard.webp" alt="The dashboard: a bar loaded with one plate for each activity, bigger the more members it has; the figures of each branch with their change; the hours when people come, and the demand of each class" width="100%">
+</picture>
 
-## Pruebas
+The members of each branch are drawn as a loaded bar, with one plate for each activity. Every figure says how much it changed from the period before, and the grid shows at what time people come, to decide the shifts. Below are the classes that fill up and the ones that hardly anybody takes.
 
-```bash
-cd backend
-python -m pytest -v
-```
+### Can members do it on their own?
 
-Son **97 pruebas contra PostgreSQL real**. Cada una corre en una transacción que se descarta al final, y los nombres indican qué requisito verifican (por ejemplo, `test_rsw_2_1_3_debtor_is_blocked_and_the_attempt_is_recorded`).
-- [`test_fees.py`](backend/tests/test_fees.py): reglas de cuota y control de ingreso.
-- [`test_api.py`](backend/tests/test_api.py): cada requisito a través de la API, con los distintos roles.
-- [`test_concurrency.py`](backend/tests/test_concurrency.py): dos ventas simultáneas de la última unidad, un pago enviado tres veces a la vez y dos pagos en línea de la misma deuda, con hilos reales.
-- [`test_account_state.py`](backend/tests/test_account_state.py) y [`test_portal.py`](backend/tests/test_portal.py): el patrón State y el caso de uso Realizar Pago del diseño 2026.
-- [`test_portal_alumno.py`](backend/tests/test_portal_alumno.py) y [`test_encargado.py`](backend/tests/test_encargado.py): los demás casos de uso del Alumno y del Encargado.
-- [`test_coupons.py`](backend/tests/test_coupons.py), [`test_plans.py`](backend/tests/test_plans.py) y [`test_layout_reports.py`](backend/tests/test_layout_reports.py): cupones, planificación de clases y los informes del TPI 1.
-- [`test_config.py`](backend/tests/test_config.py): fuera del modo demo, la app no arranca sin un `JWT_SECRET` propio.
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/portal-phone.webp">
+  <img src="docs/img/portal.webp" alt="Four screens of the portal on a phone: the card with its barcode, the schedule with the button to take a place, the attendance and the health declaration" width="100%">
+</picture>
 
-En cada push, GitHub Actions corre [ruff](https://docs.astral.sh/ruff/) y las pruebas del backend, `oxlint` y el build con chequeo de tipos del frontend, y después levanta la imagen Docker con PostgreSQL y espera a que `/api/health` responda. Con cada tag `v*` se publica la imagen en GHCR. Dependabot propone las actualizaciones de pip, npm, Docker y Actions.
+The barcode of the card is their ID, so any reader types it in the entry screen. From the same place they pay, take a place in a class and fill in the health declaration that the front desk used to ask for on paper.
 
-## Estructura
+### What if two people sell the last one?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/sale-phone.webp">
+  <img src="docs/img/sale.webp" alt="A sale at the kiosk: four products, a coupon that takes 10 % off, the message with the total, and the sales of the day by way of paying" width="100%">
+</picture>
+
+One sale goes through and the other one gets a clear message: each sale locks the stock it touches. The same happens with the last place of a class, a room at the same hour and a payment sent twice. The sales of each shift are added up by way of paying, to close the till. If the shelf does not match the system, whoever counts it fixes the stock and the managers hear of the difference.
+
+### Who came to class?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/classes-phone.webp">
+  <img src="docs/img/classes.webp" alt="The week of classes by hour, with how full each one is; then one class, where the attendance is marked and saved" width="100%">
+</picture>
+
+The week shows how full each class is. The teacher marks who came and prepares the exercises. If the teacher is missing, the list says who is free at that hour, and the members who had a place get a notice of any change.
+
+<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Eleven&nbsp;reports</b></td><td>Attendance, payments, who owes, sales, staff and more, to Excel or PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Notices</b></td><td>Fees and certificates about to end, members who stopped coming, low stock, warranties, and a machine that breaks often.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Search</b></td><td>Ctrl+K finds a member or a page from anywhere, with or without accents.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Audit&nbsp;log</b></td><td>Who changed what, with the value before and after.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/themes-dark.svg"><img src="docs/img/icons/themes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Light&nbsp;and&nbsp;dark</b></td><td>It follows the system, on a computer and on a phone.</td></tr></table>
+
+<details>
+<summary><b>A member, a machine and the dark theme</b></summary>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/member-phone.webp">
+  <img src="docs/img/member.webp" alt="The page of a member: cannot come in, owes 24200 pesos with the surcharge, the last twelve months as plates and their payments" width="100%">
+</picture>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/machine-phone.webp">
+  <img src="docs/img/machine.webp" alt="A treadmill out of service, with its three incidents and its maintenance" width="100%">
+</picture>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/dashboard-dark-phone.webp">
+  <img src="docs/img/dashboard-dark.webp" alt="The dashboard in the dark theme" width="100%">
+</picture>
+
+</details>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/how-dark.svg"><img src="docs/img/icons/how-light.svg" alt="" width="26" align="absmiddle"></picture> How it works
+
+One container has everything: FastAPI serves the API and the built React app. Each route names the permission it needs, and all of them are in [`permissions.py`](backend/app/permissions.py). The rules live apart from HTTP, in [`services/`](backend/app/services), so they are tested on their own.
+
+### An online payment
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/img/en/payment-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/img/en/payment-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/payment-dark.svg">
+  <img src="docs/img/en/payment-light.svg" alt="The API locks the row of the member, reads the months owed, charges the card, saves one payment for each month and releases the lock. A second request of the same debt waits and finds nothing to pay" width="100%">
+</picture>
+
+### The main tables
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/img/en/tables-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/img/en/tables-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tables-dark.svg">
+  <img src="docs/img/en/tables-light.svg" alt="The central tables. A member has payments, entries and enrolments; a class has an activity, a teacher and enrolments; each branch has its employees and its stock of each product" width="100%">
+</picture>
+
+These are ten of the 32 tables in [`models.py`](backend/app/models.py). A partial unique index allows only one valid payment for each member and month, so a payment that was voided can be entered again.
+
+<details>
+<summary><b>The rules of the fee</b></summary>
+
+- The fee of each month is due on the 10th. The first one is due on the day the member joins, if that is later.
+- A month is overdue when its due date passed and it has no valid payment. One overdue month blocks the entry.
+- The account has two states, up to date and in arrears, written with the State pattern of the [2026 design](docs/diseno-2026). The state is not stored: it is worked out from the payments, so the two can never disagree.
+- Whoever leaves and comes back starts again: the months away are not charged.
+- The day is the one of Argentina, even if the server runs in another time zone.
+
+</details>
+
+<details>
+<summary><b>How the code is organized</b></summary>
 
 ```text
-squatgym-manager/
-├── backend/
-│   ├── app/
-│   │   ├── models.py          32 tablas (cada una indica el RI de la ERS o la parte del diseño que cubre)
-│   │   ├── permissions.py     matriz de permisos por rol
-│   │   ├── routers/           API por módulo (socios, pagos, ingreso, clases, stock, …)
-│   │   ├── services/          reglas de cuota, estado de la cuenta (State), control de ingreso,
-│   │   │                      entidad financiera simulada, alertas, PDF
-│   │   └── seed.py            datos de demostración
-│   ├── alembic/               migraciones
-│   └── tests/
-├── frontend/                  React + TypeScript + Mantine
-├── docs/
-│   ├── tpi-2025/              ERS e informes de entrevistas (2025)
-│   ├── diseno-2026/           TPI 1 y TPI 2 de Diseño (HexaCode) y su correspondencia con el código
-│   ├── modelo.md              casos de uso, modelo de datos, reglas (2026)
-│   ├── trazabilidad.md        RSW → código → prueba
-│   └── capturas/
-├── Dockerfile                 una sola imagen: el build de React lo sirve FastAPI
-├── compose.yaml
-└── render.yaml                deploy en Render
+backend/app/
+  routers/        the API, one file for each part of the gym
+  services/       fees, account, entry, coupons, reports, notices, PDF
+  models.py       32 tables, each one with the requirement it stores
+  permissions.py  what each role can do
+  seed.py         the demo data
+backend/alembic/  migrations
+backend/tests/    against a real PostgreSQL
+frontend/src/     React, one file for each page
+docs/             requirements, design, model and traceability
 ```
 
-## Deploy
+</details>
 
-[`render.yaml`](render.yaml) despliega la app en [Render](https://render.com) como un único servicio Docker. La base PostgreSQL puede ser de [Neon](https://neon.tech) (plan gratuito). Pasos:
-1. En Neon, crear un proyecto y copiar la *connection string*.
-2. En Render, ir a *New → Blueprint*, elegir este repositorio y pegar esa URL en `DATABASE_URL`.
-3. Al arrancar, el contenedor aplica las migraciones y carga la demo si la base está vacía.
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="26" align="absmiddle"></picture> From the requirements to the code
 
-**Configuración de producción:** con `DEMO_MODE=false` la app exige un `JWT_SECRET` propio y no arranca con el de desarrollo, que es público porque está en el código. El Blueprint lo genera solo.
+The requirements were written before the code, in three university projects (UTN FRRe). The [traceability matrix](docs/trazabilidad.md) links each one to the code that does it and the test that checks it: of 84, **75 are done, 7 partly and 2 were left out**.
 
-**Copias de seguridad (RSW 1.1.7):** `pg_dump "$DATABASE_URL" -Fc -f squatgym-$(date +%F).dump`. Neon guarda además el historial para restaurar la base a un momento dado.
+| Work | Who |
+|---|---|
+| [Interviews and requirements](docs/tpi-2025), IEEE 830, 2025 | Group 7 of Systems Analysis |
+| [Use cases, State pattern, reports and prototype](docs/diseno-2026), 2026 | HexaCode, Systems Design |
+| [Model](docs/modelo.md), code and tests, 2026 | [Braian Wolkowyski](https://github.com/wolkowyski), member of both groups |
 
-## Límites
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/limits-dark.svg"><img src="docs/img/icons/limits-light.svg" alt="" width="26" align="absmiddle"></picture> Limits
 
-Lo que este sistema **no** hace, para no prometer de más:
-- **Pagos:** el pago en línea usa una entidad financiera simulada ([`gateway.py`](backend/app/services/gateway.py)). No hay integración con un procesador real, y de la tarjeta solo se guardan los últimos 4 dígitos.
-- **WhatsApp y correo (RU9):** el envío es simulado; los mensajes quedan en una bandeja con sus destinatarios.
-- **Fuera de alcance (RU12):** los informes programados y la firma digital de formularios.
-- **Sin demo pública todavía:** el Blueprint de Render está listo, pero hoy la forma de probarlo es con Docker.
-- **Escenario ficticio:** no lo usa un gimnasio real; los datos de la demo son inventados.
-- **Frontend sin pruebas automáticas:** las reglas se prueban en la API (97 pruebas), y la interfaz se revisa a mano y con el build tipado.
+- **No real money.** The bank is simulated: `4242 4242 4242 4242` is approved and `4000 0000 0000 9995` has no funds. Only the last four digits are kept.
+- **No real messages.** WhatsApp and e-mail go to an outbox with their recipients.
+- **No online demo.** It is ready for Render, but today the way to try it is Docker.
+- **It does not slow down whoever guesses passwords.** Before opening it to the internet, that has to be solved in front of the app.
+- **A branch manager can change classes and staff of both branches.** Their reports, restock orders and notes are only for their own.
+- **The web has no automatic tests.** The rules are tested in the API; the pages were checked by hand and with a script, on a computer and on a phone.
 
-## Licencia
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/dev-dark.svg"><img src="docs/img/icons/dev-light.svg" alt="" width="26" align="absmiddle"></picture> Contributing
 
-Código: [MIT](LICENSE) © 2026 Braian Leonel Wolkowyski.
-La ERS y los informes de [`docs/tpi-2025`](docs/tpi-2025) son del Grupo 7 de Análisis de Sistemas de Información (UTN FRRe, 2025).
-Los TPI de [`docs/diseno-2026`](docs/diseno-2026) son del grupo HexaCode de Diseño de Sistemas de Información (UTN FRRe, 2026).
+```bash
+docker compose up -d db                 # PostgreSQL on port 5433
+cd backend
+python -m venv .venv
+source .venv/bin/activate               # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+export DEMO_MODE=true                   # Windows: $env:DEMO_MODE="true"
+alembic upgrade head
+python -m app.seed
+uvicorn app.main:app --reload           # the API; its docs are in /docs
 
----
+cd ../frontend                          # in another terminal
+npm ci
+npm run dev                             # the web, on port 5173
+```
 
-Parte del portafolio de [Braian Wolkowyski](https://github.com/wolkowyski).
+`python -m pytest` runs 143 tests against a real PostgreSQL in about 12 seconds: each requirement, each role, the hours around midnight and the requests that arrive together. `ruff check .` and `npm run lint` also limit the size of the functions. GitHub Actions repeats all of it, builds the image and waits for it to answer.
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/license-dark.svg"><img src="docs/img/icons/license-light.svg" alt="" width="26" align="absmiddle"></picture> License
+
+[MIT](LICENSE) © 2026 Braian Leonel Wolkowyski, for the code.
+
+The license does not cover the university projects: [`docs/tpi-2025`](docs/tpi-2025) belongs to Group 7 of Systems Analysis (2025), and [`docs/diseno-2026`](docs/diseno-2026) to HexaCode, of Systems Design (2026).
+
+<sub>The pictures were recorded from the running app. The people and their data are invented.</sub>

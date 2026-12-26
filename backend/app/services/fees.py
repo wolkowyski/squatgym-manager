@@ -50,6 +50,7 @@ class FeeStatus:
     next_due: date | None = None  # next due date that has not passed yet
     debt: Decimal = Decimal('0')
     paid_until: date | None = None  # last consecutive paid period
+    overdue_fee: Decimal = Decimal('0')  # what each overdue month costs, with its surcharge
     overdue_since: date | None = None  # due date of the oldest unpaid period that is overdue
 
 
@@ -57,6 +58,12 @@ def billing_start(member: Member) -> date:
     """Start of the current enrolment: the last time the member became active."""
     starts = [c.at for c in member.status_history if c.status == MemberStatus.ACTIVE]
     return max(starts) if starts else member.joined_on
+
+
+def amount_for(member: Member, overdue: bool) -> Decimal:
+    """What a month costs today: the fee of the activity, plus the surcharge if its due date passed."""
+    surcharge = get_settings().late_fee_percent if overdue else 0
+    return (member.activity.monthly_fee * (100 + surcharge) / 100).quantize(Decimal('0.01'))
 
 
 def paid_periods(db: Session, member_ids: list[int]) -> dict[int, set[date]]:
@@ -82,7 +89,7 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
     pending = [p for p in owed if p not in overdue]
     due_soon = any(0 <= (due(p) - today).days <= settings.warning_days for p in pending)
     paid_until = None
-    period = month_start(today)
+    period = month_start(today)  # the current month, or the last one paid in advance
     if period in paid:
         while add_months(period, 1) in paid:
             period = add_months(period, 1)
@@ -91,10 +98,19 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
         paid_until = add_months(period, -1)
     return FeeStatus(
         up_to_date=not overdue, overdue=overdue, pending=pending, due_soon=due_soon,
-        next_due=due(pending[0]) if pending else due_date(add_months(paid_until or month_start(today), 1)),
-        debt=member.activity.monthly_fee * len(overdue), paid_until=paid_until,
-        overdue_since=due(overdue[0]) if overdue else None,
+        next_due=due(pending[0]) if pending else due_date(add_months(period, 1)),
+        debt=amount_for(member, overdue=True) * len(overdue), paid_until=paid_until,
+        overdue_since=due(overdue[0]) if overdue else None, overdue_fee=amount_for(member, overdue=True),
     )
+
+
+def last_months(member: Member, paid: set[date], fees: FeeStatus, today: date, n: int = 12) -> list[dict]:
+    """The last months, one by one, for the strip of the account: paid, overdue, pending or not charged (before the
+    enrolment, or while the member was away)."""
+    states = {p: state for state, periods in (('overdue', fees.overdue), ('pending', fees.pending), ('paid', paid))
+              for p in periods}
+    first = add_months(month_start(today), 1 - n)
+    return [{'period': p, 'state': states.get(p, 'none')} for p in months_between(first, today)]
 
 
 def record_status_change(db: Session, member: Member, status: MemberStatus, at: date, reason: str | None) -> None:

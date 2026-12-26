@@ -1,6 +1,7 @@
 import { Alert, Badge, Button, Grid, Paper, SegmentedControl, Select, Spoiler, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { BranchSelect, Empty, MemberPicker, PageHeader, useAction } from '../components'
 import { fdatetime } from '../format'
@@ -21,16 +22,17 @@ const CHANNEL = { whatsapp: 'WhatsApp', email: 'Correo', system: 'Sistema' }
 /** RU9: messages to members and staff. WhatsApp and e-mail are simulated: they go to this outbox. */
 export default function Messages() {
   const { branchId } = useSession()
-  const [v, setV] = useState({ channel: 'whatsapp', audience: 'members:overdue' as string | null, branch_id: String(branchId) as string | null, member_id: null as number | null, subject: '', body: '' })
+  const inside = useSearchParams()[0].get('canal') === 'system'
+  const [v, setV] = useState({ channel: inside ? 'system' : 'whatsapp', audience: (inside ? 'staff:all' : 'members:overdue') as string | null, branch_id: String(branchId) as string | null, member_id: null as number | null, subject: '', body: '' })
   const outbox = useQuery({ queryKey: ['messages'], queryFn: () => api.get<Message[]>('/messages') })
   const send = useAction(() => api.post<Message>('/messages', { ...v, branch_id: v.audience === 'members:branch' ? Number(v.branch_id) : null }),
-    { success: (m) => `Mensaje registrado para ${m.recipients.length} destinatarios`, invalidate: [['messages']], onSuccess: () => setV({ ...v, subject: '', body: '' }) })
+    { success: (m) => `Mensaje ${m.status === 'delivered' ? 'entregado a' : 'registrado para'} ${m.recipients.length} ${m.recipients.length === 1 ? 'persona' : 'personas'}`, invalidate: [['messages'], ['notifications']], onSuccess: () => setV({ ...v, subject: '', body: '' }) })
   return (
     <>
       <PageHeader title="Mensajes" description="Avisos a socios y personal: cambios de horario, eventos, recordatorios de cuota." />
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 5 }}>
-          <Paper withBorder p="md">
+          <Paper p="md">
             <Stack>
               <SegmentedControl value={v.channel} onChange={(c) => setV({ ...v, channel: c })}
                 data={[{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Correo' }, { value: 'system', label: 'Sistema' }]} />
@@ -39,7 +41,7 @@ export default function Messages() {
               {v.audience === 'member' && <MemberPicker value={v.member_id} onChange={(m) => setV({ ...v, member_id: m })} />}
               <TextInput label="Asunto" value={v.subject} onChange={(e) => setV({ ...v, subject: e.currentTarget.value })} />
               <Textarea label="Mensaje" autosize minRows={4} value={v.body} onChange={(e) => setV({ ...v, body: e.currentTarget.value })} />
-              <Alert color="gray" p="xs">El envío por WhatsApp y correo está simulado: el mensaje queda en la bandeja con sus destinatarios.</Alert>
+              <Alert color="gray" p="xs">{v.channel === 'system' ? 'Les aparece en la campana a los que tienen usuario en el sistema.' : 'El envío por WhatsApp y correo está simulado: el mensaje queda en la bandeja con sus destinatarios.'}</Alert>
               <Button onClick={() => send.mutate(undefined)} loading={send.isPending} disabled={v.subject.length < 3 || v.body.length < 3}>Enviar</Button>
             </Stack>
           </Paper>

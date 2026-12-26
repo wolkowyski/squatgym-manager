@@ -13,6 +13,8 @@ export interface Me {
   must_change_password: boolean
   preferences: { email: boolean; in_app: boolean }
   permissions: string[]
+  phone: string | null
+  email: string | null
 }
 
 export interface Branch { id: number; name: string; address: string; phone: string | null }
@@ -29,6 +31,8 @@ export interface Fees {
   debt: string
   paid_until: string | null
   overdue_since: string | null
+  /** What each overdue month costs, with its surcharge. */
+  overdue_fee: string
 }
 
 /** Account state of the final 2026 design (State pattern): AlDia or Moroso. */
@@ -71,14 +75,18 @@ export interface MemberRow {
   account_state: AccountStateName
   medical_certificate_until: string | null
   access: Access
+  last_visit: string | null
 }
 
 export interface DocumentInfo { id: number; kind: string; filename: string; content_type: string; size: number; uploaded_at: string }
+
+export interface Month { period: string; state: 'paid' | 'overdue' | 'pending' | 'none' }
 
 export interface MemberDetail {
   member: Member
   fees: Fees
   account_state: AccountState
+  months: Month[]
   access: Access
   portal_username: string | null
   health_declaration: HealthDeclaration | null
@@ -107,7 +115,12 @@ export interface Account { member_id: number; member_name: string; monthly_fee: 
 
 // Member portal (CU "Consultar Estado de Cuenta" and "Realizar Pago")
 export interface PortalAccount {
+  member_id: number
   member_name: string
+  dni: string
+  joined_on: string
+  access: { allowed: boolean; blocks: string[]; warnings: string[] }
+  months: Month[]
   activity: string
   monthly_fee: string
   branch: string
@@ -200,6 +213,7 @@ export interface Task {
   branch: string
   assigned_to_id: number
   assigned_to: string
+  created_by_id: number
   created_by: string
   due_on: string | null
   status: 'pending' | 'done' | 'supervised'
@@ -319,14 +333,27 @@ export interface BranchKpis {
   machines_out_of_service: number
 }
 
+/** The same figures in the period of the same length that came before. */
+export type BranchBefore = Pick<BranchKpis, 'branch_id' | 'fee_income' | 'sales_income' | 'checkins' | 'blocked_checkins' | 'class_occupancy'>
+
 export interface Dashboard {
   since: string
   until: string
   branches: BranchKpis[]
+  before: BranchBefore[]
+  hourly_checkins: { weekday: number; hour: number; entries: number }[]
   daily_checkins: Record<string, string | number>[]
   income_by_month: { period: string; fees: number; sales: number }[]
   top_products: { product: string; units: number; income: number }[]
-  members_by_activity: { activity: string; members: number }[]
+  members_by_activity: { branch_id: number; activity: string; members: number }[]
+  class_demand: { branch: string; activity: string; weekday: number; start: string; classes: number; enrolled: number; capacity: number }[]
+}
+
+export interface SalesHistory {
+  count: number
+  total: string
+  by_method: Record<string, string>
+  items: { reference: string; at: string; branch: string; products: string; units: number; member_name: string | null; user: string; method: string | null; total: string }[]
 }
 
 export interface Report { kind: string; title: string; subtitle: string; columns: string[]; rows: (string | number)[][]; totals: (string | number)[] | null; emphasis: number[] }
@@ -369,6 +396,7 @@ export interface PortalClass {
   status: 'scheduled' | 'done' | 'cancelled'
   cancel_reason: string | null
   i_am_enrolled: boolean
+  can_enroll: boolean
   plan_name: string | null
 }
 export interface PortalAttendance {

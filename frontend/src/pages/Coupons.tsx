@@ -1,11 +1,11 @@
 import { Badge, Button, Group, Modal, NumberInput, Paper, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core'
-import { DatePickerInput } from '@mantine/dates'
+import { DateInput, DatePickerInput } from '@mantine/dates'
 import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api'
-import { BranchSelect, Empty, useAction } from '../components'
+import { BranchSelect, CardTable, Empty, useAction } from '../components'
 import { fdate, isoDay, money } from '../format'
 import { useSession } from '../session'
 import type { Coupon } from '../types'
@@ -53,18 +53,39 @@ function NewCoupon({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** What can change once the coupon exists: until when, and how many times. The discount stays as it was announced. */
+function EditCoupon({ coupon, onClose }: { coupon: Coupon; onClose: () => void }) {
+  const [until, setUntil] = useState<string | null>(coupon.valid_until)
+  const [maxUses, setMaxUses] = useState<number | string>(coupon.max_uses ?? '')
+  const save = useAction(() => api.patch(`/coupons/${coupon.id}`, { valid_until: until, max_uses: maxUses === '' ? null : Number(maxUses) }),
+    { success: 'Cupón actualizado', invalidate: [['coupons']], onSuccess: onClose })
+  return (
+    <Modal opened onClose={onClose} title={`Cambiar ${coupon.code}`}>
+      <Stack>
+        <DateInput label="Vale hasta" valueFormat="DD/MM/YYYY" minDate={coupon.valid_from} value={until} onChange={setUntil} />
+        <NumberInput label="Usos máximos" placeholder="Sin límite" min={1} value={maxUses} onChange={setMaxUses} description={`Se usó ${coupon.uses} ${coupon.uses === 1 ? 'vez' : 'veces'}`} />
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>Cancelar</Button>
+          <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!until}>Guardar</Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
+
 /** Cupones del kiosco (TPI 1 2026 and the Cupones screen of the prototype). */
 export default function Coupons() {
   const { can } = useSession()
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Coupon | null>(null)
   const coupons = useQuery({ queryKey: ['coupons'], queryFn: () => api.get<Coupon[]>('/coupons') })
   const toggle = useAction((c: Coupon) => api.patch(`/coupons/${c.id}`, { active: !c.active }), { invalidate: [['coupons']] })
   const writer = can('coupons.write')
   return (
     <Stack>
       {writer && <Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)} w="fit-content">Nuevo cupón</Button>}
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Código</Table.Th><Table.Th>Descuento</Table.Th><Table.Th>Vigencia</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th ta="right">Usos</Table.Th><Table.Th ta="right">Descontado</Table.Th><Table.Th>Estado</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(coupons.data ?? []).map((c) => (
@@ -77,15 +98,21 @@ export default function Coupons() {
                 <Table.Td ta="right" className="num">{money(c.discounted)}</Table.Td>
                 <Table.Td><Badge color={STATUS_COLOR[c.status]} variant="light">{c.status}</Badge></Table.Td>
                 <Table.Td>
-                  {writer && <Button size="compact-xs" variant="subtle" onClick={() => toggle.mutate(c)}>{c.active ? 'Desactivar' : 'Activar'}</Button>}
+                  {writer && (
+                    <Group gap={4} wrap="nowrap">
+                      <Button size="compact-sm" variant="subtle" onClick={() => setEditing(c)}>Cambiar</Button>
+                      <Button size="compact-sm" variant="subtle" onClick={() => toggle.mutate(c)}>{c.active ? 'Desactivar' : 'Activar'}</Button>
+                    </Group>
+                  )}
                 </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {coupons.data?.length === 0 && <Empty>No hay cupones.</Empty>}
       </Paper>
       <Text size="xs" c="dimmed">El descuento se reparte entre los productos de la venta, así los informes de ventas muestran lo que se cobró de verdad.</Text>
+      {editing && <EditCoupon coupon={editing} onClose={() => setEditing(null)} />}
       {creating && <NewCoupon onClose={() => setCreating(false)} />}
     </Stack>
   )

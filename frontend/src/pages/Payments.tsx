@@ -7,7 +7,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader } from '../components'
+import { BranchSelect, CardTable, Empty, PageHeader } from '../components'
 import { fdatetime, fperiod, isoDay, METHOD_LABEL, money } from '../format'
 import { useSession } from '../session'
 import type { Page, Payment } from '../types'
@@ -36,8 +36,8 @@ export default function Payments() {
         <DatePickerInput type="range" label="Fecha de cobro" valueFormat="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v); setPage(1) }} w={280} />
         <BranchSelect label="Sucursal" allowAll value={branch} onChange={(v) => { setBranch(v); setPage(1) }} w={200} />
       </Group>
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead>
             <Table.Tr><Table.Th>N.º</Table.Th><Table.Th>Fecha</Table.Th><Table.Th>Socio</Table.Th><Table.Th>Período</Table.Th><Table.Th>Medio</Table.Th>
               <Table.Th>Sucursal</Table.Th><Table.Th>Registró</Table.Th><Table.Th ta="right">Importe</Table.Th><Table.Th /></Table.Tr>
@@ -61,7 +61,7 @@ export default function Payments() {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {data.isSuccess && data.data.items.length === 0 && <Empty>No hay pagos en ese período.</Empty>}
       </Paper>
       <Group justify="space-between" mt="md">

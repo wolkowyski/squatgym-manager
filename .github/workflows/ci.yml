@@ -61,16 +61,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build the image
         run: docker compose build app
-      - name: Start it with PostgreSQL (migrations + demo data)
-        run: docker compose up -d --no-build
-      - name: Wait for /api/health
-        run: |
-          for i in $(seq 1 60); do
-            if curl -fs http://localhost:8000/api/health; then exit 0; fi
-            sleep 2
-          done
-          docker compose logs app
-          exit 1
+      - name: Start it as the README says (migrations + demo data)
+        run: docker compose up -d --no-build --wait
+      - name: The page and the API answer
+        run: curl -fsS http://localhost:8000/ http://localhost:8000/api/health
+      - name: Logs
+        if: failure()
+        run: docker compose logs app
       - name: Stop
         if: always()
         run: docker compose down -v

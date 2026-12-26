@@ -3,7 +3,7 @@ import { IconFileDownload, IconTrash, IconUpload } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { askText, Empty, useAction } from '../components'
+import { askText, CardTable, Empty, useAction } from '../components'
 import { ACTION_LABEL, fdate, fdatetime, fperiod, METHOD_LABEL, money } from '../format'
 import { useSession } from '../session'
 import type { Account, AuditEntry, CheckIn, MemberDetail, Page, Payment } from '../types'
@@ -23,7 +23,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export function DataTab({ d }: { d: MemberDetail }) {
   const m = d.member
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <Fact label="Fecha de nacimiento">{fdate(m.birth_date)}</Fact>
         <Fact label="Teléfono">{m.phone}</Fact>
@@ -47,8 +47,8 @@ export function PaymentsTab({ memberId }: { memberId: number }) {
   const askVoid = (p: Payment) => askText({ title: `Anular el pago de ${fperiod(p.period)}`, label: 'Motivo', confirm: 'Anular pago', danger: true,
     hint: 'El pago queda registrado como anulado y el mes vuelve a figurar como impago.' }, (reason) => voidIt.mutate({ p, reason }))
   return (
-    <Paper withBorder>
-      <Table>
+    <Paper>
+      <CardTable>
         <Table.Thead><Table.Tr><Table.Th>Período</Table.Th><Table.Th>Fecha</Table.Th><Table.Th>Medio</Table.Th><Table.Th ta="right">Importe</Table.Th><Table.Th /></Table.Tr></Table.Thead>
         <Table.Tbody>
           {(account.data?.payments ?? []).map((p) => (
@@ -71,7 +71,7 @@ export function PaymentsTab({ memberId }: { memberId: number }) {
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </CardTable>
       {account.data?.payments.length === 0 && <Empty>Todavía no registró pagos.</Empty>}
     </Paper>
   )
@@ -80,20 +80,20 @@ export function PaymentsTab({ memberId }: { memberId: number }) {
 export function AttendanceTab({ memberId }: { memberId: number }) {
   const checkins = useQuery({ queryKey: ['checkins', 'member', memberId], queryFn: () => api.get<Page<CheckIn>>('/checkins', { member_id: memberId, limit: 50 }) })
   return (
-    <Paper withBorder>
-      <Table>
+    <Paper>
+      <CardTable>
         <Table.Thead><Table.Tr><Table.Th>Fecha y hora</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Resultado</Table.Th><Table.Th>Registró</Table.Th></Table.Tr></Table.Thead>
         <Table.Tbody>
           {(checkins.data?.items ?? []).map((c) => (
             <Table.Tr key={c.id}>
               <Table.Td className="num">{fdatetime(c.at)}</Table.Td>
               <Table.Td>{c.branch}</Table.Td>
-              <Table.Td c={c.allowed ? 'green.8' : 'plate.7'}>{c.allowed ? 'Ingresó' : `Bloqueado: ${c.reasons.join('; ')}`}</Table.Td>
+              <Table.Td c={c.allowed ? 'var(--good)' : 'var(--bad)'}>{c.allowed ? 'Ingresó' : `Bloqueado: ${c.reasons.join('; ')}`}</Table.Td>
               <Table.Td>{c.registered_by}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </CardTable>
       {checkins.data?.items.length === 0 && <Empty>Sin ingresos registrados.</Empty>}
     </Paper>
   )
@@ -101,11 +101,11 @@ export function AttendanceTab({ memberId }: { memberId: number }) {
 
 /** Declaración jurada de salud that the member completes in the portal (2026 design). */
 export function HealthTab({ declaration: h }: { declaration: MemberDetail['health_declaration'] }) {
-  if (!h) return <Paper withBorder p="lg"><Empty>Todavía no completó la declaración jurada de salud. La completa desde el portal del socio.</Empty></Paper>
+  if (!h) return <Paper p="lg"><Empty>Todavía no completó la declaración jurada de salud. La completa desde el portal del socio.</Empty></Paper>
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="xs">
-        <Text c={h.expired ? 'plate.7' : 'dimmed'} size="sm">
+        <Text c={h.expired ? 'var(--bad)' : 'dimmed'} size="sm">
           Completada el {fdate(h.submitted_at)}, {h.expired ? 'venció' : 'vale hasta'} el {fdate(h.valid_until)}.
         </Text>
         {h.flagged.length > 0 ? (
@@ -134,7 +134,7 @@ export function DocumentsTab({ d }: { d: MemberDetail }) {
   }, { success: 'Documento adjuntado', invalidate: MEMBER_QUERIES })
   const removeDoc = useAction((docId: number) => api.delete(`/members/${id}/documents/${docId}`), { success: 'Documento eliminado', invalidate: MEMBER_QUERIES })
   return (
-    <Paper withBorder p="md">
+    <Paper p="md">
       {can('members.write') && (
         <Group mb="md" align="flex-end">
           <Select label="Tipo" value={docKind} onChange={setDocKind} w={200} allowDeselect={false}
@@ -168,7 +168,7 @@ export function HistoryTab({ d }: { d: MemberDetail }) {
   const id = d.member.id
   const history = useQuery({ queryKey: ['member-history', id], queryFn: () => api.get<AuditEntry[]>(`/members/${id}/history`) })
   return (
-    <Paper withBorder p="md">
+    <Paper p="md">
       <Text fw={600} mb="xs">Altas y bajas</Text>
       <List size="sm" mb="md">
         {d.status_history.map((s, i) => (

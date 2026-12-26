@@ -3,7 +3,7 @@ import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { Empty, useAction } from '../components'
+import { CardTable, Empty, useAction } from '../components'
 import { fdatetime } from '../format'
 import { useSession } from '../session'
 import type { Product, RestockOrder, RestockSuggestion } from '../types'
@@ -79,8 +79,8 @@ export default function Restock() {
   return (
     <Stack>
       {writer && <Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)} w="fit-content">Nuevo pedido de reposición</Button>}
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Pedido</Table.Th><Table.Th>Productos</Table.Th><Table.Th>Proveedor</Table.Th><Table.Th>Estado</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(orders.data ?? []).map((o) => (
@@ -103,7 +103,7 @@ export default function Restock() {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {orders.data?.length === 0 && <Empty>No hay pedidos de reposición en esta sucursal.</Empty>}
       </Paper>
       <Text size="xs" c="dimmed">Al recibir un pedido, cada producto entra al stock de la sucursal como una compra.</Text>

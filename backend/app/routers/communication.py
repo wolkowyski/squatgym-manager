@@ -15,7 +15,7 @@ from ..deps import DB, CurrentUser, get_or_404, not_found, require
 from ..models import Employee, Member, MemberStatus, Message, Notification, Role, User
 from ..schemas import MessageIn, MessageOut, NotificationOut
 from ..services.fees import fee_status, paid_periods
-from ..services.notifications import for_user, sync_alerts
+from ..services.notifications import for_user, notify, sync_alerts
 
 router = APIRouter(tags=['comunicación'])
 
@@ -64,6 +64,7 @@ def _contact(channel: str, phone: str | None, email: str | None) -> str:
 def send_message(body: MessageIn, db: DB, user: Annotated[User, Depends(require('messages.send'))]):
     """RSW 9.1.1 / 9.1.2: message to a group (members of a branch, debtors, teachers...) or to one member."""
     recipients: list[dict] = []
+    accounts = select(User).where(User.is_active.is_(True))  # who reads it inside the system
     if body.audience.startswith('members'):
         query = select(Member).where(Member.status == MemberStatus.ACTIVE)
         if body.audience == 'members:branch':
@@ -76,20 +77,30 @@ def send_message(body: MessageIn, db: DB, user: Annotated[User, Depends(require(
             members = [m for m in members if fee_status(m, paid[m.id], today()).overdue]
         recipients = [{'name': f'{m.first_name} {m.last_name}', 'contact': _contact(body.channel, m.phone, m.email)}
                       for m in members]
+        accounts = accounts.where(User.member_id.in_([m.id for m in members]))
     elif body.audience == 'member':
         member = get_or_404(db, Member, body.member_id or 0, 'el socio')
         recipients = [{'name': f'{member.first_name} {member.last_name}',
                        'contact': _contact(body.channel, member.phone, member.email)}]
+        accounts = accounts.where(User.member_id == member.id)
     else:
         query = select(Employee).where(Employee.is_active.is_(True))
         if body.audience in ('staff:teacher', 'staff:advisor'):
             query = query.where(Employee.job == Role(body.audience.split(':')[1]))
         if body.branch_id:
             query = query.where(Employee.branch_id == body.branch_id)
-        recipients = [{'name': e.full_name, 'contact': _contact(body.channel, e.phone, e.email)}
-                      for e in db.scalars(query)]
+        employees = list(db.scalars(query))
+        recipients = [{'name': e.full_name, 'contact': _contact(body.channel, e.phone, e.email)} for e in employees]
+        accounts = accounts.where(User.employee_id.in_([e.id for e in employees]))
+    if body.channel == 'system':  # it reaches whoever has a user, as one more notice
+        readers = list(db.scalars(accounts))
+        recipients = [{'name': u.full_name, 'contact': u.username} for u in readers]
+        for u in readers:
+            notify(db, 'message', body.subject, body=body.body, user_id=u.id)
     if not recipients:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'No hay destinatarios para ese grupo')
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Nadie de ese grupo tiene usuario en el sistema: '
+                            'mandalo por WhatsApp o correo' if body.channel == 'system'
+                            else 'No hay destinatarios para ese grupo')
     audience = body.audience + (f':{body.branch_id}' if body.branch_id else '') + (
         f':{body.member_id}' if body.member_id else '')
     message = Message(channel=body.channel, audience=audience, subject=body.subject, body=body.body,

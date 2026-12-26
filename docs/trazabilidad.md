@@ -43,6 +43,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 |---|---|---|---|---|
 | 3.1.1 | Registrar pagos con monto, fecha y período | ✅ | `POST /payments`; un pago válido por período (índice único parcial) | `test_rsw_3_1_1_…`, `test_double_submit_of_the_same_payment` |
 | 3.1.2 | Estado de cuenta: pagos, pendientes y vencimientos | ✅ | `GET /members/{id}/account`, ficha del socio | `test_rsw_3_1_1_payment_and_3_1_2_statement` |
+| RI 3.1.2 | Recargo de los meses vencidos | ✅ | `amount_for` en `services/fees.py`, con el porcentaje de `LATE_FEE_PERCENT`. La entrevista pide un recargo y no dice de cuánto: en la demo es del 10 % y, sin configurar, no hay | `test_a_late_month_is_charged_with_its_surcharge` |
 | 3.1.3 | Alertas de cuotas por vencer o impagas | ✅ | `sync_alerts`: avisos diarios por sucursal | `test_rsw_11_1_1_alerts_are_created_once_per_day` |
 | 3.1.4 | Corregir pagos con historial | ✅ | Anulación con motivo (solo encargado o gerencia) y nuevo registro | `test_rsw_3_1_4_void_keeps_history_…` |
 | 3.1.5 | Comprobantes y reportes financieros | ✅ | `GET /payments/{id}/receipt` (PDF); informes de pagos y morosos | `test_rsw_3_1_5_receipt_pdf` |
@@ -55,9 +56,9 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 4.1.1 | Programar clases con horario, profesor y espacio | ✅ | `POST /classes` con repetición semanal; controla que no se superpongan el espacio ni el profesor | `test_rsw_4_1_1_…` |
 | 4.1.2 | Cronograma por día o semana, filtrable | ✅ | `GET /classes?since&until&branch_id&teacher_id`, vista semanal | `test_rsw_14_1_2_…` |
 | 4.1.3 | Asistencia de socios a cada clase | ✅ | `PUT /classes/{id}/attendance`; también por ingreso con clase | `test_rsw_14_1_2_…` |
-| 4.1.4 | Modificar o cancelar notificando a los afectados | ✅ | Cancelación y cambios: aviso al personal y mensaje a los inscriptos | `test_rsw_4_1_4_cancel_notifies_…` |
+| 4.1.4 | Modificar o cancelar notificando a los afectados | ✅ | *Cambiar horario o cupo* y *Cancelar clase*: aviso al personal y mensaje a los inscriptos | `test_rsw_4_1_4_cancel_notifies_…` |
 | 4.1.5 | Historial de clases realizadas y canceladas | ✅ | Estados `scheduled`, `done` y `cancelled`; informe de clases | `test_rsw_8_1_3_…` |
-| 4.1.6 | Reasignar clases y notificar | ✅ | `PATCH /classes/{id}` con `teacher_id`: aviso a los dos profesores y a los inscriptos | No |
+| 4.1.6 | Reasignar clases y notificar | ✅ | `PATCH /classes/{id}` con `teacher_id`: aviso a los dos profesores y a los inscriptos. La lista marca a los que ya dan clase a esa hora | `test_who_can_take_a_class_when_its_teacher_is_missing` |
 | 14.1.1 | Profesor: su cronograma | ✅ | `GET /classes?mine=true`, inicio del profesor | `test_rsw_14_1_2_…` |
 | 14.1.2 | Profesor: tomar asistencia | ✅ | Solo de sus propias clases (403 en las de otros) | `test_rsw_14_1_2_…` |
 | 14.1.3 | Profesor: reportes de sus actividades | 🟡 | Ve inscriptos y asistencia de cada clase; el informe de clases es para gerencia y encargados | No |
@@ -82,7 +83,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 6.1.3 | Actualizar el stock automáticamente | ✅ | En la misma transacción, con `SELECT … FOR UPDATE` | `test_two_sales_of_the_last_unit` |
 | 6.1.4 | Transferencias entre sucursales | ✅ | `POST /stock/transfers` (origen, destino y responsable) | `test_rsw_6_1_4_transfer_between_branches` |
 | 6.1.5 | Alertas de vencimiento y stock bajo | ✅ | `GET /stock?only_alerts=true` + avisos | `test_rsw_6_1_5_stock_alerts` |
-| 6.1.6 | Historial de movimientos y ventas | ✅ | `GET /stock/movements` | No |
+| 6.1.6 | Historial de movimientos y ventas | ✅ | `GET /stock/movements` y `GET /stock/sales` | `test_sales_of_the_day_by_shift_and_method` |
 | 6.1.7 | Reportes de ventas, stock y transferencias | ✅ | `GET /reports/sales` y `/reports/transfers` | `test_rsw_8_1_3_…` |
 
 ## RU7: Máquinas y equipos
@@ -107,7 +108,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 8.1.5 | Tendencias de compra y transferencias | ✅ | `GET /reports/purchase_trends` y `/reports/transfers` | `test_rsw_8_1_3_…` |
 | 13.1.1 | Panel consolidado con indicadores | ✅ | `GET /reports/dashboard`: tabla comparativa y gráficos | `test_rsw_13_1_1_dashboard_compares_branches` |
 | 13.1.2 | Exportar reportes estratégicos | ✅ | Los mismos informes, en PDF y CSV | `test_rsw_8_1_3_…` |
-| 13.1.3 | Filtrar y comparar sucursales y períodos | ✅ | Gerencia ve las dos sucursales y elige el período; el encargado ve la suya | `test_rsw_13_1_1_…` |
+| 13.1.3 | Filtrar y comparar sucursales y períodos | ✅ | Gerencia ve las dos sucursales y elige el período; cada cifra dice cuánto cambió contra el período anterior. El encargado ve la suya | `test_rsw_13_1_1_…` |
 
 ## RU9 y RU11: Comunicación y notificaciones
 
@@ -176,7 +177,40 @@ No son requisitos de la ERS de 2025: vienen de los [TPI de Diseño de Sistemas](
 | Promociones y cupones en el kiosco | ✅ | `/coupons`, `coupon_code` en `POST /stock/sales`; el descuento se reparte entre las líneas | `test_coupons.py` |
 | Planes familiares y precios diferenciados por actividad | ⛔ | La cuota es la de la actividad del socio | No |
 | Catálogo de ejercicios y planificación de clases (prototipo del profesor) | ✅ | `/exercises`, `/plans`, `PUT /classes/{id}/plan` | `test_plans.py` |
-| Detectar diferencias entre el stock registrado y el real | ⛔ | Las alertas cubren stock bajo y vencimientos; no hay carga de conteos físicos | No |
+| Detectar diferencias entre el stock registrado y el real | ✅ | `POST /stock/counts`, *Stock → Contar*: corrige las unidades y avisa a los encargados | `test_a_count_fixes_the_stock_and_tells_the_managers` |
+| Historial de ventas por turno o por día, y medio de pago | ✅ | `GET /stock/sales`, *Kiosco y stock → Ventas*, con el total de cada medio para cerrar la caja | `test_sales_of_the_day_by_shift_and_method` |
+| Mis tareas del día: anotar, editar y borrar las propias | ✅ | `POST`, `PATCH` y `DELETE /tasks` | `test_everybody_writes_down_their_own_tasks` |
+| Catálogo de clases: actividades y precios | ✅ | `POST` y `PUT /activities`, *Clases → Actividades y precios* | `test_managers_keep_the_catalogue_of_activities` |
+| Mi perfil: teléfono y correo propios | ✅ | `PUT /auth/profile`, *Mi cuenta* | `test_an_employee_updates_their_own_contact` |
+| Inasistencias frecuentes de alumnos | ✅ | `GET /members?estado=ausentes`, *Socios → No vienen*: activos sin ingresos en 30 días | `test_absent_members_are_the_ones_who_stopped_coming` |
+| Gestión de notificaciones: por estado y por tema, y crear una | ✅ | *Avisos* y *Mensajes → Sistema*, que llega a la campana de cada destinatario. La prioridad no se carga: lo urgente se ve por el tema | `test_a_message_inside_the_system_reaches_its_readers` |
+| Modificar un cupón y buscar en el inventario por tipo y nombre | ✅ | *Cupones → Cambiar* y los filtros de *Stock* | No |
+| Eliminar un producto y subirle una foto | ⛔ | Un producto con ventas no se borra, porque es parte del historial. Sin fotos: cada tipo tiene su ícono | No |
+| Preguntas frecuentes, contacto y privacidad | ✅ | *Ayuda*, con las preguntas de cada rol | No |
+
+## Entrevistas de 2025
+
+Lo que contaron los dueños y no llegó a ser un requisito de la ERS.
+
+| Pedido | Estado | Implementación | Prueba |
+|---|---|---|---|
+| Ver qué clases se llenan y cuáles tienen menos demanda, con un mínimo de cinco personas | ✅ | Panel de gestión, *Demanda de las clases* | `test_the_fullest_classes_and_the_ones_with_less_demand` |
+| Saber qué profesores están libres en un horario para reasignar una clase | ✅ | `GET /teachers?class_id=` | `test_who_can_take_a_class_when_its_teacher_is_missing` |
+| Baja automática a los seis meses de inactividad | ⛔ | Se avisa quiénes no vienen; la baja la decide una persona, porque corta la deuda | No |
+| Enviar rutinas por SMS | ⛔ | Los mensajes van por WhatsApp o correo, y están simulados | No |
+
+## Agregados en la implementación
+
+No los pide ningún trabajo: se sumaron porque resuelven algo de todos los días con los mismos datos y las mismas reglas.
+
+| Función | Implementación | Prueba |
+|---|---|---|
+| Carnet del socio con código de barras: el lector de recepción escribe el DNI en el control de ingreso | `Barcode.tsx`, *Mi estado de cuenta* | Se leyó con un lector en tres tamaños de pantalla |
+| El socio se anota en una clase, o deja su lugar, desde el portal | `POST` y `DELETE /portal/classes/{id}/enrollment` | `test_the_member_takes_and_leaves_a_place_in_a_class` |
+| Cobrar la cuota desde la pantalla de ingreso y volver a controlar | `EntryCheck.tsx` | No |
+| Los últimos doce meses, uno por uno, en la ficha y en el portal | `last_months` en `services/fees.py` | `test_the_last_months_one_by_one` |
+| A qué hora viene la gente | `GET /reports/dashboard`, `hourly_checkins` | No |
+| Buscar un socio o una pantalla con Ctrl+K, y tema oscuro | `Search.tsx`, `Layout.tsx` | No |
 
 ## Requisitos no funcionales
 

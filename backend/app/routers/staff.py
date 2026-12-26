@@ -4,15 +4,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..db import now, today
 from ..deps import DB, CurrentUser, conflict, get_or_404, require
 from ..models import Branch, Employee, Role, Shift, Task, TaskStatus, User, WorkDay
 from ..permissions import can
-from ..schemas import (EmployeeBase, EmployeeOut, EmployeeUpdate, ShiftIn, TaskIn, TaskOut, TaskSupervise, WorkDayIn,
-                       WorkDayOut, WorkDayUpdate)
+from ..schemas import (EmployeeBase, EmployeeOut, EmployeeUpdate, ShiftIn, TaskIn, TaskOut, TaskSupervise, TaskUpdate,
+                       WorkDayIn, WorkDayOut, WorkDayUpdate)
 from ..services.notifications import notify
 
 router = APIRouter(tags=['personal'])
@@ -192,7 +192,8 @@ def list_workdays(db: DB, _: Reader, employee_id: int | None = None, branch_id: 
 
 # ---- tasks and supervision (RSW 10.1.3) -------------------------------------
 def task_out(t: Task) -> TaskOut:
-    return TaskOut(id=t.id, title=t.title, description=t.description, branch=t.branch.name,
+    return TaskOut(id=t.id, created_by_id=t.created_by_id, title=t.title,
+                   description=t.description, branch=t.branch.name,
                    assigned_to_id=t.assigned_to_id, assigned_to=t.assigned_to.full_name,
                    created_by=t.created_by.full_name, due_on=t.due_on, status=t.status, done_at=t.done_at,
                    supervised_by=t.supervised_by.full_name if t.supervised_by else None,
@@ -215,18 +216,51 @@ def list_tasks(db: DB, user: CurrentUser, status_: Annotated[TaskStatus | None, 
 
 
 @router.post('/tasks', response_model=TaskOut, status_code=201)
-def create_task(body: TaskIn, db: DB, user: Annotated[User, Depends(require('tasks.assign'))]):
+def create_task(body: TaskIn, db: DB, user: CurrentUser):
+    """A manager assigns it to anyone. The rest write down their own ("Mis tareas del día", prototype 2026)."""
+    if user.role == Role.MEMBER or (body.assigned_to_id != user.id and not can(user.role, 'tasks.assign')):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo podés crear tareas para vos')
     assignee = get_or_404(db, User, body.assigned_to_id, 'el usuario')
     if assignee.role == Role.MEMBER:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Las tareas son para el personal')
     task = Task(**body.model_dump(), created_by_id=user.id)
     db.add(task)
     db.flush()
-    notify(db, 'task', f'Nueva tarea: {task.title}', body=task.description, user_id=assignee.id, link='/tareas')
+    if assignee.id != user.id:
+        notify(db, 'task', f'Nueva tarea: {task.title}', body=task.description, user_id=assignee.id, link='/tareas')
     audit.record(db, user, 'create', 'task', task.id, body.model_dump())
     db.commit()
     db.refresh(task)
     return task_out(task)
+
+
+def _own_pending_task(db: Session, task_id: int, user: User) -> Task:
+    """To change or delete: whoever wrote it, or a manager, and only while nobody did it."""
+    task = get_or_404(db, Task, task_id, 'la tarea')
+    if task.created_by_id != user.id and not can(user.role, 'tasks.assign'):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Esa tarea la escribió otra persona')
+    if task.status != TaskStatus.PENDING:
+        raise conflict('La tarea ya está hecha')
+    return task
+
+
+@router.patch('/tasks/{task_id}', response_model=TaskOut)
+def update_task(task_id: int, body: TaskUpdate, db: DB, user: CurrentUser):
+    task, fields = _own_pending_task(db, task_id, user), ['title', 'description', 'due_on']
+    before = audit.snapshot(task, fields)
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(task, key, value)
+    audit.record(db, user, 'update', 'task', task.id, audit.diff(before, audit.snapshot(task, fields)))
+    db.commit()
+    return task_out(task)
+
+
+@router.delete('/tasks/{task_id}', status_code=204)
+def delete_task(task_id: int, db: DB, user: CurrentUser):
+    task = _own_pending_task(db, task_id, user)
+    audit.record(db, user, 'delete', 'task', task.id, {'title': task.title, 'assigned_to': task.assigned_to.full_name})
+    db.delete(task)
+    db.commit()
 
 
 @router.post('/tasks/{task_id}/done', response_model=TaskOut)

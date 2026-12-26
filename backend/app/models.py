@@ -420,6 +420,7 @@ class StockMovement(Base):
     # what a line earned is quantity * unit_price - discount.
     coupon_id: Mapped[int | None] = mapped_column(ForeignKey('coupons.id'), index=True)
     discount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    method: Mapped[str | None] = mapped_column(String(20))  # how the sale was paid: cash, card, qr, transfer
     product: Mapped[Product] = relationship()
     branch: Mapped[Branch] = relationship()
     member: Mapped[Member | None] = relationship()

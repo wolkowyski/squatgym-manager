@@ -9,7 +9,7 @@ from .. import audit
 from ..deps import DB, CurrentUser
 from ..models import User
 from ..permissions import permissions_for
-from ..schemas import Me, PasswordChange, Preferences, Token
+from ..schemas import Me, PasswordChange, Preferences, Profile, Token
 from ..security import create_token, hash_password, verify_password
 
 router = APIRouter(prefix='/auth', tags=['auth'])
@@ -18,7 +18,9 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 def me_out(user: User) -> Me:
     return Me.model_validate({**{c: getattr(user, c) for c in Me.model_fields if hasattr(user, c)},
                               'permissions': permissions_for(user.role),
-                              'branch_name': user.branch.name if user.branch else None})
+                              'branch_name': user.branch.name if user.branch else None,
+                              'phone': user.employee.phone if user.employee else None,
+                              'email': user.employee.email if user.employee else None})
 
 
 @router.post('/token', response_model=Token)
@@ -46,6 +48,18 @@ def change_password(body: PasswordChange, user: CurrentUser, db: DB):
     audit.record(db, user, 'password_change', 'user', user.id)
     db.commit()
     return Token(access_token=create_token(user))
+
+
+@router.put('/profile', response_model=Me)
+def set_profile(body: Profile, user: CurrentUser, db: DB):
+    if user.employee is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, 'Tus datos se cambian en recepción')
+    before = audit.snapshot(user.employee, ['phone', 'email'])
+    user.employee.phone, user.employee.email = body.phone or None, body.email
+    audit.record(db, user, 'update', 'employee', user.employee_id,
+                 audit.diff(before, audit.snapshot(user.employee, ['phone', 'email'])))
+    db.commit()
+    return me_out(user)
 
 
 @router.put('/preferences', response_model=Me)

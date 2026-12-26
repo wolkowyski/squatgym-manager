@@ -7,6 +7,9 @@ dayjs.locale('es')
 const moneyFormat = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 })
 
 export const money = (value: string | number | null | undefined) => moneyFormat.format(Number(value ?? 0))
+/** Without the cents, for big figures: the exact amount is in the reports. */
+export const pesos = (value: string | number) => money(Math.round(Number(value))).replace(/,00$/, '')
+export const percent = (value: number) => `${value.toLocaleString('es-AR')} %`
 export const fdate = (value: string | null | undefined) => (value ? dayjs(value).format('DD/MM/YYYY') : '—')
 export const fdatetime = (value: string | null | undefined) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
 export const fperiod = (value: string) => {
@@ -33,6 +36,9 @@ export const METHOD_LABEL: Record<string, string> = {
   cash: 'Efectivo', transfer: 'Transferencia', debit: 'Débito', credit: 'Crédito', mercadopago: 'Mercado Pago',
 }
 
+/** The ways to pay at the kiosk (TPI 1 2026). */
+export const SALE_METHOD: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia', qr: 'QR', card: 'Tarjeta' }
+
 export const CATEGORY_LABEL: Record<string, string> = {
   drink: 'Bebida', clothing: 'Indumentaria', supplement: 'Suplemento', other: 'Otro',
 }
@@ -48,8 +54,9 @@ export const MOVEMENT_LABEL: Record<string, string> = {
   adjustment: 'Ajuste',
 }
 
-export const INTENSITY: Record<Intensity, { label: string; color: string }> = {
-  low: { label: 'Baja', color: 'green' }, medium: { label: 'Media', color: 'yellow' }, high: { label: 'Alta', color: 'red' },
+export const INTENSITY: Record<Intensity, { label: string; color: string; ink: string }> = {
+  low: { label: 'Baja', color: 'green', ink: 'var(--good)' }, medium: { label: 'Media', color: 'yellow', ink: 'var(--warn)' },
+  high: { label: 'Alta', color: 'red', ink: 'var(--bad)' },
 }
 
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -61,7 +68,7 @@ export const ACTION_LABEL: Record<string, string> = {
   shifts: 'Cambio de turnos', sale: 'Venta', transfer: 'Transferencia', purchase: 'Ingreso de mercadería',
   resolve: 'Resolución', send: 'Envío', done: 'Tarea completada', supervise: 'Supervisión',
   password_change: 'Cambio de contraseña', payment_rejected: 'Pago rechazado', portal_access: 'Acceso al portal', password_reset: 'Blanqueo de contraseña', check_out: 'Salida',
-  confirm: 'Confirmación', receive: 'Recepción', plan: 'Planificación',
+  count: 'Conteo de stock', confirm: 'Confirmación', receive: 'Recepción', plan: 'Planificación',
 }
 
 export const ENTITY_LABEL: Record<string, string> = {
@@ -69,5 +76,5 @@ export const ENTITY_LABEL: Record<string, string> = {
   workday: 'Jornada', task: 'Tarea', product: 'Producto', stock: 'Stock', machine: 'Máquina', incident: 'Incidencia',
   maintenance: 'Mantenimiento', message: 'Mensaje', user: 'Usuario', user_preferences: 'Preferencias',
   health_declaration: 'Declaración de salud', restock_order: 'Pedido de reposición', logbook: 'Novedad', coupon: 'Cupón',
-  exercise: 'Ejercicio', class_plan: 'Planificación',
+  exercise: 'Ejercicio', class_plan: 'Planificación', activity: 'Actividad',
 }

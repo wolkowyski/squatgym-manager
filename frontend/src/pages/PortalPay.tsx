@@ -27,7 +27,7 @@ const formatExpiry = (value: string) => {
 /** Steps 1 to 3: the fees that are overdue and the total. */
 function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
   return (
-    <Paper withBorder p="lg" maw={640}>
+    <Paper p="lg" maw={640}>
       <Group justify="space-between" mb="md">
         <Title order={3}>{a.member_name}</Title>
         <AccountStateBadge state={a.account_state} />
@@ -38,13 +38,14 @@ function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
             <Table.Thead><Table.Tr><Table.Th>Actividad</Table.Th><Table.Th>Mes</Table.Th><Table.Th ta="right">Importe</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {a.fees.overdue.map((p) => (
-                <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.monthly_fee)}</Table.Td></Table.Tr>
+                <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.fees.overdue_fee)}</Table.Td></Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
+          {Number(a.fees.overdue_fee) > Number(a.monthly_fee) && <Text size="sm" c="var(--muted)" mt="sm">La cuota es de {money(a.monthly_fee)}. Los meses vencidos llevan recargo.</Text>}
           <Group justify="space-between" mt="md">
             <Text fw={600}>Total a pagar</Text>
-            <Text className="display num" fz={36} c="plate.7">{money(a.amount_due)}</Text>
+            <Text className="display num" fz={36} c="var(--bad)">{money(a.amount_due)}</Text>
           </Group>
           <Button mt="md" size="md" onClick={onNext}>Continuar con el pago</Button>
         </>
@@ -61,8 +62,8 @@ function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
 /** Step 14: what was paid, with its receipts. */
 function Approved({ result }: { result: PortalPaymentResult }) {
   return (
-    <Paper withBorder p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
-      <Text className="display" fz={36} c="green.9">Pago aprobado</Text>
+    <Paper p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
+      <Text className="display" fz={36} c="var(--good)">Pago aprobado</Text>
       <AccountStateBadge state={result.account_state} />
       <SimpleGrid cols={2} mt="md" spacing="xs" style={{ gridTemplateColumns: '140px 1fr' }}>
         <Text c="dimmed" size="sm">Importe</Text><Text className="num">{money(result.amount)}</Text>
@@ -117,7 +118,7 @@ export default function PortalPay() {
     <>
       <PageHeader title="Realizar pago" description="Pagá las cuotas vencidas con tarjeta y la cuenta queda habilitada en el momento." />
       {/* Once approved, every step shows as completed. */}
-      <Stepper active={step === 2 ? 3 : step} mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
+      <Stepper active={step === 2 ? 3 : step} className="steps" mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
         <Stepper.Step label="Resumen" description="Qué vas a pagar" />
         <Stepper.Step label="Medio de pago" description="Datos de la tarjeta" />
         <Stepper.Step label="Pago realizado" description="Comprobante" />
@@ -128,7 +129,7 @@ export default function PortalPay() {
       {step === 1 && (
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 7 }}>
-            <Paper withBorder p="lg">
+            <Paper p="lg">
               <Radio.Group label="Medio de pago" value={method} onChange={(v) => setMethod(v as Method)} mb="lg">
                 <SimpleGrid cols={{ base: 1, xs: 2 }} mt="xs" spacing="xs">
                   {METHODS.map((m) => (

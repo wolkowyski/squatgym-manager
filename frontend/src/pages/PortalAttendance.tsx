@@ -1,13 +1,13 @@
 import { Badge, Grid, Paper, SimpleGrid, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
-import { Empty, PageHeader } from '../components'
+import { CardTable, Empty, PageHeader } from '../components'
 import { fdate, fdatetime, ftime } from '../format'
 import type { PortalAttendance as Attendance } from '../types'
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Paper withBorder p="md">
+    <Paper p="md">
       <Text size="sm" c="dimmed">{label}</Text>
       <Text className="display num" fz={36}>{value}</Text>
     </Paper>
@@ -29,9 +29,9 @@ export default function PortalAttendance() {
       </SimpleGrid>
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder>
+          <Paper>
             <Title order={3} p="lg" pb="xs">Clases</Title>
-            <Table>
+            <CardTable>
               <Table.Tbody>
                 {a.classes.map((c) => (
                   <Table.Tr key={`${c.day}-${c.start_time}`}>
@@ -44,14 +44,14 @@ export default function PortalAttendance() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
             {a.classes.length === 0 && <Empty>No estás inscripto en clases.</Empty>}
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder>
+          <Paper>
             <Title order={3} p="lg" pb="xs">Ingresos</Title>
-            <Table>
+            <CardTable>
               <Table.Tbody>
                 {a.visits.map((v) => (
                   <Table.Tr key={v.at}>
@@ -64,7 +64,7 @@ export default function PortalAttendance() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
             {a.visits.length === 0 && <Empty>Todavía no hay ingresos registrados.</Empty>}
           </Paper>
         </Grid.Col>

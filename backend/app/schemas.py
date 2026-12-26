@@ -48,6 +48,8 @@ class UserOut(ORM):
 class Me(UserOut):
     permissions: list[str]
     branch_name: str | None
+    phone: str | None = None
+    email: str | None = None
 
 
 class UserCreate(BaseModel):
@@ -77,6 +79,12 @@ class Preferences(BaseModel):
     in_app: bool = True
 
 
+class Profile(BaseModel):
+    """What each employee keeps up to date about themself ("Mi perfil", prototype 2026)."""
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    email: EmailStr | None = None
+
+
 class TemporaryPassword(BaseModel):
     temporary_password: str
 
@@ -95,6 +103,13 @@ class ActivityOut(ORM):
     kind: str
     description: str | None
     monthly_fee: Decimal
+
+
+class ActivityIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)]
+    kind: Literal['gym', 'group']
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    monthly_fee: Money
 
 
 # ---- members ----------------------------------------------------------------
@@ -144,6 +159,12 @@ class FeeStatusOut(BaseModel):
     debt: Decimal
     paid_until: date | None
     overdue_since: date | None = None
+    overdue_fee: Decimal = Decimal('0')
+
+
+class MonthOut(BaseModel):
+    period: date
+    state: Literal['paid', 'overdue', 'pending', 'none']
 
 
 class AccountStateOut(BaseModel):
@@ -191,6 +212,7 @@ class MemberListItem(BaseModel):
     account_state: str
     medical_certificate_until: date | None
     access: AccessOut
+    last_visit: date | None = None
 
 
 class StatusHistoryOut(ORM):
@@ -226,6 +248,7 @@ class MemberDetail(BaseModel):
     member: MemberOut
     fees: FeeStatusOut
     account_state: AccountStateOut
+    months: list[MonthOut]
     access: AccessOut
     portal_username: str | None = None
     health_declaration: HealthDeclarationOut | None = None
@@ -279,8 +302,14 @@ class AccountStatement(BaseModel):
 
 # ---- member portal (CU "Realizar Pago", 2026 design) -------------------------
 class PortalAccount(BaseModel):
-    """CU "Consultar Estado de Cuenta": activities, amount to pay, due date and state."""
+    """CU "Consultar Estado de Cuenta": activities, amount to pay, due date and state. With the ID and the entry, the
+    portal draws the card that the member shows at the front desk."""
+    member_id: int
     member_name: str
+    dni: str
+    joined_on: date
+    access: AccessOut
+    months: list[MonthOut]
     activity: str
     monthly_fee: Decimal
     branch: str
@@ -345,6 +374,7 @@ class PortalClass(BaseModel):
     status: ClassStatus
     cancel_reason: str | None
     i_am_enrolled: bool
+    can_enroll: bool  # there is a place, it has not started and the account allows the entry
     plan_name: str | None = None
 
 
@@ -566,6 +596,12 @@ class TaskIn(BaseModel):
     due_on: date | None = None
 
 
+class TaskUpdate(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)] | None = None
+    description: str | None = None
+    due_on: date | None = None
+
+
 class TaskSupervise(BaseModel):
     note: str | None = None
 
@@ -577,6 +613,7 @@ class TaskOut(BaseModel):
     branch: str
     assigned_to_id: int
     assigned_to: str
+    created_by_id: int
     created_by: str
     due_on: date | None
     status: TaskStatus
@@ -629,6 +666,40 @@ class SaleIn(BaseModel):
     member_id: int | None = None
     items: Annotated[list[SaleItem], Field(min_length=1)]
     coupon_code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, max_length=30)] | None = None
+    method: Literal['cash', 'card', 'qr', 'transfer'] = 'cash'
+
+
+class CountIn(BaseModel):
+    """The units somebody counted on the shelf, to fix the ones of the system."""
+    branch_id: int
+    product_id: int
+    counted: Annotated[int, Field(ge=0, le=100_000)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
+
+
+class CountOut(BaseModel):
+    product: str
+    quantity: int
+    difference: int  # what was missing (negative) or left over
+
+
+class SaleRow(BaseModel):
+    reference: str
+    at: datetime
+    branch: str
+    products: str
+    units: int
+    member_name: str | None
+    user: str
+    method: str | None  # the sales of before this was recorded have none
+    total: Decimal
+
+
+class SalesHistory(BaseModel):
+    count: int
+    total: Decimal
+    by_method: dict[str, Decimal]
+    items: list[SaleRow]
 
 
 class PurchaseIn(BaseModel):
@@ -657,6 +728,7 @@ class MovementOut(BaseModel):
     reference: str | None
     user: str
     discount: Decimal | None = None
+    method: str | None = None
 
 
 class SaleOut(BaseModel):

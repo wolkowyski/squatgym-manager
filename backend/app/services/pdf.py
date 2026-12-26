@@ -2,7 +2,10 @@
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-BRAND = (190, 30, 45)
+from ..db import today
+from .formatting import fdate
+
+BRAND = (0, 103, 95)
 NEXT_LINE = {'new_x': XPos.LMARGIN, 'new_y': YPos.NEXT}
 
 
@@ -18,7 +21,9 @@ class _Doc(FPDF):
         self.rect(0, 0, self.w, 4, 'F')
         self.set_y(10)
         self.set_font('Helvetica', 'B', 16)
-        self.cell(0, 8, 'SquatGym Manager', **NEXT_LINE)
+        self.cell(0, 8, 'SquatGym Manager')
+        self.set_font('Helvetica', '', 9)
+        self.cell(0, 8, f'Fecha {fdate(today())}', align='R', **NEXT_LINE)
         self.set_font('Helvetica', 'B', 12)
         self.cell(0, 7, self.title_text, **NEXT_LINE)
         if self.subtitle:
@@ -32,7 +37,7 @@ class _Doc(FPDF):
         self.set_y(-12)
         self.set_font('Helvetica', '', 8)
         self.set_text_color(120)
-        self.cell(0, 5, f'Página {self.page_no()}', align='C')
+        self.cell(0, 5, f'Página {self.page_no()} de {{nb}}', align='C')
 
 
 def _safe(text) -> str:
@@ -49,7 +54,7 @@ def receipt(title: str, subtitle: str, rows: list[tuple[str, str]], voided: bool
         doc.cell(0, 9, _safe(value), **NEXT_LINE)
     if voided:
         doc.ln(6)
-        doc.set_text_color(*BRAND)
+        doc.set_text_color(200, 16, 46)
         doc.set_font('Helvetica', 'B', 20)
         doc.cell(0, 12, 'ANULADO', align='C')
     return bytes(doc.output())

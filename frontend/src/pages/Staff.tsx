@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader, useAction } from '../components'
+import { BranchSelect, CardTable, Empty, PageHeader, useAction } from '../components'
 import { fdate, fdatetime, ftime, isoDay, ROLE_LABEL, STAFF_ROLES, WEEKDAYS } from '../format'
 import { useSession } from '../session'
 import type { Employee, WorkDay } from '../types'
@@ -119,7 +119,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
   const total = (data.data ?? []).reduce((s, w) => s + (w.hours ?? 0), 0)
   return (
     <Stack>
-      <Paper withBorder p="md">
+      <Paper p="md">
         <Text fw={600} mb="xs">Registrar jornada</Text>
         <Group align="flex-end">
           <Select label="Empleado" data={options} value={draft.employee_id} onChange={(x) => setDraft({ ...draft, employee_id: x })} searchable w={220} />
@@ -133,8 +133,8 @@ function WorkDays({ employees }: { employees: Employee[] }) {
         <DatePickerInput type="range" label="Período" valueFormat="DD/MM/YYYY" value={range} onChange={setRange} w={260} />
         <Select label="Empleado" data={options} value={employee} onChange={setEmployee} clearable searchable w={220} />
       </Group>
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Día</Table.Th><Table.Th>Empleado</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Entrada</Table.Th><Table.Th>Salida</Table.Th><Table.Th ta="right">Horas</Table.Th><Table.Th>Control</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(data.data ?? []).map((w) => (
@@ -144,11 +144,11 @@ function WorkDays({ employees }: { employees: Employee[] }) {
                 <Table.Td className="num">{w.check_out ? ftime(w.check_out)
                   // The button marks the time of now: on another day it would be wrong, and "Corregir" asks for it.
                   : w.day === isoDay(dayjs()) ? <Button size="compact-xs" variant="light" onClick={() => checkOut.mutate(w.id)}>Marcar salida</Button>
-                    : <Text size="xs" c="plate.7">Sin salida</Text>}</Table.Td>
+                    : <Text size="xs" c="var(--bad)">Sin salida</Text>}</Table.Td>
                 <Table.Td ta="right" className="num">{w.hours?.toFixed(1) ?? '—'}</Table.Td>
                 <Table.Td>
                   <Group gap={4} wrap="nowrap">
-                    {w.confirmed_at ? <Text size="xs" c="green.8" title={`${w.confirmed_by}, ${fdatetime(w.confirmed_at)}`}>Confirmada</Text>
+                    {w.confirmed_at ? <Text size="xs" c="var(--good)" title={`${w.confirmed_by}, ${fdatetime(w.confirmed_at)}`}>Confirmada</Text>
                       : controls(w) && w.check_out ? <Button size="compact-xs" variant="light" onClick={() => confirm.mutate(w.id)}>Confirmar</Button>
                         : <Text size="xs" c="dimmed">Pendiente</Text>}
                     {controls(w) && <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>}
@@ -157,7 +157,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {data.data?.length === 0 && <Empty>Sin jornadas en ese período.</Empty>}
       </Paper>
       <Text size="sm" c="dimmed">Total: {total.toFixed(1)} horas. Sirve de base para la liquidación de sueldos, que hace el estudio contable.</Text>
@@ -180,8 +180,8 @@ export default function Staff() {
         <Tabs.List mb="md"><Tabs.Tab value="personal">Personal</Tabs.Tab><Tabs.Tab value="jornadas">Jornadas</Tabs.Tab></Tabs.List>
         <Tabs.Panel value="personal">
           <BranchSelect allowAll value={branch} onChange={setBranch} w={220} mb="md" />
-          <Paper withBorder>
-            <Table>
+          <Paper>
+            <CardTable>
               <Table.Thead><Table.Tr><Table.Th>Empleado</Table.Th><Table.Th>Puesto</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Turnos</Table.Th><Table.Th>Contacto</Table.Th><Table.Th /></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {(employees.data ?? []).map((e) => (
@@ -192,7 +192,7 @@ export default function Staff() {
                     <Table.Td>
                       <Text size="sm">{e.shifts.length ? e.shifts.map((s) => `${WEEKDAYS[s.weekday].slice(0, 3)} ${ftime(s.start_time)}-${ftime(s.end_time)}`).join(', ') : 'Sin turnos'}</Text>
                     </Table.Td>
-                    <Table.Td><Text size="sm">{e.phone}</Text></Table.Td>
+                    <Table.Td><Text size="sm" className="num" style={{ whiteSpace: 'nowrap' }}>{e.phone}</Text></Table.Td>
                     <Table.Td>
                       {can('staff.write') && (
                         <Group gap={4} wrap="nowrap" justify="flex-end">
@@ -204,7 +204,7 @@ export default function Staff() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
           </Paper>
         </Tabs.Panel>
         <Tabs.Panel value="jornadas"><WorkDays employees={employees.data ?? []} /></Tabs.Panel>
