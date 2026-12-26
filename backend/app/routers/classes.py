@@ -7,10 +7,10 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
-from ..db import today
-from ..deps import DB, CurrentUser, conflict, get_or_404, require
-from ..models import (Activity, Branch, ClassSession, ClassStatus, Employee, Enrollment, Member, Message, Role,
-                      User)
+from ..db import now, today
+from ..deps import DB, CurrentUser, conflict, get_or_404, not_found, require
+from ..models import (Activity, Branch, ClassSession, ClassStatus, Employee, Enrollment, Member, MemberStatus, Message,
+                      Role, User)
 from ..schemas import (ActivityOut, AttendanceMark, BranchOut, ClassCancel, ClassCreate, ClassDetail, ClassOut,
                        ClassUpdate, EnrollmentOut)
 from ..services.formatting import fdate
@@ -25,7 +25,7 @@ FIELDS = ['teacher_id', 'room', 'day', 'start_time', 'end_time', 'capacity']
 def _query():
     return select(ClassSession).options(selectinload(ClassSession.activity), selectinload(ClassSession.branch),
                                         selectinload(ClassSession.teacher), selectinload(ClassSession.plan),
-                                        selectinload(ClassSession.enrollments).selectinload(Enrollment.member))
+                                        selectinload(ClassSession.enrollments))
 
 
 def class_out(s: ClassSession) -> ClassOut:
@@ -43,18 +43,21 @@ def class_detail(s: ClassSession) -> ClassDetail:
         for e in sorted(s.enrollments, key=lambda e: (e.member.last_name, e.member.first_name))])
 
 
-def _load(db: Session, class_id: int, lock: bool = False) -> ClassSession:
-    query = _query().where(ClassSession.id == class_id).execution_options(populate_existing=True)
+def load_class(db: Session, class_id: int, lock: bool = False) -> ClassSession:
+    query = (_query().options(selectinload(ClassSession.enrollments).selectinload(Enrollment.member))
+             .where(ClassSession.id == class_id).execution_options(populate_existing=True))
     if lock:
         query = query.with_for_update(of=ClassSession)
     session = db.scalar(query)
     if session is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Clase no encontrada')
+        raise not_found('la clase')
     return session
 
 
 def _check_slot(db: Session, s: ClassSession) -> None:
-    """Same room or same teacher cannot have two classes at the same time."""
+    """Same room or same teacher cannot have two classes at the same time. Whoever schedules on the same day waits
+    here until this transaction ends, so two people cannot take the room at once."""
+    db.execute(select(func.pg_advisory_xact_lock(s.day.toordinal())))
     if s.end_time <= s.start_time:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La clase debe terminar después de empezar')
     overlap = and_(ClassSession.day == s.day, ClassSession.status == ClassStatus.SCHEDULED,
@@ -71,7 +74,7 @@ def _check_slot(db: Session, s: ClassSession) -> None:
 def _teacher(db: Session, teacher_id: int | None) -> Employee | None:
     if teacher_id is None:
         return None
-    teacher = get_or_404(db, Employee, teacher_id, 'Profesor')
+    teacher = get_or_404(db, Employee, teacher_id, 'el profesor')
     if teacher.job != Role.TEACHER or not teacher.is_active:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El empleado elegido no es un profesor activo')
     return teacher
@@ -114,8 +117,8 @@ def schedule(db: DB, user: Reader, since: date | None = None, until: date | None
 @router.post('/classes', response_model=list[ClassOut], status_code=201)
 def create_classes(body: ClassCreate, db: DB, user: Writer):
     """RSW 4.1.1: creates the class, optionally repeated weekly."""
-    activity = get_or_404(db, Activity, body.activity_id, 'Actividad')
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    activity = get_or_404(db, Activity, body.activity_id, 'la actividad')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     _teacher(db, body.teacher_id)
     created = []
     for week in range(body.repeat_weeks):
@@ -133,13 +136,13 @@ def create_classes(body: ClassCreate, db: DB, user: Writer):
 
 @router.get('/classes/{class_id}', response_model=ClassDetail)
 def get_class(class_id: int, db: DB, _: Reader):
-    return class_detail(_load(db, class_id))
+    return class_detail(load_class(db, class_id))
 
 
 @router.patch('/classes/{class_id}', response_model=ClassDetail)
 def update_class(class_id: int, body: ClassUpdate, db: DB, user: Writer):
     """RSW 4.1.4 / RSW 4.1.6: changes and teacher reassignment, notifying who is affected."""
-    s = _load(db, class_id)
+    s = load_class(db, class_id, lock=True)
     if s.status != ClassStatus.SCHEDULED:
         raise conflict('Solo se pueden modificar clases programadas')
     changes = body.model_dump(exclude_unset=True)
@@ -173,13 +176,13 @@ def update_class(class_id: int, body: ClassUpdate, db: DB, user: Writer):
                       f'La clase ahora es el {fdate(s.day)} de {s.start_time:%H:%M} a {s.end_time:%H:%M} '
                       f'en {s.room}.', user)
     db.commit()
-    return class_detail(_load(db, s.id))
+    return class_detail(load_class(db, s.id))
 
 
 @router.post('/classes/{class_id}/cancel', response_model=ClassDetail)
 def cancel_class(class_id: int, body: ClassCancel, db: DB, user: Writer):
     """RSW 4.1.4: cancels and notifies the teacher, the staff and the enrolled members."""
-    s = _load(db, class_id)
+    s = load_class(db, class_id, lock=True)
     if s.status != ClassStatus.SCHEDULED:
         raise conflict('La clase no está programada')
     s.status, s.cancel_reason = ClassStatus.CANCELLED, body.reason
@@ -194,17 +197,19 @@ def cancel_class(class_id: int, body: ClassCancel, db: DB, user: Writer):
                   user)
     audit.record(db, user, 'cancel', 'class', s.id, {'reason': body.reason})
     db.commit()
-    return class_detail(_load(db, s.id))
+    return class_detail(load_class(db, s.id))
 
 
 @router.post('/classes/{class_id}/enrollments', response_model=ClassDetail, status_code=201)
 def enroll(class_id: int, member_id: int, db: DB, user: Annotated[User, Depends(require('members.write'))]):
     """Enrols a member respecting the quota. The class row is locked so two concurrent
     enrolments cannot both take the last place."""
-    s = _load(db, class_id, lock=True)
-    member = get_or_404(db, Member, member_id, 'Socio')
-    if s.status != ClassStatus.SCHEDULED or s.day < today():
+    s = load_class(db, class_id, lock=True)
+    member = get_or_404(db, Member, member_id, 'el socio')
+    if s.status != ClassStatus.SCHEDULED or (s.day, s.end_time) <= (today(), now().time()):
         raise conflict('Solo se puede inscribir en clases programadas que no pasaron')
+    if member.status != MemberStatus.ACTIVE:
+        raise conflict('El socio está dado de baja')
     if any(e.member_id == member.id for e in s.enrollments):
         raise conflict('El socio ya está inscripto')
     if len(s.enrollments) >= s.capacity:
@@ -212,26 +217,26 @@ def enroll(class_id: int, member_id: int, db: DB, user: Annotated[User, Depends(
     s.enrollments.append(Enrollment(member_id=member.id))
     audit.record(db, user, 'enroll', 'class', s.id, {'member_id': member.id})
     db.commit()
-    return class_detail(_load(db, s.id))
+    return class_detail(load_class(db, s.id))
 
 
 @router.delete('/classes/{class_id}/enrollments/{member_id}', response_model=ClassDetail)
 def unenroll(class_id: int, member_id: int, db: DB, user: Annotated[User, Depends(require('members.write'))]):
-    s = _load(db, class_id)
+    s = load_class(db, class_id)
     enrollment = next((e for e in s.enrollments if e.member_id == member_id), None)
     if enrollment is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'El socio no está inscripto')
+        raise not_found('la inscripción')
     s.enrollments.remove(enrollment)
     audit.record(db, user, 'unenroll', 'class', s.id, {'member_id': member_id})
     db.commit()
-    return class_detail(_load(db, s.id))
+    return class_detail(load_class(db, s.id))
 
 
 @router.put('/classes/{class_id}/attendance', response_model=ClassDetail)
 def take_attendance(class_id: int, marks: list[AttendanceMark], db: DB, user: CurrentUser,
                     _: Annotated[User, Depends(require('classes.attendance'))]):
     """RSW 4.1.3 / RSW 14.1.2: a teacher marks attendance of their own classes."""
-    s = _load(db, class_id)
+    s = load_class(db, class_id)
     if user.role == Role.TEACHER and s.teacher_id != user.employee_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo podés tomar asistencia en tus clases')
     if s.status == ClassStatus.CANCELLED or s.day > today():
@@ -246,7 +251,7 @@ def take_attendance(class_id: int, marks: list[AttendanceMark], db: DB, user: Cu
     audit.record(db, user, 'attendance', 'class', s.id,
                  {'present': sum(1 for e in s.enrollments if e.attended), 'enrolled': len(s.enrollments)})
     db.commit()
-    return class_detail(_load(db, s.id))
+    return class_detail(load_class(db, s.id))
 
 
 @router.get('/teachers', response_model=list[dict])
@@ -254,17 +259,3 @@ def teachers(db: DB, _: Reader):
     rows = db.scalars(select(Employee).where(Employee.job == Role.TEACHER, Employee.is_active.is_(True))
                       .order_by(Employee.last_name))
     return [{'id': e.id, 'name': e.full_name, 'branch_id': e.branch_id} for e in rows]
-
-
-@router.get('/classes-stats/occupancy', response_model=list[dict])
-def occupancy(db: DB, _: Reader, since: date, until: date, branch_id: int | None = None):
-    """Average occupancy and attendance by activity (used by reports and the teacher's view)."""
-    query = (select(Activity.name, func.count(func.distinct(ClassSession.id)), func.count(Enrollment.id),
-                    func.count(Enrollment.id).filter(Enrollment.attended.is_(True)))
-             .join(ClassSession, ClassSession.activity_id == Activity.id)
-             .outerjoin(Enrollment, Enrollment.session_id == ClassSession.id)
-             .where(ClassSession.day.between(since, until), ClassSession.status != ClassStatus.CANCELLED)
-             .group_by(Activity.name).order_by(Activity.name))
-    if branch_id:
-        query = query.where(ClassSession.branch_id == branch_id)
-    return [{'activity': a, 'classes': c, 'enrolled': e, 'present': p} for a, c, e, p in db.execute(query)]
