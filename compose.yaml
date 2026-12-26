@@ -28,8 +28,14 @@ services:
       DATABASE_URL: postgresql+psycopg://squatgym:squatgym@db:5432/squatgym
       DEMO_MODE: "true"    # public test users and secret: for real data, set it to false and give a JWT_SECRET
       SEED_DEMO: "true"
+      LATE_FEE_PERCENT: "10"   # surcharge of an overdue month; the interviews ask for one but do not say how much
     ports:
       - "127.0.0.1:${PORT:-8000}:8000"   # only this computer: the passwords of the demo are public
+    healthcheck:   # `docker compose up -d --wait` comes back when the page is ready
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
 
 volumes:
   pgdata:
