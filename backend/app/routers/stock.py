@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
@@ -26,15 +27,22 @@ class ProductOut(ProductIn):
     id: int
 
 
-def _locked_stock(db: Session, product_id: int, branch_id: int) -> Stock:
+def locked_stock(db: Session, product_id: int, branch_id: int) -> Stock:
     """Stock row locked until the end of the transaction (SELECT ... FOR UPDATE); created if missing."""
-    stock = db.scalar(select(Stock).where(Stock.product_id == product_id, Stock.branch_id == branch_id)
-                      .with_for_update())
-    if stock is None:
-        stock = Stock(product_id=product_id, branch_id=branch_id, quantity=0)
-        db.add(stock)
-        db.flush()
+    row = select(Stock).where(Stock.product_id == product_id, Stock.branch_id == branch_id).with_for_update()
+    stock = db.scalar(row)
+    if stock is None:  # another request may be creating it too: whoever arrives second finds it made
+        new = insert(Stock).values(product_id=product_id, branch_id=branch_id, quantity=0)
+        db.execute(new.on_conflict_do_nothing())
+        stock = db.scalar(row)
     return stock
+
+
+def add_units(stock: Stock, quantity: int, expires_on: date | None) -> None:
+    """The stock keeps its nearest expiry date; the one of units that already ran out does not count."""
+    dates = [d for d in (stock.expires_on if stock.quantity else None, expires_on) if d]
+    stock.quantity += quantity
+    stock.expires_on = min(dates, default=None)
 
 
 def movement_out(m: StockMovement, members: dict[int, str] | None = None) -> MovementOut:
@@ -75,7 +83,7 @@ def create_product(body: ProductIn, db: DB, user: Writer):
 
 @router.patch('/products/{product_id}', response_model=ProductOut)
 def update_product(product_id: int, body: ProductUpdate, db: DB, user: Writer):
-    product = get_or_404(db, Product, product_id, 'Producto')
+    product = get_or_404(db, Product, product_id, 'el producto')
     before = audit.snapshot(product, PRODUCT_FIELDS)
     for key, value in body.model_dump(exclude_unset=True).items():
         setattr(product, key, value)
@@ -108,13 +116,10 @@ def stock_table(db: DB, _: Reader, branch_id: int | None = None, only_alerts: bo
 @router.post('/stock/purchases', response_model=list[MovementOut], status_code=201)
 def purchase(body: PurchaseIn, db: DB, user: Writer):
     """Ingreso de mercadería (RSW 6.1.1)."""
-    product = get_or_404(db, Product, body.product_id, 'Producto')
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
-    stock = _locked_stock(db, product.id, body.branch_id)
-    stock.quantity += body.quantity
-    if body.expires_on and (stock.expires_on is None or body.expires_on < stock.expires_on or stock.quantity
-                            == body.quantity):
-        stock.expires_on = body.expires_on
+    product = get_or_404(db, Product, body.product_id, 'el producto')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
+    stock = locked_stock(db, product.id, body.branch_id)
+    add_units(stock, body.quantity, body.expires_on)
     movement = StockMovement(at=now(), kind=MovementKind.PURCHASE, product_id=product.id, branch_id=body.branch_id,
                              quantity=body.quantity, user_id=user.id)
     db.add(movement)
@@ -127,9 +132,9 @@ def purchase(body: PurchaseIn, db: DB, user: Writer):
 @router.post('/stock/sales', response_model=SaleOut, status_code=201)
 def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell'))]):
     """RSW 6.1.2 / 6.1.3: internal sale; the stock is updated in the same transaction."""
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     if body.member_id:
-        get_or_404(db, Member, body.member_id, 'Socio')
+        get_or_404(db, Member, body.member_id, 'el socio')
     reference = f'V-{now():%Y%m%d}-{secrets.token_hex(3).upper()}'
     coupon = None
     if body.coupon_code:
@@ -138,12 +143,12 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
         problem = coupons.why_not_usable(db, coupon, body.branch_id, today())
         if problem:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
-    ids, total = [], Decimal('0')
+    total = Decimal('0')
     lines: list[StockMovement] = []
     # Lock rows in product order so two sales with the same products cannot deadlock.
     for item in sorted(body.items, key=lambda i: i.product_id):
-        product = get_or_404(db, Product, item.product_id, 'Producto')
-        stock = _locked_stock(db, product.id, body.branch_id)
+        product = get_or_404(db, Product, item.product_id, 'el producto')
+        stock = locked_stock(db, product.id, body.branch_id)
         if stock.quantity < item.quantity:
             db.rollback()
             raise conflict(f'Stock insuficiente de {product.name}: hay {stock.quantity}')
@@ -158,16 +163,15 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
     if coupon:
         discount = coupons.discount_for(coupon, total)
         shares = coupons.split(discount, [-m.quantity * m.unit_price for m in lines])
-        for movement, share in zip(lines, shares):
+        for movement, share in zip(lines, shares, strict=True):
             movement.coupon_id, movement.discount = coupon.id, share
     db.flush()
-    ids = [m.id for m in lines]
     audit.record(db, user, 'sale', 'stock', None, {'reference': reference, 'total': total - discount,
                                                     'coupon': coupon.code if coupon else None, 'discount': discount,
                                                     'items': [i.model_dump() for i in body.items]})
     db.commit()
     return SaleOut(reference=reference, subtotal=total, discount=discount, coupon_code=coupon.code if coupon else None,
-                   total=total - discount, movements=_movements(db, ids))
+                   total=total - discount, movements=_movements(db, [m.id for m in lines]))
 
 
 # ---- coupons (TPI 1 2026) -------------------------------------------------------
@@ -198,7 +202,7 @@ def create_coupon(body: CouponIn, db: DB, user: CouponWriter):
     if body.kind == 'percent' and body.value > 100:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El porcentaje no puede superar 100')
     if body.branch_id:
-        get_or_404(db, Branch, body.branch_id, 'Sucursal')
+        get_or_404(db, Branch, body.branch_id, 'la sucursal')
     if db.scalar(select(Coupon.id).where(Coupon.code == body.code)):
         raise conflict(f'Ya existe un cupón con el código {body.code}')
     coupon = Coupon(**body.model_dump(), created_by_id=user.id)
@@ -211,7 +215,7 @@ def create_coupon(body: CouponIn, db: DB, user: CouponWriter):
 
 @router.patch('/coupons/{coupon_id}', response_model=CouponOut)
 def update_coupon(coupon_id: int, body: CouponUpdate, db: DB, user: CouponWriter):
-    coupon = get_or_404(db, Coupon, coupon_id, 'Cupón')
+    coupon = get_or_404(db, Coupon, coupon_id, 'el cupón')
     changes = body.model_dump(exclude_unset=True)
     if changes.get('valid_until') and changes['valid_until'] < coupon.valid_from:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La fecha de fin es anterior a la de inicio')
@@ -227,20 +231,18 @@ def transfer(body: TransferIn, db: DB, user: Writer):
     """RSW 6.1.4: origin, destination and who did it."""
     if body.from_branch_id == body.to_branch_id:
         raise conflict('El origen y el destino deben ser sucursales distintas')
-    product = get_or_404(db, Product, body.product_id, 'Producto')
+    product = get_or_404(db, Product, body.product_id, 'el producto')
     for branch_id in (body.from_branch_id, body.to_branch_id):
-        get_or_404(db, Branch, branch_id, 'Sucursal')
+        get_or_404(db, Branch, branch_id, 'la sucursal')
     # Always lock in branch id order (deadlock-free with transfers in the other direction).
     first, second = sorted([body.from_branch_id, body.to_branch_id])
-    locked = {first: _locked_stock(db, product.id, first), second: _locked_stock(db, product.id, second)}
+    locked = {first: locked_stock(db, product.id, first), second: locked_stock(db, product.id, second)}
     origin, destination = locked[body.from_branch_id], locked[body.to_branch_id]
     if origin.quantity < body.quantity:
         db.rollback()
         raise conflict(f'Stock insuficiente de {product.name} en el origen: hay {origin.quantity}')
     origin.quantity -= body.quantity
-    destination.quantity += body.quantity
-    if origin.expires_on and (destination.expires_on is None or origin.expires_on < destination.expires_on):
-        destination.expires_on = origin.expires_on
+    add_units(destination, body.quantity, origin.expires_on)
     reference = f'T-{now():%Y%m%d}-{secrets.token_hex(3).upper()}'
     moves = [StockMovement(at=now(), kind=MovementKind.TRANSFER_OUT, product_id=product.id,
                            branch_id=body.from_branch_id, quantity=-body.quantity, reference=reference,

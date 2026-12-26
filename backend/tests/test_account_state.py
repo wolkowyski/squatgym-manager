@@ -4,12 +4,11 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from test_fees import member, months
 
 from app.services.access import check_access
 from app.services.account import Account, InArrears, UpToDate
 from app.services.gateway import Card, SimulatedFinancialEntity, card_errors
-
-from test_fees import member, months
 
 # The fee of each month is due on the 10th. Paid until January; February is due on Feb 10.
 PAID = months((2026, 1))

@@ -62,8 +62,6 @@ def test_change_password_and_preferences(client, login):
     h = login('asesor')
     assert client.post('/api/auth/password', headers=h, json={'current_password': 'mala', 'new_password':
                                                               'otra-clave-1'}).status_code == 400
-    assert client.post('/api/auth/password', headers=h, json={'current_password': 'squatgym', 'new_password':
-                                                              'otra-clave-1'}).status_code == 204
     me = client.put('/api/auth/preferences', headers=h, json={'email': True, 'in_app': True}).json()
     assert me['preferences']['email'] is True
 

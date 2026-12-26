@@ -1,7 +1,7 @@
 """RNF 1.4: concurrent users. These tests use real sessions and commits (no rollback
 fixture) to check the row locks and the unique index under concurrent requests."""
 import threading
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 import pytest
@@ -18,7 +18,7 @@ from app.seed import DEMO_PASSWORD
 def real_client(engine):
     """Client without the rollback override: each request uses its own session and commits."""
     app.dependency_overrides.clear()
-    return TestClient(app)
+    return TestClient(app, raise_server_exceptions=False)
 
 
 def token(client, username):
@@ -135,4 +135,83 @@ def test_receiving_the_same_restock_order_twice(engine, real_client):
             stock = db.scalar(select(Stock).where(Stock.product_id == product_id, Stock.branch_id == 1))
             stock.quantity = before
             db.execute(delete(AuditLog).where(AuditLog.entity == 'restock_order', AuditLog.entity_id == order['id']))
+            db.commit()
+
+
+def test_two_people_take_the_last_place_of_a_class(engine, real_client):
+    from app.models import ClassSession, Enrollment, MemberStatus
+    with Session(engine) as db:
+        members = db.scalars(select(Member.id).where(Member.status == MemberStatus.ACTIVE).limit(2)).all()
+        session = ClassSession(activity_id=2, branch_id=1, room='Prueba', day=date(2099, 1, 5), start_time=time(9),
+                               end_time=time(10), capacity=1)
+        db.add(session)
+        db.commit()
+        class_id = session.id
+    h = token(real_client, 'secretaria')
+    try:
+        results = run_together(*[lambda m=m: real_client.post(f'/api/classes/{class_id}/enrollments', headers=h,
+                                                              params={'member_id': m}) for m in members])
+        assert sorted(r.status_code for r in results) == [201, 409]
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(Enrollment).where(Enrollment.session_id == class_id))
+            db.execute(delete(ClassSession).where(ClassSession.id == class_id))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'class', AuditLog.entity_id == class_id))
+            db.commit()
+
+
+def test_two_classes_for_the_same_room_and_hour(engine, real_client):
+    from app.models import ClassSession
+    day = date(2099, 2, 2)
+    body = {'activity_id': 2, 'branch_id': 1, 'room': 'Prueba', 'day': day.isoformat(), 'start_time': '09:00',
+            'end_time': '10:00', 'capacity': 5}
+    headers = [token(real_client, 'encargado'), token(real_client, 'gerencia')]
+    try:
+        results = run_together(*[lambda h=h: real_client.post('/api/classes', json=body, headers=h)
+                                 for h in headers * 2])
+        assert sorted(r.status_code for r in results) == [201, 409, 409, 409]
+    finally:
+        with Session(engine) as db:
+            ids = db.scalars(select(ClassSession.id).where(ClassSession.day == day)).all()
+            db.execute(delete(ClassSession).where(ClassSession.id.in_(ids)))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'class', AuditLog.entity_id.in_(ids)))
+            db.commit()
+
+
+def test_two_first_purchases_of_a_new_product(engine, real_client):
+    """There is no stock row to lock yet: both requests try to create it."""
+    with Session(engine) as db:
+        product = Product(name='Producto nuevo concurrente', category='other', price=Decimal('100'))
+        db.add(product)
+        db.commit()
+        product_id = product.id
+    h = token(real_client, 'secretaria')
+    body = {'branch_id': 1, 'product_id': product_id, 'quantity': 3}
+    try:
+        results = run_together(*[lambda: real_client.post('/api/stock/purchases', json=body, headers=h)] * 4)
+        assert [r.status_code for r in results] == [201] * 4
+        with Session(engine) as db:
+            assert db.scalar(select(Stock.quantity).where(Stock.product_id == product_id)) == 12
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(StockMovement).where(StockMovement.product_id == product_id))
+            db.execute(delete(Stock).where(Stock.product_id == product_id))
+            db.execute(delete(Product).where(Product.id == product_id))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'stock', AuditLog.entity_id == product_id))
+            db.commit()
+
+
+def test_the_same_new_member_twice(engine, real_client):
+    from app.models import MemberStatusChange
+    h = token(real_client, 'secretaria')
+    body = {'first_name': 'Doble', 'last_name': 'Clic', 'dni': '9999999', 'activity_id': 1, 'branch_id': 1}
+    try:
+        results = run_together(*[lambda: real_client.post('/api/members', json=body, headers=h)] * 3)
+        assert sorted(r.status_code for r in results) == [201, 409, 409]
+    finally:
+        with Session(engine) as db:
+            ids = db.scalars(select(Member.id).where(Member.dni == '9999999')).all()
+            db.execute(delete(MemberStatusChange).where(MemberStatusChange.member_id.in_(ids)))
+            db.execute(delete(Member).where(Member.id.in_(ids)))
+            db.execute(delete(AuditLog).where(AuditLog.entity == 'member', AuditLog.entity_id.in_(ids)))
             db.commit()

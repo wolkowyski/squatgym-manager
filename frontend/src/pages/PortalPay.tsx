@@ -2,7 +2,7 @@ import { Alert, Button, Grid, Group, Modal, Paper, PasswordInput, Radio, SimpleG
 import { IconCreditCard, IconFileDownload, IconInfoCircle } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { AccountStateBadge, PageHeader } from '../components'
 import { fperiod, money } from '../format'
@@ -24,10 +24,69 @@ const formatExpiry = (value: string) => {
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
 }
 
+/** Steps 1 to 3: the fees that are overdue and the total. */
+function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
+  return (
+    <Paper withBorder p="lg" maw={640}>
+      <Group justify="space-between" mb="md">
+        <Title order={3}>{a.member_name}</Title>
+        <AccountStateBadge state={a.account_state} />
+      </Group>
+      {Number(a.amount_due) > 0 ? (
+        <>
+          <Table>
+            <Table.Thead><Table.Tr><Table.Th>Actividad</Table.Th><Table.Th>Mes</Table.Th><Table.Th ta="right">Importe</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              {a.fees.overdue.map((p) => (
+                <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.monthly_fee)}</Table.Td></Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+          <Group justify="space-between" mt="md">
+            <Text fw={600}>Total a pagar</Text>
+            <Text className="display num" fz={36} c="plate.7">{money(a.amount_due)}</Text>
+          </Group>
+          <Button mt="md" size="md" onClick={onNext}>Continuar con el pago</Button>
+        </>
+      ) : (
+        // The account is "Al día": there is nothing to pay.
+        <Alert color="green" title="Cuenta al día">No tenés cuotas vencidas para pagar.
+          <Button component={Link} to="/" variant="subtle" ml="xs" size="compact-sm">Volver</Button>
+        </Alert>
+      )}
+    </Paper>
+  )
+}
+
+/** Step 14: what was paid, with its receipts. */
+function Approved({ result }: { result: PortalPaymentResult }) {
+  return (
+    <Paper withBorder p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
+      <Text className="display" fz={36} c="green.9">Pago aprobado</Text>
+      <AccountStateBadge state={result.account_state} />
+      <SimpleGrid cols={2} mt="md" spacing="xs" style={{ gridTemplateColumns: '140px 1fr' }}>
+        <Text c="dimmed" size="sm">Importe</Text><Text className="num">{money(result.amount)}</Text>
+        <Text c="dimmed" size="sm">Meses</Text><Text>{result.payments.map((p) => fperiod(p.period)).join(', ')}</Text>
+        <Text c="dimmed" size="sm">Tarjeta</Text><Text>terminada en {result.card_last4}</Text>
+        <Text c="dimmed" size="sm">Transacción</Text><Text ff="monospace">{result.transaction_id}</Text>
+        <Text c="dimmed" size="sm">Autorización</Text><Text ff="monospace">{result.authorization_code}</Text>
+      </SimpleGrid>
+      <Group mt="lg">
+        {result.payments.map((p) => (
+          <Button key={p.id} variant="light" leftSection={<IconFileDownload size={16} />}
+            onClick={() => api.download(`/portal/payments/${p.id}/receipt`, undefined, true)}>
+            Comprobante {fperiod(p.period)}
+          </Button>
+        ))}
+        <Button component={Link} to="/">Aceptar</Button>
+      </Group>
+    </Paper>
+  )
+}
+
 /** CU "Realizar Pago" (final TPI2): amount due, payment method and card, confirmation,
  * and the payment made. Step numbers are the ones of the use case description. */
 export default function PortalPay() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const account = useQuery({ queryKey: ['portal-account'], queryFn: () => api.get<PortalAccount>('/portal/account') })
   const [step, setStep] = useState(0)
@@ -53,7 +112,6 @@ export default function PortalPay() {
 
   const a = account.data
   if (!a) return null
-  const owes = Number(a.amount_due) > 0
 
   return (
     <>
@@ -65,36 +123,7 @@ export default function PortalPay() {
         <Stepper.Step label="Pago realizado" description="Comprobante" />
       </Stepper>
 
-      {step === 0 && (
-        <Paper withBorder p="lg" maw={640}>
-          <Group justify="space-between" mb="md">
-            <Title order={3}>{a.member_name}</Title>
-            <AccountStateBadge state={a.account_state} />
-          </Group>
-          {owes ? (
-            <>
-              <Table>
-                <Table.Thead><Table.Tr><Table.Th>Actividad</Table.Th><Table.Th>Mes</Table.Th><Table.Th ta="right">Importe</Table.Th></Table.Tr></Table.Thead>
-                <Table.Tbody>
-                  {a.fees.overdue.map((p) => (
-                    <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.monthly_fee)}</Table.Td></Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-              <Group justify="space-between" mt="md">
-                <Text fw={600}>Total a pagar</Text>
-                <Text className="display num" fz={36} c="plate.7">{money(a.amount_due)}</Text>
-              </Group>
-              <Button mt="md" size="md" onClick={() => setStep(1)}>Continuar con el pago</Button>
-            </>
-          ) : (
-            // The account is "Al día": there is nothing to pay.
-            <Alert color="green" title="Cuenta al día">No tenés cuotas vencidas para pagar.
-              <Button component={Link} to="/" variant="subtle" ml="xs" size="compact-sm">Volver</Button>
-            </Alert>
-          )}
-        </Paper>
-      )}
+      {step === 0 && <Summary a={a} onNext={() => setStep(1)} />}
 
       {step === 1 && (
         <Grid gap="lg">
@@ -166,28 +195,7 @@ export default function PortalPay() {
         </Grid>
       )}
 
-      {step === 2 && result && (
-        <Paper withBorder p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
-          <Text className="display" fz={36} c="green.9">Pago aprobado</Text>
-          <AccountStateBadge state={result.account_state} />
-          <SimpleGrid cols={2} mt="md" spacing="xs" style={{ gridTemplateColumns: '140px 1fr' }}>
-            <Text c="dimmed" size="sm">Importe</Text><Text className="num">{money(result.amount)}</Text>
-            <Text c="dimmed" size="sm">Meses</Text><Text>{result.payments.map((p) => fperiod(p.period)).join(', ')}</Text>
-            <Text c="dimmed" size="sm">Tarjeta</Text><Text>terminada en {result.card_last4}</Text>
-            <Text c="dimmed" size="sm">Transacción</Text><Text ff="monospace">{result.transaction_id}</Text>
-            <Text c="dimmed" size="sm">Autorización</Text><Text ff="monospace">{result.authorization_code}</Text>
-          </SimpleGrid>
-          <Group mt="lg">
-            {result.payments.map((p) => (
-              <Button key={p.id} variant="light" leftSection={<IconFileDownload size={16} />}
-                onClick={() => api.download(`/portal/payments/${p.id}/receipt`, undefined, true)}>
-                Comprobante {fperiod(p.period)}
-              </Button>
-            ))}
-            <Button onClick={() => navigate('/')}>Aceptar</Button>
-          </Group>
-        </Paper>
-      )}
+      {step === 2 && result && <Approved result={result} />}
     </>
   )
 }

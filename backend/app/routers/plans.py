@@ -13,11 +13,11 @@ from sqlalchemy.orm import selectinload
 
 from .. import audit
 from ..db import now, today
-from ..deps import DB, conflict, get_or_404, require
+from ..deps import DB, conflict, get_or_404, not_found, require
 from ..models import ClassPlan, ClassPlanItem, ClassSession, ClassStatus, Employee, Exercise, Role, User
 from ..schemas import (ClassDetail, ClassPlanAssign, ExerciseIn, ExerciseOut, ExerciseUpdate, PlanIn, PlanItemOut,
                        PlanOut)
-from .classes import _load, class_detail
+from .classes import class_detail, load_class
 
 router = APIRouter(tags=['planificación de clases'])
 Reader = Annotated[User, Depends(require('classes.read'))]
@@ -53,7 +53,7 @@ def create_exercise(body: ExerciseIn, db: DB, user: Planner):
 def update_exercise(exercise_id: int, body: ExerciseUpdate, db: DB, user: Planner):
     """Edits the catalog values, or retires the exercise (active = false). Plans that already
     use it keep their own values."""
-    exercise = get_or_404(db, Exercise, exercise_id, 'Ejercicio')
+    exercise = get_or_404(db, Exercise, exercise_id, 'el ejercicio')
     changes = body.model_dump(exclude_unset=True)
     if 'name' in changes and db.scalar(select(Exercise.id).where(func.lower(Exercise.name) == changes['name'].lower(),
                                                                  Exercise.id != exercise.id)):
@@ -71,20 +71,25 @@ def _plans():
                                      selectinload(ClassPlan.items).selectinload(ClassPlanItem.exercise))
 
 
-def plan_out(db, p: ClassPlan) -> PlanOut:
-    upcoming = db.scalar(select(func.count(ClassSession.id)).where(
-        ClassSession.plan_id == p.id, ClassSession.day >= today(), ClassSession.status == ClassStatus.SCHEDULED))
+def _upcoming(db) -> dict[int, int]:
+    """How many scheduled classes use each plan."""
+    return dict(db.execute(select(ClassSession.plan_id, func.count()).where(
+        ClassSession.plan_id.is_not(None), ClassSession.day >= today(), ClassSession.status == ClassStatus.SCHEDULED)
+        .group_by(ClassSession.plan_id)).all())
+
+
+def plan_out(p: ClassPlan, upcoming: dict[int, int]) -> PlanOut:
     items = [PlanItemOut(position=i.position, exercise_id=i.exercise_id, exercise=i.exercise.name,
                          duration_min=i.duration_min, sets=i.sets, intensity=i.intensity) for i in p.items]
     return PlanOut(id=p.id, name=p.name, teacher_id=p.teacher_id, teacher_name=p.teacher.full_name,
                    updated_at=p.updated_at, items=items, total_minutes=sum(i.duration_min for i in items),
-                   upcoming_classes=upcoming or 0)
+                   upcoming_classes=upcoming.get(p.id, 0))
 
 
 def _own_plan(db, plan_id: int, user: User) -> ClassPlan:
     plan = db.scalar(_plans().where(ClassPlan.id == plan_id).execution_options(populate_existing=True))
     if plan is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Planificación no encontrada')
+        raise not_found('la planificación')
     teacher = _teacher_of(user)
     if teacher is not None and plan.teacher_id != teacher:
         raise HTTPException(status.HTTP_403_FORBIDDEN, 'Es una planificación de otro profesor')
@@ -107,7 +112,7 @@ def _owner(db, user: User, requested: int | None) -> int:
         return teacher
     if requested is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Elegí el profesor de la planificación')
-    employee = get_or_404(db, Employee, requested, 'Profesor')
+    employee = get_or_404(db, Employee, requested, 'el profesor')
     if employee.job != Role.TEACHER:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El empleado elegido no es profesor')
     return employee.id
@@ -119,12 +124,13 @@ def list_plans(db: DB, user: Planner, teacher_id: int | None = None):
     owner = _teacher_of(user) or teacher_id
     if owner:
         query = query.where(ClassPlan.teacher_id == owner)
-    return [plan_out(db, p) for p in db.scalars(query)]
+    upcoming = _upcoming(db)
+    return [plan_out(p, upcoming) for p in db.scalars(query)]
 
 
 @router.get('/plans/{plan_id}', response_model=PlanOut)
 def get_plan(plan_id: int, db: DB, user: Planner):
-    return plan_out(db, _own_plan(db, plan_id, user))
+    return plan_out(_own_plan(db, plan_id, user), _upcoming(db))
 
 
 @router.post('/plans', response_model=PlanOut, status_code=201)
@@ -135,7 +141,7 @@ def create_plan(body: PlanIn, db: DB, user: Planner):
     db.flush()
     audit.record(db, user, 'create', 'class_plan', plan.id, {'name': body.name, 'exercises': len(body.items)})
     db.commit()
-    return plan_out(db, _own_plan(db, plan.id, user))
+    return plan_out(_own_plan(db, plan.id, user), _upcoming(db))
 
 
 @router.put('/plans/{plan_id}', response_model=PlanOut)
@@ -148,14 +154,13 @@ def replace_plan(plan_id: int, body: PlanIn, db: DB, user: Planner):
     plan.items.extend(_items(db, body))
     audit.record(db, user, 'update', 'class_plan', plan.id, {'name': body.name, 'exercises': len(body.items)})
     db.commit()
-    return plan_out(db, _own_plan(db, plan.id, user))
+    return plan_out(_own_plan(db, plan.id, user), _upcoming(db))
 
 
 @router.delete('/plans/{plan_id}', status_code=204)
 def delete_plan(plan_id: int, db: DB, user: Planner):
     plan = _own_plan(db, plan_id, user)
-    upcoming = db.scalar(select(func.count(ClassSession.id)).where(
-        ClassSession.plan_id == plan.id, ClassSession.day >= today(), ClassSession.status == ClassStatus.SCHEDULED))
+    upcoming = _upcoming(db).get(plan.id)
     if upcoming:
         raise conflict(f'La planificación está asignada a {upcoming} clase(s) próximas: quitala de esas clases primero')
     audit.record(db, user, 'delete', 'class_plan', plan.id, {'name': plan.name})
@@ -167,7 +172,7 @@ def delete_plan(plan_id: int, db: DB, user: Planner):
 def assign_plan(class_id: int, body: ClassPlanAssign, db: DB, user: Planner):
     """Assigns a plan to a class (or removes it). A teacher only on their own classes and with
     their own plans."""
-    session = _load(db, class_id)
+    session = load_class(db, class_id)
     teacher = _teacher_of(user)
     if teacher is not None and session.teacher_id != teacher:
         raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo podés planificar tus clases')
@@ -178,4 +183,4 @@ def assign_plan(class_id: int, body: ClassPlanAssign, db: DB, user: Planner):
     session.plan_id = body.plan_id
     audit.record(db, user, 'plan', 'class', session.id, {'plan_id': body.plan_id})
     db.commit()
-    return class_detail(_load(db, session.id))
+    return class_detail(load_class(db, session.id))

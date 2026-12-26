@@ -32,14 +32,14 @@ def checkin_out(c: CheckIn, warnings: list[str] | None = None) -> CheckInOut:
 def register_checkin(body: CheckInCreate, db: DB, user: Annotated[User, Depends(require('checkins.write'))]):
     """RSW 2.1.1–2.1.3: validates fee and medical certificate; a blocked attempt is recorded too."""
     if body.member_id:
-        member = get_or_404(db, Member, body.member_id, 'Socio')
+        member = get_or_404(db, Member, body.member_id, 'el socio')
     elif body.dni:
         member = db.scalar(select(Member).where(Member.dni == body.dni))
         if member is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f'No hay ningún socio con DNI {body.dni}')
     else:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Indicá el DNI o el socio')
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     day = today()
     account = Account(member, paid_periods(db, [member.id])[member.id], day)
     access = check_access(member, account, day, health.latest_dates(db, [member.id]).get(member.id))
@@ -47,7 +47,7 @@ def register_checkin(body: CheckInCreate, db: DB, user: Annotated[User, Depends(
     blocks = list(access.blocks)
     session = None
     if body.class_session_id:
-        session = get_or_404(db, ClassSession, body.class_session_id, 'Clase')
+        session = get_or_404(db, ClassSession, body.class_session_id, 'la clase')
         if session.status != ClassStatus.SCHEDULED or session.day != day or session.branch_id != body.branch_id:
             blocks.append('La clase no se dicta hoy en esta sucursal')
     checkin = CheckIn(member_id=member.id, branch_id=body.branch_id, class_session_id=body.class_session_id,

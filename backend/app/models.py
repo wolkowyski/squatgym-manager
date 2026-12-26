@@ -6,8 +6,8 @@ import enum
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from sqlalchemy import (JSON, Boolean, Date, DateTime, Enum, ForeignKey, Index, Integer, LargeBinary, Numeric,
-                        String, Text, Time, UniqueConstraint, func, text)
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Enum, ForeignKey, Index, Integer, LargeBinary, Numeric, String,
+                        Text, Time, UniqueConstraint, func, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -61,8 +61,8 @@ class User(Timestamped, Base):
     preferences: Mapped[dict] = mapped_column(JSON, default=lambda: {'email': False, 'in_app': True})
 
     branch: Mapped[Branch | None] = relationship()
-    employee: Mapped['Employee | None'] = relationship(back_populates='user')
-    member: Mapped['Member | None'] = relationship()
+    employee: Mapped[Employee | None] = relationship(back_populates='user')
+    member: Mapped[Member | None] = relationship()
 
 
 class AuditLog(Base):
@@ -118,7 +118,7 @@ class Member(Timestamped, Base):
 
     activity: Mapped[Activity] = relationship()
     branch: Mapped[Branch] = relationship()
-    status_history: Mapped[list['MemberStatusChange']] = relationship(
+    status_history: Mapped[list[MemberStatusChange]] = relationship(
         back_populates='member', order_by='MemberStatusChange.at')
 
 
@@ -241,9 +241,9 @@ class ClassSession(Base):
 
     activity: Mapped[Activity] = relationship()
     branch: Mapped[Branch] = relationship()
-    teacher: Mapped['Employee | None'] = relationship()
-    plan: Mapped['ClassPlan | None'] = relationship()
-    enrollments: Mapped[list['Enrollment']] = relationship(back_populates='session', cascade='all, delete-orphan')
+    teacher: Mapped[Employee | None] = relationship()
+    plan: Mapped[ClassPlan | None] = relationship()
+    enrollments: Mapped[list[Enrollment]] = relationship(back_populates='session', cascade='all, delete-orphan')
 
 
 class Enrollment(Base):
@@ -278,7 +278,7 @@ class Employee(Timestamped, Base):
 
     branch: Mapped[Branch] = relationship()
     user: Mapped[User | None] = relationship(back_populates='employee')
-    shifts: Mapped[list['Shift']] = relationship(back_populates='employee', cascade='all, delete-orphan')
+    shifts: Mapped[list[Shift]] = relationship(back_populates='employee', cascade='all, delete-orphan')
 
     @property
     def full_name(self) -> str:
@@ -560,7 +560,7 @@ class RestockOrder(Base):
     branch: Mapped[Branch] = relationship()
     created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
     closed_by: Mapped[User | None] = relationship(foreign_keys=[closed_by_id])
-    items: Mapped[list['RestockItem']] = relationship(back_populates='order', cascade='all, delete-orphan')
+    items: Mapped[list[RestockItem]] = relationship(back_populates='order', cascade='all, delete-orphan')
 
 
 class RestockItem(Base):
@@ -617,7 +617,7 @@ class ClassPlan(Base):
     teacher_id: Mapped[int] = mapped_column(ForeignKey('employees.id'), index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     teacher: Mapped[Employee] = relationship()
-    items: Mapped[list['ClassPlanItem']] = relationship(back_populates='plan', cascade='all, delete-orphan',
+    items: Mapped[list[ClassPlanItem]] = relationship(back_populates='plan', cascade='all, delete-orphan',
                                                         order_by='ClassPlanItem.position')
 
 

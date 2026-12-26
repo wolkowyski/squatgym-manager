@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .models import User
 from .permissions import can
-from .security import decode_token
+from .security import decode_token, password_mark
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/api/auth/token')
 
@@ -20,11 +20,12 @@ def current_user(db: DB, token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     unauthorized = HTTPException(status.HTTP_401_UNAUTHORIZED, 'Sesión inválida o vencida',
                                  headers={'WWW-Authenticate': 'Bearer'})
     try:
-        user_id = int(decode_token(token)['sub'])
+        payload = decode_token(token)
+        user_id, mark = int(payload['sub']), payload['pwd']
     except (jwt.PyJWTError, KeyError, ValueError):
         raise unauthorized from None
     user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or mark != password_mark(user.password_hash):
         raise unauthorized
     return user
 
@@ -51,7 +52,7 @@ def get_or_404[T](db: Session, model: type[T], obj_id: int, what: str) -> T:
 
 
 def not_found(what: str) -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, f'{what} no encontrado')
+    return HTTPException(status.HTTP_404_NOT_FOUND, f'No se encontró {what}')
 
 
 def conflict(detail: str) -> HTTPException:

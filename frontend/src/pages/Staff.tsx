@@ -6,18 +6,19 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api'
 import { BranchSelect, Empty, PageHeader, useAction } from '../components'
-import { fdate, fdatetime, ftime, isoDay, ROLE_LABEL, WEEKDAYS } from '../format'
+import { fdate, fdatetime, ftime, isoDay, ROLE_LABEL, STAFF_ROLES, WEEKDAYS } from '../format'
 import { useSession } from '../session'
-import type { Employee, Role, WorkDay } from '../types'
+import type { Employee, WorkDay } from '../types'
 
-const JOBS = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'manager').map((r) => ({ value: r, label: ROLE_LABEL[r] }))
+const JOBS = STAFF_ROLES.filter((r) => r !== 'manager').map((r) => ({ value: r, label: ROLE_LABEL[r] }))
 
 function EmployeeModal({ employee, onClose }: { employee?: Employee; onClose: () => void }) {
   const { branchId } = useSession()
+  const text = (key: 'first_name' | 'last_name' | 'dni' | 'phone' | 'email' | 'performance_notes') => employee?.[key] ?? ''
   const [v, setV] = useState({
-    first_name: employee?.first_name ?? '', last_name: employee?.last_name ?? '', dni: employee?.dni ?? '',
-    job: (employee?.job ?? 'advisor') as string | null, branch_id: String(employee?.branch.id ?? branchId),
-    phone: employee?.phone ?? '', email: employee?.email ?? '', performance_notes: employee?.performance_notes ?? '',
+    first_name: text('first_name'), last_name: text('last_name'), dni: text('dni'), phone: text('phone'), email: text('email'),
+    performance_notes: text('performance_notes'), job: (employee?.job ?? 'advisor') as string | null,
+    branch_id: String(employee?.branch.id ?? branchId),
   })
   const save = useAction(() => {
     const body = { ...v, branch_id: Number(v.branch_id), email: v.email || null, phone: v.phone || null }
@@ -140,17 +141,18 @@ function WorkDays({ employees }: { employees: Employee[] }) {
               <Table.Tr key={w.id}>
                 <Table.Td className="num">{fdate(w.day)}</Table.Td><Table.Td>{w.employee_name}</Table.Td><Table.Td>{w.branch}</Table.Td>
                 <Table.Td className="num">{ftime(w.check_in)}</Table.Td>
-                <Table.Td className="num">{w.check_out ? ftime(w.check_out) : <Button size="compact-xs" variant="light" onClick={() => checkOut.mutate(w.id)}>Marcar salida</Button>}</Table.Td>
+                <Table.Td className="num">{w.check_out ? ftime(w.check_out)
+                  // The button marks the time of now: on another day it would be wrong, and "Corregir" asks for it.
+                  : w.day === isoDay(dayjs()) ? <Button size="compact-xs" variant="light" onClick={() => checkOut.mutate(w.id)}>Marcar salida</Button>
+                    : <Text size="xs" c="plate.7">Sin salida</Text>}</Table.Td>
                 <Table.Td ta="right" className="num">{w.hours?.toFixed(1) ?? '—'}</Table.Td>
                 <Table.Td>
-                  {w.confirmed_at ? <Text size="xs" c="green.8" title={`${w.confirmed_by}, ${fdatetime(w.confirmed_at)}`}>Confirmada</Text>
-                    : controls(w) && w.check_out ? (
-                      <Group gap={4} wrap="nowrap">
-                        <Button size="compact-xs" variant="light" onClick={() => confirm.mutate(w.id)}>Confirmar</Button>
-                        <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>
-                      </Group>
-                    ) : <Text size="xs" c="dimmed">Pendiente</Text>}
-                  {w.confirmed_at && controls(w) && <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>}
+                  <Group gap={4} wrap="nowrap">
+                    {w.confirmed_at ? <Text size="xs" c="green.8" title={`${w.confirmed_by}, ${fdatetime(w.confirmed_at)}`}>Confirmada</Text>
+                      : controls(w) && w.check_out ? <Button size="compact-xs" variant="light" onClick={() => confirm.mutate(w.id)}>Confirmar</Button>
+                        : <Text size="xs" c="dimmed">Pendiente</Text>}
+                    {controls(w) && <Button size="compact-xs" variant="subtle" onClick={() => setCorrecting(w)}>Corregir</Button>}
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             ))}

@@ -1,8 +1,12 @@
-# Lint: pyflakes and pycodestyle. Run with `ruff check .` from backend/.
+# Lint: errors, likely bugs, old syntax and the size of the functions. Run with `ruff check .` from backend/.
 line-length = 120
 target-version = "py315"
 # Applied migrations are generated code: they are not rewritten for style.
 extend-exclude = ["alembic/versions"]
 
 [lint]
-select = ["E", "F", "W"]
+select = ["E", "F", "W", "B", "UP", "C901", "PLR0915"]
+# The states and roles are "str, Enum" on purpose: their value is what the database and the API carry.
+ignore = ["UP042"]
+mccabe.max-complexity = 15   # signs of a function that does too much
+pylint.max-statements = 50

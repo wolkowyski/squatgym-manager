@@ -4,18 +4,19 @@ so tests do not affect each other (the app's commits become savepoints)."""
 import os
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-BASE_URL = os.environ.get('TEST_DATABASE_URL',
-                          'postgresql+psycopg://squatgym:squatgym@localhost:5433/squatgym_test')
-os.environ['DATABASE_URL'] = BASE_URL  # before importing the app
+from alembic import command
 
-from app.db import get_db  # noqa: E402
+BASE_URL = os.environ.get('TEST_DATABASE_URL',
+                          'postgresql+psycopg://squatgym:squatgym@127.0.0.1:5433/squatgym_test')
+os.environ.update(DATABASE_URL=BASE_URL, DEMO_MODE='true')  # before importing the app
+
+from app.db import engine as app_engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed import DEMO_PASSWORD, Seeder  # noqa: E402
 
@@ -37,11 +38,10 @@ def engine():
     config = Config(os.path.join(BACKEND, 'alembic.ini'))
     config.set_main_option('script_location', os.path.join(BACKEND, 'alembic'))
     command.upgrade(config, 'head')
-    eng = create_engine(BASE_URL)
-    with Session(eng) as db:
+    with Session(app_engine) as db:
         Seeder(db).run()
-    yield eng
-    eng.dispose()
+    yield app_engine
+    app_engine.dispose()
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def db(engine):
 @pytest.fixture
 def client(db):
     app.dependency_overrides[get_db] = lambda: db
-    yield TestClient(app)
+    yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()
 
 

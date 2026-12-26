@@ -15,13 +15,13 @@ from sqlalchemy.orm import selectinload
 
 from .. import audit
 from ..db import now
-from ..deps import DB, conflict, get_or_404, require
+from ..deps import DB, conflict, get_or_404, not_found, require
 from ..models import (Branch, ClassSession, Employee, LogbookEntry, MovementKind, Product, RestockItem, RestockOrder,
                       RestockStatus, Role, Stock, StockMovement, User)
-from ..schemas import (LogbookIn, LogbookOut, RestockItemOut, RestockOrderIn, RestockOrderOut, RestockSuggestion)
+from ..schemas import LogbookIn, LogbookOut, RestockItemOut, RestockOrderIn, RestockOrderOut, RestockSuggestion
 from ..services.formatting import fdate
 from ..services.notifications import FRONT_DESK, notify
-from .stock import _locked_stock
+from .stock import add_units, locked_stock
 
 router = APIRouter(tags=['encargado'])
 StockReader = Annotated[User, Depends(require('stock.read'))]
@@ -55,7 +55,7 @@ def _load_order(db, order_id: int, lock: bool = False) -> RestockOrder:
     query = query.execution_options(populate_existing=True)  # fresh data after a change in this session
     order = db.scalar(query.with_for_update(of=RestockOrder) if lock else query)
     if order is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Pedido no encontrado')
+        raise not_found('el pedido')
     return order
 
 
@@ -72,25 +72,25 @@ def suggestions(branch_id: int, db: DB, _: StockReader):
 
 
 @router.get('/restock/orders', response_model=list[RestockOrderOut])
-def list_orders(db: DB, _: StockReader, branch_id: int | None = None, status_: Annotated[
-        str | None, Query(alias='status')] = None):
+def list_orders(db: DB, _: StockReader, branch_id: int | None = None,
+                status_: Annotated[RestockStatus | None, Query(alias='status')] = None):
     query = select(RestockOrder).options(
         selectinload(RestockOrder.items).selectinload(RestockItem.product), selectinload(RestockOrder.branch),
         selectinload(RestockOrder.created_by), selectinload(RestockOrder.closed_by))
     if branch_id:
         query = query.where(RestockOrder.branch_id == branch_id)
     if status_:
-        query = query.where(RestockOrder.status == RestockStatus(status_))
+        query = query.where(RestockOrder.status == status_)
     return [order_out(o) for o in db.scalars(query.order_by(RestockOrder.created_at.desc()).limit(100))]
 
 
 @router.post('/restock/orders', response_model=RestockOrderOut, status_code=201)
 def create_order(body: RestockOrderIn, db: DB, user: RestockWriter):
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     _own_branch(user, body.branch_id)
     quantities: dict[int, int] = {}
     for item in body.items:  # the same product twice adds up
-        get_or_404(db, Product, item.product_id, 'Producto')
+        get_or_404(db, Product, item.product_id, 'el producto')
         quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
     order = RestockOrder(branch_id=body.branch_id, supplier=body.supplier or None, notes=body.notes or None,
                          created_by_id=user.id,
@@ -112,8 +112,7 @@ def receive_order(order_id: int, db: DB, user: RestockWriter):
     if order.status != RestockStatus.REQUESTED:
         raise conflict('El pedido ya fue recibido o cancelado')
     for item in sorted(order.items, key=lambda i: i.product_id):
-        stock = _locked_stock(db, item.product_id, order.branch_id)
-        stock.quantity += item.quantity
+        add_units(locked_stock(db, item.product_id, order.branch_id), item.quantity, None)
         db.add(StockMovement(at=now(), kind=MovementKind.PURCHASE, product_id=item.product_id,
                              branch_id=order.branch_id, quantity=item.quantity, reference=f'PR-{order.id}',
                              user_id=user.id))
@@ -170,11 +169,11 @@ def list_entries(db: DB, _: LogReader, branch_id: int | None = None, kind: str |
 
 @router.post('/logbook', response_model=LogbookOut, status_code=201)
 def create_entry(body: LogbookIn, db: DB, user: LogWriter):
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     _own_branch(user, body.branch_id)
     if body.employee_id:
-        get_or_404(db, Employee, body.employee_id, 'Empleado')
-    session = get_or_404(db, ClassSession, body.class_session_id, 'Clase') if body.class_session_id else None
+        get_or_404(db, Employee, body.employee_id, 'el empleado')
+    session = get_or_404(db, ClassSession, body.class_session_id, 'la clase') if body.class_session_id else None
     if session and session.branch_id != body.branch_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'La clase es de otra sucursal')
     entry = LogbookEntry(**body.model_dump(), at=now(), created_by_id=user.id)

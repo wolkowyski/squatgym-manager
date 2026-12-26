@@ -2,22 +2,23 @@
 import secrets
 import unicodedata
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..db import today
-from ..deps import DB, conflict, get_or_404, require
+from ..deps import DB, conflict, get_or_404, not_found, require
 from ..models import Activity, AuditLog, Branch, Member, MemberDocument, MemberStatus, Role, User
 from ..schemas import (AccessOut, AccountStateOut, ActivityOut, AuditOut, BranchOut, DocumentOut, FeeStatusOut,
-                       MemberCreate, MemberDetail, PortalAccess,
-                       MemberListItem, MemberOut, MemberUpdate, Page, StatusChange, StatusHistoryOut)
-from ..services import health
-from ..services.access import check_access
-from ..services.account import Account
+                       MemberCreate, MemberDetail, MemberListItem, MemberOut, MemberUpdate, Page, PortalAccess,
+                       StatusChange, StatusHistoryOut)
 from ..security import hash_password
+from ..services import health
+from ..services.access import AccessCheck, check_access
+from ..services.account import Account
 from ..services.fees import paid_periods, record_status_change
 
 router = APIRouter(tags=['socios'])
@@ -50,7 +51,7 @@ def _load(db: Session, member_id: int) -> Member:
                        .options(selectinload(Member.status_history), selectinload(Member.activity),
                                 selectinload(Member.branch)))
     if member is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Socio no encontrado')
+        raise not_found('el socio')
     return member
 
 
@@ -70,51 +71,70 @@ def detail(db: Session, member: Member) -> MemberDetail:
         documents=[DocumentOut.model_validate(d) for d in documents])
 
 
+def _found(db: Session, q: str, conditions: list) -> list[int]:
+    """Ids of the members, by surname. Compared here and not in SQL so accents do not count: "alvarez" finds Álvarez,
+    in any order ("Ana Paz" or "Paz Ana"), and both sort together."""
+    q = _plain(q.strip())
+    rows = []
+    for id_, first, last, dni in db.execute(select(Member.id, Member.first_name, Member.last_name, Member.dni)
+                                            .where(*conditions)):
+        first, last = _plain(first), _plain(last)
+        if q in dni or q in f'{first} {last} {first}':
+            rows.append((last, first, id_))
+    return [id_ for *_, id_ in sorted(rows)]
+
+
+def _matches(estado: Filter, account: Account, access: AccessCheck) -> bool:
+    """The filters that depend on the payments and the certificate."""
+    if estado == 'morosos':
+        return bool(account.fees.overdue)
+    if estado == 'por_vencer':
+        return account.fees.due_soon and not account.fees.overdue
+    if estado == 'sin_certificado':  # missing, expired or about to expire
+        return any('certificado' in notice.lower() for notice in [*access.blocks, *access.warnings])
+    return access.allowed == (estado == 'habilitados')
+
+
 @router.get('/members', response_model=Page[MemberListItem])
 def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | None = None,
                  activity_id: int | None = None, estado: Filter | None = None,
-                 limit: Annotated[int, Query(le=200)] = 50, offset: int = 0):
-    query = select(Member).options(selectinload(Member.status_history), selectinload(Member.activity),
-                                   selectinload(Member.branch))
+                 limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0):
+    conditions = []
+    if branch_id:
+        conditions.append(Member.branch_id == branch_id)
+    if activity_id:
+        conditions.append(Member.activity_id == activity_id)
+    if estado:
+        conditions.append(Member.status == (MemberStatus.INACTIVE if estado == 'bajas' else MemberStatus.ACTIVE))
+    ids = _found(db, q or '', conditions)
     if q:
-        term = f'%{q.strip()}%'
-        query = query.where(or_(Member.dni.like(term), Member.first_name.ilike(term), Member.last_name.ilike(term),
-                                func.concat(Member.first_name, ' ', Member.last_name).ilike(term)))
         # RSW 1.1.4: historial de búsquedas.
         audit.record(db, user, 'search', 'member', None, {'q': q, 'branch_id': branch_id})
         db.commit()
-    if branch_id:
-        query = query.where(Member.branch_id == branch_id)
-    if activity_id:
-        query = query.where(Member.activity_id == activity_id)
-    if estado == 'bajas':
-        query = query.where(Member.status == MemberStatus.INACTIVE)
-    elif estado:
-        query = query.where(Member.status == MemberStatus.ACTIVE)
-    # Sorted in Python so accented surnames (Álvarez) sort like the unaccented ones.
-    members = sorted(db.scalars(query), key=lambda m: (_plain(m.last_name), _plain(m.first_name)))
-    paid = paid_periods(db, [m.id for m in members]) if members else {}
-    declared = health.latest_dates(db, [m.id for m in members])
-    rows = []
-    day = today()
-    for m in members:
+
+    # The accounts are worked out only for the page, unless the filter needs all of them.
+    by_account = estado not in (None, 'activos', 'bajas')
+    page = ids if by_account else ids[offset:offset + limit]
+    # A long list of ids is slower than the conditions they came from.
+    wanted = conditions if by_account and not q else [Member.id.in_(page)]
+    members = {m.id: m for m in db.scalars(select(Member).where(*wanted).options(
+        selectinload(Member.status_history), selectinload(Member.activity), selectinload(Member.branch)))}
+    paid = paid_periods(db, page)
+    declared = health.latest_dates(db, page)
+    rows, day = [], today()
+    for m in (members[id_] for id_ in page):
         account = Account(m, paid[m.id], day)
-        fees = account.fees
         access = check_access(m, account, day, declared.get(m.id))
-        cert_ok = m.medical_certificate_until is not None and m.medical_certificate_until >= day
-        keep = {
-            None: True, 'activos': True, 'bajas': True,
-            'morosos': bool(fees.overdue), 'por_vencer': fees.due_soon and not fees.overdue,
-            'sin_certificado': not cert_ok or any('certificado' in w for w in access.warnings),
-            'habilitados': access.allowed, 'bloqueados': not access.allowed,
-        }[estado]
-        if keep:
-            rows.append(MemberListItem(
-                id=m.id, first_name=m.first_name, last_name=m.last_name, dni=m.dni, activity=m.activity.name,
-                branch=m.branch.name, status=m.status, fee_up_to_date=fees.up_to_date, debt=fees.debt,
-                account_state=account.state.name,
-                medical_certificate_until=m.medical_certificate_until, access=AccessOut(**access.__dict__)))
-    return Page[MemberListItem](total=len(rows), items=rows[offset:offset + limit])
+        if by_account and not _matches(estado, account, access):
+            continue
+        rows.append(MemberListItem(
+            id=m.id, first_name=m.first_name, last_name=m.last_name, dni=m.dni, activity=m.activity.name,
+            branch=m.branch.name, status=m.status, fee_up_to_date=account.fees.up_to_date, debt=account.fees.debt,
+            account_state=account.state.name, medical_certificate_until=m.medical_certificate_until,
+            access=AccessOut(**access.__dict__)))
+    if by_account:
+        return Page[MemberListItem](total=len(rows), items=rows[offset:offset + limit])
+    return Page[MemberListItem](total=len(ids), items=rows)
 
 
 @router.get('/members/{member_id}', response_model=MemberDetail)
@@ -127,8 +147,8 @@ def create_member(body: MemberCreate, db: DB, user: Writer):
     """RSW 1.1.1 and RSW 1.1.2: required fields and no duplicated DNI."""
     if db.scalar(select(Member.id).where(Member.dni == body.dni)):
         raise conflict(f'Ya existe un socio con DNI {body.dni}')
-    get_or_404(db, Activity, body.activity_id, 'Actividad')
-    get_or_404(db, Branch, body.branch_id, 'Sucursal')
+    get_or_404(db, Activity, body.activity_id, 'la actividad')
+    get_or_404(db, Branch, body.branch_id, 'la sucursal')
     member = Member(**body.model_dump(exclude={'joined_on'}), joined_on=body.joined_on or today())
     db.add(member)
     record_status_change(db, member, MemberStatus.ACTIVE, member.joined_on, 'Alta')
@@ -182,7 +202,7 @@ def member_history(member_id: int, db: DB, _: Reader):
 @router.post('/members/{member_id}/documents', response_model=DocumentOut, status_code=201)
 async def upload_document(member_id: int, db: DB, user: Writer, file: Annotated[UploadFile, File()],
                           kind: Annotated[Literal['certificate', 'authorization', 'other'], Form()] = 'other'):
-    get_or_404(db, Member, member_id, 'Socio')
+    get_or_404(db, Member, member_id, 'el socio')
     if file.content_type not in DOCUMENT_TYPES:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, 'Solo se aceptan PDF, JPG o PNG')
     content = await file.read(MAX_DOCUMENT + 1)
@@ -197,20 +217,24 @@ async def upload_document(member_id: int, db: DB, user: Writer, file: Annotated[
     return doc
 
 
-@router.get('/members/{member_id}/documents/{doc_id}')
-def download_document(member_id: int, doc_id: int, db: DB, _: Reader):
+def _document(db: Session, member_id: int, doc_id: int) -> MemberDocument:
     doc = db.get(MemberDocument, doc_id)
     if doc is None or doc.member_id != member_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Documento no encontrado')
-    return Response(doc.content, media_type=doc.content_type,
-                    headers={'Content-Disposition': f'inline; filename="{doc.filename}"'})
+        raise not_found('el documento')
+    return doc
+
+
+@router.get('/members/{member_id}/documents/{doc_id}')
+def download_document(member_id: int, doc_id: int, db: DB, _: Reader):
+    doc = _document(db, member_id, doc_id)
+    # The type is the one declared when it was uploaded: nosniff keeps the browser from guessing another.
+    return Response(doc.content, media_type=doc.content_type, headers={
+        'Content-Disposition': f"inline; filename*=UTF-8''{quote(doc.filename)}", 'X-Content-Type-Options': 'nosniff'})
 
 
 @router.delete('/members/{member_id}/documents/{doc_id}', status_code=204)
 def delete_document(member_id: int, doc_id: int, db: DB, user: Writer):
-    doc = db.get(MemberDocument, doc_id)
-    if doc is None or doc.member_id != member_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Documento no encontrado')
+    doc = _document(db, member_id, doc_id)
     audit.record(db, user, 'delete', 'member_document', member_id, {'document_id': doc.id, 'filename': doc.filename})
     db.delete(doc)
     db.commit()
@@ -221,7 +245,7 @@ def grant_portal_access(member_id: int, db: DB, user: Writer):
     """2026 design: the member (actor Alumno) logs in to see the account and pay online.
     The username is the DNI; the temporary password must be changed at the first login.
     Calling it again resets the password."""
-    member = get_or_404(db, Member, member_id, 'Socio')
+    member = get_or_404(db, Member, member_id, 'el socio')
     temporary = secrets.token_urlsafe(9)
     account = db.scalar(select(User).where(User.member_id == member.id))
     if account is None:
