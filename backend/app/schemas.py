@@ -146,6 +146,11 @@ class FeeStatusOut(BaseModel):
     overdue_since: date | None = None
 
 
+class MonthOut(BaseModel):
+    period: date
+    state: Literal['paid', 'overdue', 'pending', 'none']
+
+
 class AccountStateOut(BaseModel):
     """State of the account (2026 design): "Al día" or "Moroso", and whether it allows the entry."""
     name: str
@@ -226,6 +231,7 @@ class MemberDetail(BaseModel):
     member: MemberOut
     fees: FeeStatusOut
     account_state: AccountStateOut
+    months: list[MonthOut]
     access: AccessOut
     portal_username: str | None = None
     health_declaration: HealthDeclarationOut | None = None
@@ -279,8 +285,14 @@ class AccountStatement(BaseModel):
 
 # ---- member portal (CU "Realizar Pago", 2026 design) -------------------------
 class PortalAccount(BaseModel):
-    """CU "Consultar Estado de Cuenta": activities, amount to pay, due date and state."""
+    """CU "Consultar Estado de Cuenta": activities, amount to pay, due date and state. With the ID and the entry, the
+    portal draws the card that the member shows at the front desk."""
+    member_id: int
     member_name: str
+    dni: str
+    joined_on: date
+    access: AccessOut
+    months: list[MonthOut]
     activity: str
     monthly_fee: Decimal
     branch: str
@@ -345,6 +357,7 @@ class PortalClass(BaseModel):
     status: ClassStatus
     cancel_reason: str | None
     i_am_enrolled: bool
+    can_enroll: bool  # there is a place, it has not started and the account allows the entry
     plan_name: str | None = None
 
 

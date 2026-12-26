@@ -12,7 +12,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 
 from .config import get_settings
@@ -92,6 +92,7 @@ class Seeder:
         self.manager_records()
         self.coupons()
         self.class_plans()
+        self.older_activity()
         db.commit()
 
     # ---- staff and users ----------------------------------------------------
@@ -348,6 +349,41 @@ class Seeder:
                 if session.teacher is e[teacher] and session.activity.name == activity:
                     session.plan = plan
         db.flush()
+
+    def older_activity(self) -> None:
+        """Entries and sales before the ones above, up to six months ago: the dashboard compares each period with the
+        one before, and the longest one has 90 days."""
+        db, rnd, t = self.db, self.rnd, self.today
+        hours = [7, 8, 9, 10, 12, 13, 17, 18, 18, 19, 19, 20, 21, 22]
+        advisors = {self.branches[0].id: self.users['asesor'].id, self.branches[1].id: self.users['asesor.laprida'].id}
+        actives = [(m, rnd.choice([0.05, 0.2, 0.35, 0.5, 0.65])) for m in self.member_list
+                   if m.status == MemberStatus.ACTIVE]
+        entries = []
+        for back in range(185, 45, -1):
+            day = t - timedelta(days=back)
+            if day.weekday() == 6:
+                continue
+            for m, frequency in actives:
+                if day < m.joined_on or rnd.random() > frequency:
+                    continue
+                blocked = ['Cuota vencida'] if rnd.random() < 0.13 else []
+                entries.append(dict(member_id=m.id, branch_id=m.branch_id, allowed=not blocked, reasons=blocked,
+                                    at=_dt(day, rnd.choice(hours), rnd.randint(0, 59)),
+                                    registered_by_id=advisors[m.branch_id]))
+        db.execute(insert(CheckIn), entries)
+        products = list(db.scalars(select(Product).order_by(Product.id)))
+        sellers = {self.branches[0].id: self.users['secretaria'].id,
+                   self.branches[1].id: self.users['secretaria.laprida'].id}
+        sales = []
+        for back in range(185, 60, -1):
+            day = t - timedelta(days=back)
+            for _ in range(rnd.randint(1, 5)):
+                branch, p = rnd.choice(self.branches), rnd.choices(products, [30, 20, 18, 4, 3, 4, 3, 3, 4])[0]
+                sales.append(dict(at=_dt(day, rnd.randint(8, 21), rnd.randint(0, 59)), kind=MovementKind.SALE,
+                                  product_id=p.id, branch_id=branch.id, unit_price=p.price, user_id=sellers[branch.id],
+                                  quantity=-(1 if p.price > 5000 else rnd.randint(1, 3)),
+                                  reference=f'V-{day:%Y%m%d}-{secrets.token_hex(3).upper()}'))
+        db.execute(insert(StockMovement), sales)
 
     # ---- payments -------------------------------------------------------------
     def payments(self) -> None:

@@ -64,7 +64,8 @@ def detail(db: Session, member: Member) -> MemberDetail:
                            .order_by(MemberDocument.uploaded_at.desc()))
     return MemberDetail(
         member=MemberOut.model_validate(member), fees=FeeStatusOut(**fees.__dict__),
-        account_state=AccountStateOut(**account.summary()), access=AccessOut(**access.__dict__),
+        account_state=AccountStateOut(**account.summary()), months=account.months(),
+        access=AccessOut(**access.__dict__),
         portal_username=db.scalar(select(User.username).where(User.member_id == member.id)),
         health_declaration=health.declaration_out(declaration, today()) if declaration else None,
         status_history=[StatusHistoryOut.model_validate(c) for c in member.status_history],

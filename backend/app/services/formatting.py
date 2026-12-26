@@ -7,9 +7,9 @@ MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agost
 
 
 def money(amount: Decimal | float | int) -> str:
-    """1250.65 -> '$ 1.250,65'."""
+    """1250.65 -> '$ 1.250,65', with a space that does not break the line."""
     whole, cents = f'{Decimal(amount):,.2f}'.split('.')
-    return f"$ {whole.replace(',', '.')},{cents}"
+    return f"$\u00a0{whole.replace(',', '.')},{cents}"
 
 
 def fdate(d: date | datetime | None) -> str:

@@ -107,7 +107,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 | 8.1.5 | Tendencias de compra y transferencias | ✅ | `GET /reports/purchase_trends` y `/reports/transfers` | `test_rsw_8_1_3_…` |
 | 13.1.1 | Panel consolidado con indicadores | ✅ | `GET /reports/dashboard`: tabla comparativa y gráficos | `test_rsw_13_1_1_dashboard_compares_branches` |
 | 13.1.2 | Exportar reportes estratégicos | ✅ | Los mismos informes, en PDF y CSV | `test_rsw_8_1_3_…` |
-| 13.1.3 | Filtrar y comparar sucursales y períodos | ✅ | Gerencia ve las dos sucursales y elige el período; el encargado ve la suya | `test_rsw_13_1_1_…` |
+| 13.1.3 | Filtrar y comparar sucursales y períodos | ✅ | Gerencia ve las dos sucursales y elige el período; cada cifra dice cuánto cambió contra el período anterior. El encargado ve la suya | `test_rsw_13_1_1_…` |
 
 ## RU9 y RU11: Comunicación y notificaciones
 
@@ -177,6 +177,19 @@ No son requisitos de la ERS de 2025: vienen de los [TPI de Diseño de Sistemas](
 | Planes familiares y precios diferenciados por actividad | ⛔ | La cuota es la de la actividad del socio | No |
 | Catálogo de ejercicios y planificación de clases (prototipo del profesor) | ✅ | `/exercises`, `/plans`, `PUT /classes/{id}/plan` | `test_plans.py` |
 | Detectar diferencias entre el stock registrado y el real | ⛔ | Las alertas cubren stock bajo y vencimientos; no hay carga de conteos físicos | No |
+
+## Agregados en la implementación
+
+No los pide ningún trabajo: se sumaron porque resuelven algo de todos los días con los mismos datos y las mismas reglas.
+
+| Función | Implementación | Prueba |
+|---|---|---|
+| Carnet del socio con código de barras: el lector de recepción escribe el DNI en el control de ingreso | `Barcode.tsx`, *Mi estado de cuenta* | Se leyó con un lector en tres tamaños de pantalla |
+| El socio se anota en una clase, o deja su lugar, desde el portal | `POST` y `DELETE /portal/classes/{id}/enrollment` | `test_the_member_takes_and_leaves_a_place_in_a_class` |
+| Cobrar la cuota desde la pantalla de ingreso y volver a controlar | `EntryCheck.tsx` | No |
+| Los últimos doce meses, uno por uno, en la ficha y en el portal | `last_months` en `services/fees.py` | `test_the_last_months_one_by_one` |
+| A qué hora viene la gente | `GET /reports/dashboard`, `hourly_checkins` | No |
+| Buscar un socio o una pantalla con Ctrl+K, y tema oscuro | `Search.tsx`, `Layout.tsx` | No |
 
 ## Requisitos no funcionales
 

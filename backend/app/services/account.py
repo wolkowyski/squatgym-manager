@@ -38,7 +38,7 @@ from typing import ClassVar
 
 from ..config import get_settings
 from ..models import Member
-from .fees import FeeStatus, fee_status
+from .fees import FeeStatus, fee_status, last_months
 from .formatting import fdate, fperiod, money
 
 
@@ -156,6 +156,9 @@ class Account:
     def summary(self) -> dict:
         return {'name': self.state.name, 'allows_entry': self.allows_entry(), 'days_overdue': self.days_overdue,
                 'grace_days': self.grace_days, 'last_day_allowed': self.last_day_allowed}
+
+    def months(self) -> list[dict]:
+        return last_months(self.member, self.paid, self.fees, self.today)
 
     # ---- derived data -----------------------------------------------------------------
     @property

@@ -5,7 +5,7 @@ from decimal import Decimal
 from app.models import Activity, Member, MemberStatus, MemberStatusChange
 from app.services.access import check_access
 from app.services.account import Account
-from app.services.fees import fee_status
+from app.services.fees import fee_status, last_months
 
 
 def member(joined=date(2026, 1, 15), cert=date(2027, 1, 1), history=None) -> Member:
@@ -31,6 +31,13 @@ def test_current_month_is_not_overdue_before_the_due_day():
     assert fs.up_to_date
     assert fs.pending == [date(2026, 3, 1)]
     assert fs.due_soon  # due on the 10th, within the 7-day warning
+
+
+def test_the_last_months_one_by_one():
+    m, paid, day = member(joined=date(2025, 11, 20)), months((2025, 11), (2025, 12), (2026, 1)), date(2026, 3, 5)
+    strip = last_months(m, paid, fee_status(m, paid, day), day, n=6)
+    assert [s['state'] for s in strip] == ['none', 'paid', 'paid', 'paid', 'overdue', 'pending']
+    assert strip[-1]['period'] == date(2026, 3, 1)
 
 
 def test_overdue_after_the_due_day_and_debt():

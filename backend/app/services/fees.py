@@ -97,6 +97,15 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
     )
 
 
+def last_months(member: Member, paid: set[date], fees: FeeStatus, today: date, n: int = 12) -> list[dict]:
+    """The last months, one by one, for the strip of the account: paid, overdue, pending or not charged (before the
+    enrolment, or while the member was away)."""
+    states = {p: state for state, periods in (('overdue', fees.overdue), ('pending', fees.pending), ('paid', paid))
+              for p in periods}
+    first = add_months(month_start(today), 1 - n)
+    return [{'period': p, 'state': states.get(p, 'none')} for p in months_between(first, today)]
+
+
 def record_status_change(db: Session, member: Member, status: MemberStatus, at: date, reason: str | None) -> None:
     member.status = status
     db.add(MemberStatusChange(member=member, status=status, at=at, reason=reason))

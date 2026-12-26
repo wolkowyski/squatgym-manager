@@ -21,14 +21,16 @@ from ..db import now, today
 from ..deps import DB, conflict, not_found, require
 from ..models import (CheckIn, ClassSession, ClassStatus, Enrollment, HealthDeclaration, Member, MemberStatus, Payment,
                       User)
-from ..schemas import (AccountStateOut, ActivityOut, BranchOut, FeeStatusOut, HealthDeclarationIn,
+from ..schemas import (AccessOut, AccountStateOut, ActivityOut, BranchOut, FeeStatusOut, HealthDeclarationIn,
                        HealthDeclarationOut, HealthForm, HealthQuestion, PortalAccount, PortalAttendance, PortalClass,
                        PortalClassAttendance, PortalPaymentIn, PortalPaymentResult, PortalPlan, PortalVisit)
 from ..services import health
+from ..services.access import check_access
 from ..services.account import Account
 from ..services.fees import month_start, paid_periods
 from ..services.formatting import fperiod
 from ..services.gateway import Card, FinancialEntity, get_financial_entity
+from .classes import enroll_member, load_class, unenroll_member
 from .payments import payment_out, payment_query, receipt_pdf
 
 router = APIRouter(prefix='/portal', tags=['portal del socio'])
@@ -57,7 +59,10 @@ def my_account(db: DB, user: MemberUser):
     account = _account(db, member)
     payments = db.scalars(payment_query().where(Payment.member_id == member.id)
                           .order_by(Payment.period.desc(), Payment.paid_at.desc()).limit(24))
-    return PortalAccount(member_name=f'{member.first_name} {member.last_name}', activity=member.activity.name,
+    access = check_access(member, account, today(), health.latest_dates(db, [member.id]).get(member.id))
+    return PortalAccount(member_id=member.id, member_name=f'{member.first_name} {member.last_name}', dni=member.dni,
+                         joined_on=member.joined_on, access=AccessOut(**access.__dict__), months=account.months(),
+                         activity=member.activity.name,
                          monthly_fee=member.activity.monthly_fee, branch=member.branch.name,
                          fees=FeeStatusOut(**account.fees.__dict__), account_state=AccountStateOut(**account.summary()),
                          amount_due=account.amount_due, payments=[payment_out(p) for p in payments])
@@ -159,11 +164,41 @@ def my_schedule(db: DB, user: MemberUser, week_of: date | None = None):
                           .where(ClassSession.activity_id == member.activity_id,
                                  ClassSession.branch_id == member.branch_id, ClassSession.day.between(monday, sunday))
                           .order_by(ClassSession.day, ClassSession.start_time))
+    open_account = member.status == MemberStatus.ACTIVE and _account(db, member).allows_entry()
+    moment = (today(), now().time())
     return [PortalClass(id=s.id, activity=s.activity.name, day=s.day, start_time=s.start_time, end_time=s.end_time,
                         room=s.room, teacher_name=s.teacher.full_name if s.teacher else None, capacity=s.capacity,
                         enrolled=len(s.enrollments), status=s.status, cancel_reason=s.cancel_reason,
                         i_am_enrolled=any(e.member_id == member.id for e in s.enrollments),
+                        can_enroll=(open_account and s.status == ClassStatus.SCHEDULED
+                                    and (s.day, s.start_time) > moment and len(s.enrollments) < s.capacity),
                         plan_name=s.plan.name if s.plan else None) for s in sessions]
+
+
+def _own_class(db, class_id: int, member: Member) -> ClassSession:
+    """A class of the schedule of the member that has not started."""
+    session = load_class(db, class_id)
+    if (session.activity_id, session.branch_id) != (member.activity_id, member.branch_id):
+        raise not_found('la clase')
+    if (session.day, session.start_time) <= (today(), now().time()):
+        raise conflict('La clase ya empezó')
+    return session
+
+
+@router.post('/classes/{class_id}/enrollment', status_code=204)
+def join_class(class_id: int, db: DB, user: MemberUser):
+    """The member takes a place without going through the front desk, with the same rules and the same lock."""
+    member = _own_member(db, user)
+    _own_class(db, class_id, member)
+    if member.status == MemberStatus.ACTIVE and not _account(db, member).allows_entry():
+        raise conflict('Tenés una cuota vencida: pagala para anotarte')
+    enroll_member(db, class_id, member, user)
+
+
+@router.delete('/classes/{class_id}/enrollment', status_code=204)
+def leave_class(class_id: int, db: DB, user: MemberUser):
+    member = _own_member(db, user)
+    unenroll_member(db, _own_class(db, class_id, member), member.id, user)
 
 
 @router.get('/attendance', response_model=PortalAttendance)
