@@ -148,11 +148,14 @@ Están implementadas en [`backend/app/services/fees.py`](../backend/app/services
 - El primer mes vence el día del alta, si ese día es posterior al día de vencimiento habitual.
 - Un mes está **vencido** cuando pasó su vencimiento y no tiene un pago válido. Con un mes vencido, la cuenta pasa a *Moroso* (patrón State, [`services/account.py`](../backend/app/services/account.py)). El ingreso se bloquea cuando la mora supera `DEBT_GRACE_DAYS`. Ese plazo vale 0 por defecto, así que cualquier mes vencido bloquea el ingreso, como pide la ERS.
 - Un pago anulado no cuenta. Para corregirlo, se anula y se registra de nuevo, así queda el historial (RSW 3.1.4).
+- El día es el de Argentina aunque el servidor corra en otra zona horaria: la conexión a la base usa `TIMEZONE`, y un pago de las 22 h del último día del mes cuenta en ese mes.
 - La base de datos garantiza un solo pago válido por socio y período, con un índice único parcial (`WHERE NOT voided`). Esto también evita el doble envío del mismo pago.
 
 ## Concurrencia (RNF 1.4)
 
 - **Ventas y transferencias:** bloquean las filas de stock con `SELECT … FOR UPDATE`, siempre en el mismo orden (por producto o por sucursal) para que no haya *deadlocks*. Dos ventas simultáneas de la última unidad terminan en una venta y un `409`.
 - **Inscripción a clases:** bloquea la fila de la clase, así dos inscripciones simultáneas no ocupan el mismo último lugar.
+- **Programación de clases:** dos personas que programan en el mismo día esperan una a la otra (`pg_advisory_xact_lock`), así no ocupan el mismo salón ni al mismo profesor a la misma hora.
+- **Altas repetidas:** si dos pedidos cargan a la vez el mismo DNI, el índice único deja entrar a uno y el otro recibe un `409`.
 - **Pagos:** el pago en recepción y el pago en línea bloquean la fila del socio. Si el socio envía dos veces el pago en línea de la misma deuda, el segundo pedido espera, encuentra la deuda saldada y no se cobra dos veces.
 - [`tests/test_concurrency.py`](../backend/tests/test_concurrency.py) lo prueba con hilos reales contra PostgreSQL.
