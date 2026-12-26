@@ -9,7 +9,7 @@ import { AccountStateBadge, CardTable, Empty, PageHeader } from '../components'
 import { fdate, fdatetime, fperiod, METHOD_LABEL, money } from '../format'
 import Months from '../Months'
 import Plate from '../Plate'
-import { activityColor, PLATE } from '../theme'
+import { activityColor } from '../theme'
 import type { PortalAccount as PortalAccountData } from '../types'
 
 const stateText = (s: PortalAccountData['account_state']) =>
@@ -21,11 +21,11 @@ const stateText = (s: PortalAccountData['account_state']) =>
 function MemberCard({ a }: { a: PortalAccountData }) {
   const { allowed, blocks } = a.access
   return (
-    <Paper p="lg" c="#fff" radius="lg" maw={460} style={{ position: 'relative', overflow: 'hidden', background: PLATE.petrol }}>
-      <Box pos="absolute" top={-76} right={-76}><Plate size={210} color={activityColor(a.activity)} ring={PLATE.petrol} /></Box>
+    <Paper p="lg" c="#fff" radius="lg" maw={460} style={{ position: 'relative', overflow: 'hidden', background: 'var(--panel)' }}>
+      <Box pos="absolute" top={-76} right={-76}><Plate size={210} color={activityColor(a.activity)} ring={'var(--panel)'} /></Box>
       <Text className="display" fz={26}>SquatGym</Text>
       <Text className="display" fz={38} mt={64} maw="80%" pos="relative">{a.member_name}</Text>
-      <Text c="#C3D8D2" mt={4} pos="relative">{a.activity} en {a.branch}, socio desde {dayjs(a.joined_on).format('MMMM [de] YYYY')}</Text>
+      <Text c="var(--panel-ink)" mt={4} pos="relative">{a.activity} en {a.branch}, socio desde {dayjs(a.joined_on).format('MMMM [de] YYYY')}</Text>
       <Box mt="lg"><Barcode value={a.dni} /></Box>
       <Group justify="space-between" mt="sm">
         <Text className="num" fz="lg" style={{ letterSpacing: 2 }}>{a.dni}</Text>

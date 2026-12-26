@@ -1,16 +1,18 @@
 """Login, current user, password change and notification preferences (RNF 1.11, RSW 10.1.5, RSW 11.1.3)."""
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 
 from .. import audit
+from ..db import now
 from ..deps import DB, CurrentUser
 from ..models import User
 from ..permissions import permissions_for
 from ..schemas import Me, PasswordChange, Preferences, Profile, Token
 from ..security import create_token, hash_password, verify_password
+from ..services.throttle import logins
 
 router = APIRouter(prefix='/auth', tags=['auth'])
 
@@ -24,10 +26,20 @@ def me_out(user: User) -> Me:
 
 
 @router.post('/token', response_model=Token)
-def login(db: DB, form: Annotated[OAuth2PasswordRequestForm, Depends()]):
-    user = db.scalar(select(User).where(User.username == form.username.strip().lower()))
+def login(request: Request, db: DB, form: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    username, address = form.username.strip().lower(), request.client.host if request.client else ''
+    minutes = logins.minutes_to_wait(address, username, now())
+    if minutes:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, 'Hubo varios intentos con una contraseña incorrecta. '
+                            f'Probá de nuevo en {minutes} minuto{"s" if minutes > 1 else ""}',
+                            headers={'Retry-After': str(minutes * 60)})
+    user = db.scalar(select(User).where(User.username == username))
     if user is None or not user.is_active or not verify_password(form.password, user.password_hash):
+        if logins.failed(address, username, now()) and user:
+            audit.record(db, None, 'login_blocked', 'user', user.id, {'username': username, 'address': address})
+            db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'Usuario o contraseña incorrectos')
+    logins.succeeded(address, username)
     audit.record(db, user, 'login', 'user', user.id)
     db.commit()
     return Token(access_token=create_token(user))

@@ -1,12 +1,5 @@
 :root {
-  --page: #EFF4F1;
-  --line: #D8E2DD;
-  --track: #E1EAE6;
-  --muted: #4F625C;
-  --faint: #7F948D;
-  --accent: #00675F;
   --info: #1A52A6;
-  --ink: #13211E;
   --good: #1F7A47;
   --good-soft: #E2F2E9;
   --bad: #B80E2A;
@@ -36,14 +29,7 @@
 }
 
 :root[data-mantine-color-scheme='dark'] {
-  --page: #0B1613;
-  --line: #26403A;
-  --track: #1F332E;
-  --muted: #9DB3AC;
-  --faint: #738A83;
-  --accent: #5CCBBC;
   --info: #8DB8F7;
-  --ink: #E9F1EF;
   --good: #67CF93;
   --good-soft: #16301F;
   --bad: #FF8494;
@@ -81,27 +67,43 @@ body {
   gap: 12px;
   padding: 8px 12px;
   border-radius: 6px;
-  color: #C3D8D2;
+  color: var(--nav-ink);
   text-decoration: none;
   font-size: 15px;
 }
 
 .nav-link:hover {
-  background: #14504A;
-  color: #fff;
+  background: var(--nav-hover);
+  color: var(--nav-strong);
 }
 
 .nav-link[aria-current] {
-  background: #1A5F58;
-  box-shadow: inset 4px 0 #E8B500;
-  color: #fff;
+  background: var(--nav-current);
+  box-shadow: inset 4px 0 var(--nav-mark);
+  color: var(--nav-current-ink);
   font-weight: 600;
 }
 
 .nav-group + .nav-group {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #1B534D;
+  border-top: 1px solid var(--nav-line);
+}
+
+.branch-switch {
+  background: var(--nav-well) !important; /* it is on the menu, not on the page */
+}
+
+.branch-switch .mantine-SegmentedControl-label {
+  color: var(--nav-ink);
+}
+
+.branch-switch .mantine-SegmentedControl-label[data-active] {
+  color: var(--nav-current-ink);
+}
+
+.branch-switch .mantine-SegmentedControl-indicator {
+  background: var(--nav-current);
 }
 
 .search-box {

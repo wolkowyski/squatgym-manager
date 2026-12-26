@@ -82,7 +82,7 @@ export default function MachinePage() {
           <Paper p="md" mb="lg">
             <Text fw={600} mb="sm">Incidencias</Text>
             {incidents.length === 0 && <Empty>Sin incidencias registradas.</Empty>}
-            <Timeline bulletSize={14} lineWidth={2} color="petrol">
+            <Timeline bulletSize={14} lineWidth={2} color="action">
               {incidents.map((i) => (
                 <Timeline.Item key={i.id} title={i.description} color={i.resolved ? 'green' : 'plate'}>
                   <Text size="sm" c="dimmed">{fdatetime(i.reported_at)}, reportó {i.reported_by}</Text>

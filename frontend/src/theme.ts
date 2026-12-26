@@ -2,16 +2,17 @@ import { createTheme, defaultVariantColorsResolver, type MantineColorsTuple, typ
 
 /*
  * Two families of color, each with its own job.
- * - Petrol, from the layouts and the prototype of the group (TPI 1 2026): the menu, the buttons and where you are.
+ * - The look that each person picks: the menu, the buttons and where you are. They are in looks.css.
  * - The olympic plates (red 25 kg, blue 20, yellow 15, green 10): only to tell activities and branches apart.
  * So red is left for what is wrong or cannot be undone. The other colors of the pages are in global.css.
  */
-export const PLATE = { red: '#C8102E', blue: '#1F5FBF', yellow: '#E8B500', green: '#2E8B57', petrol: '#0C3B37', steel: '#76908A' }
+export const PLATE = { red: '#C8102E', blue: '#1F5FBF', yellow: '#E8B500', green: '#2E8B57', steel: '#76908A' }
 
 const plateRed: MantineColorsTuple = [
   '#ffe9ec', '#fdd2d7', '#f5a3ad', '#ee7181', '#e8475c', '#e52d45', '#e0253e', '#C8102E', '#b30028', '#9d0020',
 ]
-const petrol: MantineColorsTuple = [
+/** Mantine wants ten shades; the ones that show come from the look. */
+const action: MantineColorsTuple = [
   '#E6F4F1', '#CBE6E1', '#9BCFC7', '#66B5AA', '#3A9C90', '#1E8A7E', '#0F7A6F', '#00675F', '#005A52', '#0C3B37',
 ]
 /** Mantine draws the panels with 7, the fields with 6 and the borders with 4. */
@@ -22,15 +23,17 @@ const dark: MantineColorsTuple = [
 /** The full color is for the main action. The rest of the buttons are neutral. */
 const variantColorResolver: VariantColorsResolver = (input) => {
   const colors = defaultVariantColorsResolver(input)
-  if (input.color !== 'petrol' || !['subtle', 'light'].includes(input.variant)) return colors
+  if (input.color !== 'action') return colors
+  if (input.variant === 'filled') return { ...colors, color: 'var(--action-ink)' }
+  if (!['subtle', 'light'].includes(input.variant)) return colors
   return { ...colors, background: input.variant === 'light' ? 'var(--track)' : 'transparent', hover: input.variant === 'light' ? 'var(--line)' : 'var(--track)', color: 'var(--ink)' }
 }
 
 export const theme = createTheme({
   variantColorResolver,
-  primaryColor: 'petrol',
+  primaryColor: 'action',
   primaryShade: { light: 7, dark: 6 },
-  colors: { plate: plateRed, petrol, dark },
+  colors: { plate: plateRed, action, dark },
   fontFamily: 'Barlow, system-ui, sans-serif',
   headings: {
     fontFamily: '"Barlow Condensed", Barlow, sans-serif',

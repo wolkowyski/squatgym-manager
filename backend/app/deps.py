@@ -2,7 +2,7 @@
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,11 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/api/auth/token')
 DB = Annotated[Session, Depends(get_db)]
 
 
-def current_user(db: DB, token: Annotated[str, Depends(oauth2_scheme)]) -> User:
+# With a temporary password, which somebody else knows, a person can only see who they are and change it (RSW 10.1.5).
+WITH_TEMPORARY_PASSWORD = {'/api/auth/me', '/api/auth/password'}
+
+
+def current_user(request: Request, db: DB, token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     unauthorized = HTTPException(status.HTTP_401_UNAUTHORIZED, 'Sesión inválida o vencida',
                                  headers={'WWW-Authenticate': 'Bearer'})
     try:
@@ -27,6 +31,8 @@ def current_user(db: DB, token: Annotated[str, Depends(oauth2_scheme)]) -> User:
     user = db.get(User, user_id)
     if user is None or not user.is_active or mark != password_mark(user.password_hash):
         raise unauthorized
+    if user.must_change_password and request.url.path not in WITH_TEMPORARY_PASSWORD:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Entraste con una contraseña temporal: cambiala para seguir')
     return user
 
 

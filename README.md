@@ -160,7 +160,16 @@ One sale goes through and the other one gets a clear message: each sale locks th
 
 The week shows how full each class is. The teacher marks who came and prepares the exercises. If the teacher is missing, the list says who is free at that hour, and the members who had a place get a notice of any change.
 
-<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Eleven&nbsp;reports</b></td><td>Attendance, payments, who owes, sales, staff and more, to Excel or PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Notices</b></td><td>Fees and certificates about to end, members who stopped coming, low stock, warranties, and a machine that breaks often.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Search</b></td><td>Ctrl+K finds a member or a page from anywhere, with or without accents.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Audit&nbsp;log</b></td><td>Who changed what, with the value before and after.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/themes-dark.svg"><img src="docs/img/icons/themes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Light&nbsp;and&nbsp;dark</b></td><td>It follows the system, on a computer and on a phone.</td></tr></table>
+### Can it look different?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
+  <img src="docs/img/looks.webp" alt="The same page in the six looks: petrol, iron with red, chalk with a light menu, navy, rubber with yellow and bronze" width="100%">
+</picture>
+
+Each person picks one of six looks, light or dark, and their browser remembers it. *Petróleo* comes from the prototype of the group and *Hierro* is the original. Red for what is wrong and the colors of the activities stay the same in all of them.
+
+<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Eleven&nbsp;reports</b></td><td>Attendance, payments, who owes, sales, staff and more, to Excel or PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Notices</b></td><td>Fees and certificates about to end, members who stopped coming, low stock, warranties, and a machine that breaks often.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Search</b></td><td>Ctrl+K finds a member or a page from anywhere, with or without accents.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Audit&nbsp;log</b></td><td>Who changed what, with the value before and after.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/lock-dark.svg"><img src="docs/img/icons/lock-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Passwords</b></td><td>After five wrong ones there is a wait, and a temporary one can only be changed.</td></tr></table>
 
 <details>
 <summary><b>A member, a machine and the dark theme</b></summary>
@@ -250,9 +259,7 @@ The requirements were written before the code, in three university projects (UTN
 - **No real money.** The bank is simulated: `4242 4242 4242 4242` is approved and `4000 0000 0000 9995` has no funds. Only the last four digits are kept.
 - **No real messages.** WhatsApp and e-mail go to an outbox with their recipients.
 - **No online demo.** It is ready for Render, but today the way to try it is Docker.
-- **It does not slow down whoever guesses passwords.** Before opening it to the internet, that has to be solved in front of the app.
 - **A branch manager can change classes and staff of both branches.** Their reports, restock orders and notes are only for their own.
-- **The web has no automatic tests.** The rules are tested in the API; the pages were checked by hand and with a script, on a computer and on a phone.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/dev-dark.svg"><img src="docs/img/icons/dev-light.svg" alt="" width="26" align="absmiddle"></picture> Contributing
 
@@ -272,7 +279,7 @@ npm ci
 npm run dev                             # the web, on port 5173
 ```
 
-`python -m pytest` runs 143 tests against a real PostgreSQL in about 12 seconds: each requirement, each role, the hours around midnight and the requests that arrive together. `ruff check .` and `npm run lint` also limit the size of the functions. GitHub Actions repeats all of it, builds the image and waits for it to answer.
+`python -m pytest` runs 150 tests against a real PostgreSQL in about 12 seconds: each requirement, each role, the hours around midnight and the requests that arrive together. `npm run test:pages` opens every page with every role on a computer and on a phone, and the main ones in each look, and fails if something breaks, does not fit or is hard to read. `ruff check .` and `npm run lint` also limit the size of the functions. GitHub Actions repeats all of it, builds the image and waits for it to answer.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/license-dark.svg"><img src="docs/img/icons/license-light.svg" alt="" width="26" align="absmiddle"></picture> License
 

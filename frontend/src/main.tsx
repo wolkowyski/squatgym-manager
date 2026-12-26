@@ -7,6 +7,7 @@ import '@fontsource/barlow-condensed/700.css'
 import '@mantine/core/styles.css'
 import '@mantine/dates/styles.css'
 import '@mantine/notifications/styles.css'
+import './looks.css'
 import './global.css'
 
 import { MantineProvider } from '@mantine/core'
@@ -19,7 +20,10 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { ApiError } from './api'
 import App from './App'
+import { applyLook, savedLook } from './look'
 import { theme } from './theme'
+
+applyLook(savedLook())
 
 const queryClient = new QueryClient({
   // Without this, a page whose data does not arrive stays blank and nobody knows why.

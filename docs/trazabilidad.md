@@ -210,7 +210,8 @@ No los pide ningún trabajo: se sumaron porque resuelven algo de todos los días
 | Cobrar la cuota desde la pantalla de ingreso y volver a controlar | `EntryCheck.tsx` | No |
 | Los últimos doce meses, uno por uno, en la ficha y en el portal | `last_months` en `services/fees.py` | `test_the_last_months_one_by_one` |
 | A qué hora viene la gente | `GET /reports/dashboard`, `hourly_checkins` | No |
-| Buscar un socio o una pantalla con Ctrl+K, y tema oscuro | `Search.tsx`, `Layout.tsx` | No |
+| Buscar un socio o una pantalla con Ctrl+K | `Search.tsx` | No |
+| Seis temas, cada uno claro y oscuro: el original es *Hierro*, y *Petróleo* sale del prototipo del grupo | `looks.css`, `Looks.tsx` | `frontend/tests/pages.mjs` |
 
 ## Requisitos no funcionales
 
@@ -224,6 +225,6 @@ No los pide ningún trabajo: se sumaron porque resuelven algo de todos los días
 | 1.6 | Roles y permisos | ✅ | Seis roles del personal y el socio (solo el portal); matriz en `permissions.py` |
 | 1.7 | Tecnologías modernas, SQL, framework robusto | ✅ | FastAPI + SQLAlchemy + PostgreSQL + Alembic; React + TypeScript |
 | 1.8 | HTTPS | ✅ | Lo provee el hosting (Render); la app confía en los encabezados del proxy |
-| 1.9 | Interfaz intuitiva | ✅ | Pantallas por rol, mensajes de error claros en español |
+| 1.9 | Interfaz intuitiva | ✅ | Pantallas por rol, mensajes de error claros en español. La CI abre cada pantalla con cada rol, en computadora y teléfono, y revisa que entre y se lea (`frontend/tests/pages.mjs`) |
 | 1.10 | Disponibilidad 99 % de 7 a 23 h | 🟡 | Depende del hosting; la demo gratuita de Render se suspende sin uso |
-| 1.11 | Autenticación y sesiones seguras | ✅ | JWT con vencimiento, contraseñas temporales que se deben cambiar |
+| 1.11 | Autenticación y sesiones seguras | ✅ | JWT con vencimiento; con una contraseña temporal solo se puede cambiarla; después de cinco intentos fallidos hay que esperar (`test_access.py`) |

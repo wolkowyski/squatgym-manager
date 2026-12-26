@@ -1,0 +1,521 @@
+/*
+ * The looks. Each one is a set of colors, the shape of its corners and its menu, for the light and the dark theme.
+ * They go on any element with data-look, so the picker draws each option with its own colors.
+ * What is right, wrong or about to end keeps its color in all of them: it is in global.css.
+ */
+
+/* Petrol, from the prototype and the layouts of the group (TPI 1 2026). */
+[data-look='petroleo'] {
+  --nav: #0C3B37;
+  --nav-ink: #C3D8D2;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #14504A;
+  --nav-current: #1A5F58;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: #E8B500;
+  --nav-line: #1B534D;
+  --nav-well: #082A27;
+  --nav-soft: #94B5AE;
+  --nav-edge: transparent;
+  --panel: #0C3B37;
+  --panel-ink: #C3D8D2;
+  --page: #EFF4F1;
+  --line: #D8E2DD;
+  --track: #E1EAE6;
+  --muted: #4F625C;
+  --faint: #7F948D;
+  --ink: #13211E;
+  --accent: #00675F;
+  --action: #00675F;
+  --action-hover: #005A52;
+  --action-ink: #FFFFFF;
+  --chart-1: #00675F;
+  --chart-2: #E8B500;
+  --corner-sm: 4px;
+  --corner-md: 8px;
+  --corner-lg: 14px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='petroleo'],
+[data-mantine-color-scheme='dark'] [data-look='petroleo'] {
+  --nav: #0C3B37;
+  --nav-ink: #C3D8D2;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #14504A;
+  --nav-current: #1A5F58;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: #E8B500;
+  --nav-line: #1B534D;
+  --nav-well: #082A27;
+  --nav-soft: #94B5AE;
+  --nav-edge: transparent;
+  --panel: #0C3B37;
+  --panel-ink: #C3D8D2;
+  --page: #0B1613;
+  --line: #26403A;
+  --track: #1F332E;
+  --muted: #9DB3AC;
+  --faint: #738A83;
+  --ink: #E9F1EF;
+  --accent: #5CCBBC;
+  --action: #0F7A6F;
+  --action-hover: #1E8A7E;
+  --action-ink: #FFFFFF;
+  --chart-1: #2FA093;
+  --chart-2: #E8B500;
+  --mantine-color-dark-4: #2C4540;
+  --mantine-color-dark-5: #223833;
+  --mantine-color-dark-6: #1B2F2B;
+  --mantine-color-dark-7: #14241F;
+  --mantine-color-dark-8: #0F1C18;
+  --mantine-color-dark-9: #0A1411;
+}
+
+/* Iron and the red plate: the colors of the first version. */
+[data-look='hierro'] {
+  --nav: #2A2E35;
+  --nav-ink: #C9CFD8;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #353A43;
+  --nav-current: #C8102E;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: #3A404A;
+  --nav-well: #1D2025;
+  --nav-soft: #9BA5B3;
+  --nav-edge: transparent;
+  --panel: #2A2E35;
+  --panel-ink: #C9CFD8;
+  --page: #F3F5F7;
+  --line: #DDE2E8;
+  --track: #E6EAEE;
+  --muted: #556072;
+  --faint: #7D8796;
+  --ink: #2A2E35;
+  --accent: #B80E2A;
+  --action: #C8102E;
+  --action-hover: #B30028;
+  --action-ink: #FFFFFF;
+  --chart-1: #3C4350;
+  --chart-2: #C8102E;
+  --corner-sm: 4px;
+  --corner-md: 6px;
+  --corner-lg: 10px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='hierro'],
+[data-mantine-color-scheme='dark'] [data-look='hierro'] {
+  --nav: #1E2126;
+  --nav-ink: #C9CFD8;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #2B3038;
+  --nav-current: #C8102E;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: #31363F;
+  --nav-well: #111316;
+  --nav-soft: #9BA5B3;
+  --nav-edge: transparent;
+  --panel: #24282F;
+  --panel-ink: #C9CFD8;
+  --page: #131518;
+  --line: #2F343C;
+  --track: #2A2F37;
+  --muted: #A3ADBA;
+  --faint: #7A8491;
+  --ink: #ECEFF3;
+  --accent: #FF8494;
+  --action: #D91F3A;
+  --action-hover: #E0364E;
+  --action-ink: #FFFFFF;
+  --chart-1: #8A94A4;
+  --chart-2: #E0253E;
+  --mantine-color-dark-4: #363C45;
+  --mantine-color-dark-5: #2A2F37;
+  --mantine-color-dark-6: #24282F;
+  --mantine-color-dark-7: #1C1F24;
+  --mantine-color-dark-8: #17191D;
+  --mantine-color-dark-9: #111316;
+}
+
+/* Chalk: a light menu, ink and straight corners. */
+[data-look='tiza'] {
+  --nav: #FFFFFF;
+  --nav-ink: #4B4A45;
+  --nav-strong: #1A1A17;
+  --nav-hover: #F0EFEA;
+  --nav-current: #1A1A17;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: #E4E2DB;
+  --nav-well: #EFEDE7;
+  --nav-soft: #6A6861;
+  --nav-edge: #E2E0D8;
+  --panel: #1F1F1C;
+  --panel-ink: #CFCDC5;
+  --page: #F7F6F3;
+  --line: #E2E0D8;
+  --track: #ECEAE3;
+  --muted: #5E5C55;
+  --faint: #85837B;
+  --ink: #1A1A17;
+  --accent: #1A1A17;
+  --action: #1A1A17;
+  --action-hover: #3A3A35;
+  --action-ink: #FFFFFF;
+  --chart-1: #1A1A17;
+  --chart-2: #B9B6AB;
+  --corner-sm: 2px;
+  --corner-md: 3px;
+  --corner-lg: 4px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='tiza'],
+[data-mantine-color-scheme='dark'] [data-look='tiza'] {
+  --nav: #181816;
+  --nav-ink: #C4C2B8;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #262623;
+  --nav-current: #F1F0EA;
+  --nav-current-ink: #1A1A17;
+  --nav-mark: transparent;
+  --nav-line: #2C2C28;
+  --nav-well: #0E0E0D;
+  --nav-soft: #A3A197;
+  --nav-edge: #2C2C28;
+  --panel: #232320;
+  --panel-ink: #CFCDC5;
+  --page: #121211;
+  --line: #34342F;
+  --track: #2C2C28;
+  --muted: #AFADA4;
+  --faint: #85837B;
+  --ink: #F1F0EA;
+  --accent: #F1F0EA;
+  --action: #F1F0EA;
+  --action-hover: #FFFFFF;
+  --action-ink: #1A1A17;
+  --chart-1: #F1F0EA;
+  --chart-2: #7D7B72;
+  --mantine-color-dark-4: #3A3A36;
+  --mantine-color-dark-5: #2E2E2A;
+  --mantine-color-dark-6: #272724;
+  --mantine-color-dark-7: #1C1C1A;
+  --mantine-color-dark-8: #171715;
+  --mantine-color-dark-9: #121211;
+}
+
+/* The lifting platform: navy and its strip of wood, with round corners. */
+[data-look='tarima'] {
+  --nav: #1C2B45;
+  --nav-ink: #C2CCDD;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #26385A;
+  --nav-current: #2C4270;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: #D9A05B;
+  --nav-line: #2D3F60;
+  --nav-well: #131F33;
+  --nav-soft: #93A3BE;
+  --nav-edge: transparent;
+  --panel: #1C2B45;
+  --panel-ink: #C2CCDD;
+  --page: #F3F3F1;
+  --line: #DFDFDB;
+  --track: #E8E8E4;
+  --muted: #565E6D;
+  --faint: #7F8694;
+  --ink: #1A2233;
+  --accent: #234A86;
+  --action: #234A86;
+  --action-hover: #1B3B6D;
+  --action-ink: #FFFFFF;
+  --chart-1: #234A86;
+  --chart-2: #D9A05B;
+  --corner-sm: 8px;
+  --corner-md: 12px;
+  --corner-lg: 18px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='tarima'],
+[data-mantine-color-scheme='dark'] [data-look='tarima'] {
+  --nav: #121B2C;
+  --nav-ink: #C2CCDD;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #1E2A42;
+  --nav-current: #2C4270;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: #D9A05B;
+  --nav-line: #22304B;
+  --nav-well: #0B111D;
+  --nav-soft: #93A3BE;
+  --nav-edge: transparent;
+  --panel: #1B2A45;
+  --panel-ink: #C2CCDD;
+  --page: #0E141F;
+  --line: #293650;
+  --track: #212D45;
+  --muted: #A1ADC2;
+  --faint: #76839B;
+  --ink: #E9EDF5;
+  --accent: #8FB4EE;
+  --action: #3767B1;
+  --action-hover: #4577C4;
+  --action-ink: #FFFFFF;
+  --chart-1: #5C8BD6;
+  --chart-2: #D9A05B;
+  --mantine-color-dark-4: #2D3B55;
+  --mantine-color-dark-5: #233049;
+  --mantine-color-dark-6: #1C2740;
+  --mantine-color-dark-7: #151E31;
+  --mantine-color-dark-8: #111828;
+  --mantine-color-dark-9: #0D131F;
+}
+
+/* The rubber floor and its yellow tape. */
+[data-look='goma'] {
+  --nav: #25241F;
+  --nav-ink: #CDCABF;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #33312A;
+  --nav-current: #F0BF00;
+  --nav-current-ink: #1D1A0B;
+  --nav-mark: transparent;
+  --nav-line: #3A382F;
+  --nav-well: #181713;
+  --nav-soft: #A19E91;
+  --nav-edge: transparent;
+  --panel: #25241F;
+  --panel-ink: #CDCABF;
+  --page: #F1F1EE;
+  --line: #DEDDD6;
+  --track: #E7E6E0;
+  --muted: #5D5B51;
+  --faint: #848276;
+  --ink: #22211C;
+  --accent: #735700;
+  --action: #F0BF00;
+  --action-hover: #DDAF00;
+  --action-ink: #1D1A0B;
+  --chart-1: #F0BF00;
+  --chart-2: #4A483E;
+  --corner-sm: 5px;
+  --corner-md: 8px;
+  --corner-lg: 12px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='goma'],
+[data-mantine-color-scheme='dark'] [data-look='goma'] {
+  --nav: #1B1A16;
+  --nav-ink: #CDCABF;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #2A2923;
+  --nav-current: #F0BF00;
+  --nav-current-ink: #1D1A0B;
+  --nav-mark: transparent;
+  --nav-line: #2F2E26;
+  --nav-well: #100F0C;
+  --nav-soft: #A19E91;
+  --nav-edge: transparent;
+  --panel: #26251F;
+  --panel-ink: #CDCABF;
+  --page: #131310;
+  --line: #35342B;
+  --track: #2C2B24;
+  --muted: #B0AD9F;
+  --faint: #858274;
+  --ink: #F0EFE8;
+  --accent: #F5CB2E;
+  --action: #F0BF00;
+  --action-hover: #FFD338;
+  --action-ink: #1D1A0B;
+  --chart-1: #F0BF00;
+  --chart-2: #8B8878;
+  --mantine-color-dark-4: #3B3A31;
+  --mantine-color-dark-5: #2F2E27;
+  --mantine-color-dark-6: #282721;
+  --mantine-color-dark-7: #1D1C18;
+  --mantine-color-dark-8: #181713;
+  --mantine-color-dark-9: #121210;
+}
+
+/* The bronze of the medal, on dark coffee. */
+[data-look='bronce'] {
+  --nav: #2C221C;
+  --nav-ink: #D8CCC2;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #3B2F27;
+  --nav-current: #8C5A2B;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: #433529;
+  --nav-well: #1C1511;
+  --nav-soft: #B09E90;
+  --nav-edge: transparent;
+  --panel: #2C221C;
+  --panel-ink: #D8CCC2;
+  --page: #F2F1EF;
+  --line: #E0DDD9;
+  --track: #E9E6E2;
+  --muted: #655A51;
+  --faint: #8B8078;
+  --ink: #261D18;
+  --accent: #7D4E22;
+  --action: #8C5A2B;
+  --action-hover: #734820;
+  --action-ink: #FFFFFF;
+  --chart-1: #8C5A2B;
+  --chart-2: #7B8794;
+  --corner-sm: 6px;
+  --corner-md: 10px;
+  --corner-lg: 14px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='bronce'],
+[data-mantine-color-scheme='dark'] [data-look='bronce'] {
+  --nav: #211915;
+  --nav-ink: #D8CCC2;
+  --nav-strong: #FFFFFF;
+  --nav-hover: #30251E;
+  --nav-current: #8C5A2B;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: #382B22;
+  --nav-well: #130E0B;
+  --nav-soft: #B09E90;
+  --nav-edge: transparent;
+  --panel: #2B211B;
+  --panel-ink: #D8CCC2;
+  --page: #14100D;
+  --line: #3A2F28;
+  --track: #30261F;
+  --muted: #B8AAA0;
+  --faint: #8C7E74;
+  --ink: #F2ECE7;
+  --accent: #E0AE7C;
+  --action: #96602E;
+  --action-hover: #A9713B;
+  --action-ink: #FFFFFF;
+  --chart-1: #C98F56;
+  --chart-2: #8D99A6;
+  --mantine-color-dark-4: #41352D;
+  --mantine-color-dark-5: #342A23;
+  --mantine-color-dark-6: #2B221C;
+  --mantine-color-dark-7: #1F1814;
+  --mantine-color-dark-8: #191310;
+  --mantine-color-dark-9: #130F0C;
+}
+
+/* The parts of Mantine that follow the look. Twice :root, because Mantine adds its own after this file. */
+:root:root[data-look] {
+  --mantine-radius-sm: var(--corner-sm);
+  --mantine-radius-default: var(--corner-sm);
+  --mantine-radius-md: var(--corner-md);
+  --mantine-radius-lg: var(--corner-lg);
+  --mantine-color-action-filled: var(--action);
+  --mantine-color-action-filled-hover: var(--action-hover);
+  --mantine-primary-color-contrast: var(--action-ink);
+  --mantine-color-action-light: color-mix(in srgb, var(--accent) 13%, transparent);
+  --mantine-color-action-light-hover: color-mix(in srgb, var(--accent) 20%, transparent);
+  --mantine-color-action-light-color: var(--accent);
+}
+
+/* The neutral grays of Mantine are cold: these take the tint of the look. */
+:root:root[data-look][data-mantine-color-scheme='light'] {
+  --mantine-color-gray-0: color-mix(in srgb, var(--track) 45%, #fff);
+  --mantine-color-gray-1: var(--track);
+  --mantine-color-gray-2: var(--line);
+}
+
+:root:root[data-look][data-mantine-color-scheme='dark'] {
+  --mantine-color-dark-0: var(--ink);
+  --mantine-color-dark-1: var(--muted);
+  --mantine-color-dark-2: var(--muted);
+  --mantine-color-dark-3: var(--faint);
+}
+
+/* The first version had this line under its header. */
+[data-look='hierro'] .mantine-AppShell-header {
+  border-bottom: 2px solid #C8102E;
+}
+
+/* What goes on top of the color of the action: it is dark when that color is light. */
+.mantine-Checkbox-icon,
+.mantine-Radio-icon,
+.mantine-Stepper-stepCompletedIcon,
+.mantine-Pagination-control[data-active] {
+  color: var(--action-ink);
+}
+
+/* ---- the picker ---- */
+.look {
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.look:hover {
+  background: var(--track);
+}
+
+.look[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.look-sample {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  height: 66px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+}
+
+.look-sample > :first-child {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 9px 5px;
+  border-right: 1px solid var(--nav-edge);
+  background: var(--nav);
+}
+
+.look-sample > :first-child i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--nav-soft);
+}
+
+.look-sample > :first-child i:first-child {
+  height: 8px;
+  background: var(--nav-current);
+  box-shadow: inset 2px 0 var(--nav-mark);
+}
+
+.look-sample > :last-child {
+  display: grid;
+  align-content: space-between;
+  justify-items: end;
+  margin: 8px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-sm);
+  background: light-dark(#fff, var(--mantine-color-dark-7));
+}
+
+.look-sample > :last-child i:first-child {
+  justify-self: start;
+  width: 60%;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.look-sample > :last-child i:last-child {
+  width: 26px;
+  height: 11px;
+  border-radius: var(--corner-sm);
+  background: var(--action);
+}

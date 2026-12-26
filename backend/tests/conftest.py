@@ -19,6 +19,7 @@ os.environ.update(DATABASE_URL=BASE_URL, DEMO_MODE='true')  # before importing t
 from app.db import engine as app_engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed import DEMO_PASSWORD, Seeder  # noqa: E402
+from app.services.throttle import logins  # noqa: E402
 
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -58,6 +59,7 @@ def db(engine):
 @pytest.fixture
 def client(db):
     app.dependency_overrides[get_db] = lambda: db
+    logins.clear()
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()
 

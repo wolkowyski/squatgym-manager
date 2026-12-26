@@ -62,7 +62,7 @@ export const INTENSITY: Record<Intensity, { label: string; color: string; ink: s
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
 export const ACTION_LABEL: Record<string, string> = {
-  create: 'Alta', update: 'Modificación', delete: 'Baja', void: 'Anulación', login: 'Inicio de sesión',
+  create: 'Alta', update: 'Modificación', delete: 'Baja', void: 'Anulación', login: 'Inicio de sesión', login_blocked: 'Inicio bloqueado',
   search: 'Búsqueda', status: 'Cambio de estado', checkin: 'Ingreso', checkin_blocked: 'Ingreso bloqueado',
   cancel: 'Cancelación', enroll: 'Inscripción', unenroll: 'Baja de inscripción', attendance: 'Asistencia',
   shifts: 'Cambio de turnos', sale: 'Venta', transfer: 'Transferencia', purchase: 'Ingreso de mercadería',
