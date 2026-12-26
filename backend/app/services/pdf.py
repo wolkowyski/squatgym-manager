@@ -2,8 +2,6 @@
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-from .formatting import fdatetime
-
 BRAND = (190, 30, 45)
 NEXT_LINE = {'new_x': XPos.LMARGIN, 'new_y': YPos.NEXT}
 
@@ -11,7 +9,7 @@ NEXT_LINE = {'new_x': XPos.LMARGIN, 'new_y': YPos.NEXT}
 class _Doc(FPDF):
     def __init__(self, title: str, subtitle: str = '', landscape: bool = False):
         super().__init__(orientation='L' if landscape else 'P', format='A4')
-        self.title_text, self.subtitle = title, subtitle
+        self.title_text, self.subtitle = _safe(title), _safe(subtitle)
         self.set_auto_page_break(True, margin=15)
         self.add_page()
 
@@ -42,11 +40,8 @@ def _safe(text) -> str:
     return str(text if text is not None else '').encode('latin-1', 'replace').decode('latin-1')
 
 
-def receipt(number: int, member: str, dni: str, period: str, amount: str, method: str, paid_at, branch: str,
-            registered_by: str, voided: bool, extra: list[tuple[str, str]] = ()) -> bytes:
-    doc = _Doc(f'Comprobante de pago N.º {number:06d}', f'Emitido el {fdatetime(paid_at)} en {branch}')
-    rows = [('Socio', member), ('DNI', dni), ('Período', period), ('Importe', amount), ('Medio de pago', method),
-            ('Registrado por', registered_by), *extra]
+def receipt(title: str, subtitle: str, rows: list[tuple[str, str]], voided: bool) -> bytes:
+    doc = _Doc(title, subtitle)
     for label, value in rows:
         doc.set_font('Helvetica', 'B', 11)
         doc.cell(45, 9, _safe(label))
@@ -60,21 +55,18 @@ def receipt(number: int, member: str, dni: str, period: str, amount: str, method
     return bytes(doc.output())
 
 
-def table(title: str, subtitle: str, columns: list[str], rows: list[list], widths: list[float] | None = None,
-          totals: list | None = None, emphasis: list[int] | None = None) -> bytes:
+def table(title: str, subtitle: str, columns: list[str], rows: list[list], totals: list | None = None,
+          emphasis: list[int] | None = None) -> bytes:
     """emphasis: indexes of the rows printed in bold (the subtotals of a grouped report)."""
     bold = set(emphasis or [])
     landscape = len(columns) > 6
     doc = _Doc(title, subtitle, landscape)
-    usable = doc.w - doc.l_margin - doc.r_margin
-    widths = widths or [usable / len(columns)] * len(columns)
-    scale = usable / sum(widths)
-    widths = [w * scale for w in widths]
+    w = (doc.w - doc.l_margin - doc.r_margin) / len(columns)
 
     def head():
         doc.set_font('Helvetica', 'B', 9)
         doc.set_fill_color(235)
-        for col, w in zip(columns, widths):
+        for col in columns:
             doc.cell(w, 7, _safe(col), border=1, fill=True)
         doc.ln()
 
@@ -85,12 +77,12 @@ def table(title: str, subtitle: str, columns: list[str], rows: list[list], width
             doc.add_page()
             head()
         doc.set_font('Helvetica', 'B' if index in bold else '', 8.5)
-        for value, w in zip(row, widths):
+        for value in row:
             doc.cell(w, 6, _safe(value)[:int(w / 1.7)], border=1)
         doc.ln()
     if totals:
         doc.set_font('Helvetica', 'B', 9)
-        for value, w in zip(totals, widths):
+        for value in totals:
             doc.cell(w, 7, _safe(value), border=1)
         doc.ln()
     if not rows:
