@@ -28,4 +28,5 @@ body {
 .mantine-SegmentedControl-root {
   max-width: 100%;
   overflow-x: auto;
+  flex-shrink: 0;  /* next to a text, the text wraps and the options stay whole */
 }

@@ -76,5 +76,7 @@ def test_no_certificate_blocks():
 
 
 def test_next_due_is_never_in_the_past():
-    fs = fee_status(member(), months((2026, 1)), date(2026, 3, 20))
-    assert fs.next_due == date(2026, 4, 10)
+    for paid in (months((2026, 1)), months((2026, 1), (2026, 2)), months((2026, 1), (2026, 2), (2026, 3))):
+        assert fee_status(member(), paid, date(2026, 3, 20)).next_due == date(2026, 4, 10)
+    in_advance = months((2026, 1), (2026, 2), (2026, 3), (2026, 4))
+    assert fee_status(member(), in_advance, date(2026, 3, 20)).next_due == date(2026, 5, 10)

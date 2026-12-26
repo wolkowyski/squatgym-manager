@@ -82,7 +82,7 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
     pending = [p for p in owed if p not in overdue]
     due_soon = any(0 <= (due(p) - today).days <= settings.warning_days for p in pending)
     paid_until = None
-    period = month_start(today)
+    period = month_start(today)  # the current month, or the last one paid in advance
     if period in paid:
         while add_months(period, 1) in paid:
             period = add_months(period, 1)
@@ -91,7 +91,7 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
         paid_until = add_months(period, -1)
     return FeeStatus(
         up_to_date=not overdue, overdue=overdue, pending=pending, due_soon=due_soon,
-        next_due=due(pending[0]) if pending else due_date(add_months(paid_until or month_start(today), 1)),
+        next_due=due(pending[0]) if pending else due_date(add_months(period, 1)),
         debt=member.activity.monthly_fee * len(overdue), paid_until=paid_until,
         overdue_since=due(overdue[0]) if overdue else None,
     )
