@@ -35,7 +35,7 @@ export default function Reports() {
   const activities = useQuery({ queryKey: ['activities'], queryFn: () => api.get<Activity[]>('/activities') })
   const filters = { since: range[0], until: range[1], branch_id: branch || undefined, activity_id: activity }
   const report = useQuery({ queryKey: ['report', kind, filters], queryFn: () => api.get<Report>(`/reports/${kind}`, filters), enabled: !!kind && !!range[0] && !!range[1] })
-  const history = useQuery({ queryKey: ['report-history', report.dataUpdatedAt], queryFn: () => api.get<{ id: number; at: string; title: string; format: string; user: string }[]>('/reports/history', { limit: 30 }) })
+  const history = useQuery({ queryKey: ['report-history', report.dataUpdatedAt], queryFn: () => api.get<{ id: number; at: string; kind: string; title: string; format: string; user: string }[]>('/reports/history', { limit: 30 }) })
   const r = report.data
 
   return (
@@ -83,7 +83,7 @@ export default function Reports() {
               <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Informe</Table.Th><Table.Th>Formato</Table.Th><Table.Th>Generó</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {(history.data ?? []).map((h) => (
-                  <Table.Tr key={h.id}><Table.Td className="num">{fdatetime(h.at)}</Table.Td><Table.Td>{LABEL[(h as unknown as { kind: string }).kind] ?? h.title}</Table.Td>
+                  <Table.Tr key={h.id}><Table.Td className="num">{fdatetime(h.at)}</Table.Td><Table.Td>{LABEL[h.kind] ?? h.title}</Table.Td>
                     <Table.Td>{h.format === 'json' ? 'Pantalla' : h.format.toUpperCase()}</Table.Td><Table.Td>{h.user}</Table.Td></Table.Tr>
                 ))}
               </Table.Tbody>

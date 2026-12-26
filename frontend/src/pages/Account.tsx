@@ -1,7 +1,7 @@
 import { Alert, Button, Grid, Paper, PasswordInput, Stack, Switch, Text, Title } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api } from '../api'
+import { api, tokenStore } from '../api'
 import { PageHeader, useAction } from '../components'
 import { ROLE_LABEL } from '../format'
 import { useSession } from '../session'
@@ -13,8 +13,9 @@ export default function Account() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
-  const change = useAction(() => api.post('/auth/password', { current_password: current, new_password: next }), {
-    success: 'Contraseña actualizada', onSuccess: () => { setCurrent(''); setNext(''); setRepeat(''); queryClient.invalidateQueries({ queryKey: ['me'] }) },
+  // The new password closes every session; the answer has the token of this one.
+  const change = useAction(() => api.post<{ access_token: string }>('/auth/password', { current_password: current, new_password: next }), {
+    success: 'Contraseña actualizada', onSuccess: (r) => { tokenStore.set(r.access_token); setCurrent(''); setNext(''); setRepeat(''); queryClient.invalidateQueries({ queryKey: ['me'] }) },
   })
   const prefs = useAction((p: { email: boolean; in_app: boolean }) => api.put('/auth/preferences', p), {
     success: 'Preferencias guardadas', onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),

@@ -12,24 +12,24 @@ TPI2 (docs/diseno-2026): camino estándar and caminos alternativos 12.a and 12.b
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, not_found, require
-from ..models import (CheckIn, ClassSession, ClassStatus, Enrollment, HealthDeclaration, Member, MemberStatus,
-                      Payment, User)
+from ..models import (CheckIn, ClassSession, ClassStatus, Enrollment, HealthDeclaration, Member, MemberStatus, Payment,
+                      User)
 from ..schemas import (AccountStateOut, ActivityOut, BranchOut, FeeStatusOut, HealthDeclarationIn,
                        HealthDeclarationOut, HealthForm, HealthQuestion, PortalAccount, PortalAttendance, PortalClass,
                        PortalClassAttendance, PortalPaymentIn, PortalPaymentResult, PortalPlan, PortalVisit)
-from ..services import health, pdf
+from ..services import health
 from ..services.account import Account
 from ..services.fees import month_start, paid_periods
-from ..services.formatting import fperiod, money
+from ..services.formatting import fperiod
 from ..services.gateway import Card, FinancialEntity, get_financial_entity
-from .payments import METHODS, _query, payment_out
+from .payments import payment_out, payment_query, receipt_pdf
 
 router = APIRouter(prefix='/portal', tags=['portal del socio'])
 MemberUser = Annotated[User, Depends(require('portal.use'))]
@@ -42,7 +42,7 @@ def _account(db, member: Member) -> Account:
 
 def _own_member(db, user: User, lock: bool = False) -> Member:
     if user.member_id is None:
-        raise not_found('Socio')
+        raise not_found('el socio')
     if lock:
         # One payment at a time per member: a second request waits here and then sees the
         # periods already paid, so the same debt is never charged twice.
@@ -55,7 +55,7 @@ def my_account(db: DB, user: MemberUser):
     """CU Consultar Estado de Cuenta: activities, amount due and state of the account."""
     member = _own_member(db, user)
     account = _account(db, member)
-    payments = db.scalars(_query().where(Payment.member_id == member.id)
+    payments = db.scalars(payment_query().where(Payment.member_id == member.id)
                           .order_by(Payment.period.desc(), Payment.paid_at.desc()).limit(24))
     return PortalAccount(member_name=f'{member.first_name} {member.last_name}', activity=member.activity.name,
                          monthly_fee=member.activity.monthly_fee, branch=member.branch.name,
@@ -106,7 +106,7 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
                  {'member_id': member.id, 'periods': periods, 'amount': amount, 'method': body.method,
                   'transaction_id': result.transaction_id, 'card_last4': card.last4})
     db.commit()
-    rows = db.scalars(_query().where(Payment.id.in_([p.id for p in created])).order_by(Payment.period))
+    rows = db.scalars(payment_query().where(Payment.id.in_([p.id for p in created])).order_by(Payment.period))
     return PortalPaymentResult(transaction_id=result.transaction_id, authorization_code=result.authorization_code,
                                amount=amount, card_last4=card.last4, payments=[payment_out(p) for p in rows],
                                account_state=AccountStateOut(**account.summary()))
@@ -115,16 +115,10 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
 @router.get('/payments/{payment_id}/receipt')
 def my_receipt(payment_id: int, db: DB, user: MemberUser):
     """The receipt of a payment (step 14 shows the payment), only the member's own."""
-    p = db.scalar(_query().where(Payment.id == payment_id, Payment.member_id == user.member_id))
-    if p is None:
-        raise not_found('Pago')
-    extra = [('Transacción', p.transaction_id), ('Autorización', p.authorization_code),
-             ('Tarjeta', f'terminada en {p.card_last4}')] if p.transaction_id else []
-    content = pdf.receipt(p.id, f'{p.member.first_name} {p.member.last_name}', p.member.dni,
-                          fperiod(p.period).title(), money(p.amount), METHODS.get(p.method, p.method), p.paid_at,
-                          p.branch.name, p.registered_by.full_name, p.voided, extra=extra)
-    return Response(content, media_type='application/pdf',
-                    headers={'Content-Disposition': f'inline; filename="comprobante-{p.id:06d}.pdf"'})
+    payment = db.scalar(payment_query().where(Payment.id == payment_id, Payment.member_id == user.member_id))
+    if payment is None:
+        raise not_found('el pago')
+    return receipt_pdf(payment)
 
 
 # ---- other use cases of the actor Alumno ----------------------------------------------

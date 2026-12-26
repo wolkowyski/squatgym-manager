@@ -2,8 +2,7 @@
 de Reposición, Registrar Novedades and Controlar Asistencia de Profesores."""
 from sqlalchemy import select
 
-from app.models import (AuditLog, ClassSession, Employee, Product, RestockOrder, Role, Stock,
-                        StockMovement, WorkDay)
+from app.models import AuditLog, ClassSession, Employee, Product, RestockOrder, Role, Stock, StockMovement, WorkDay
 
 CENTRO, LAPRIDA = 1, 2
 

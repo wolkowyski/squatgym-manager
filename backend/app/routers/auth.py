@@ -28,7 +28,7 @@ def login(db: DB, form: Annotated[OAuth2PasswordRequestForm, Depends()]):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'Usuario o contraseña incorrectos')
     audit.record(db, user, 'login', 'user', user.id)
     db.commit()
-    return Token(access_token=create_token(user.id, user.role.value))
+    return Token(access_token=create_token(user))
 
 
 @router.get('/me', response_model=Me)
@@ -36,14 +36,16 @@ def me(user: CurrentUser):
     return me_out(user)
 
 
-@router.post('/password', status_code=204)
+@router.post('/password', response_model=Token)
 def change_password(body: PasswordChange, user: CurrentUser, db: DB):
+    """Closes every open session; the answer has the token to go on with this one."""
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, 'La contraseña actual no es correcta')
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
     audit.record(db, user, 'password_change', 'user', user.id)
     db.commit()
+    return Token(access_token=create_token(user))
 
 
 @router.put('/preferences', response_model=Me)

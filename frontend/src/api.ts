@@ -42,6 +42,9 @@ function detailOf(body: unknown, fallback: string): string {
   return fallback
 }
 
+const send = (address: string, options: RequestInit) => fetch(address, options)
+  .catch(() => { throw new ApiError(0, 'No hay conexión con el servidor') })
+
 async function request<T>(method: string, path: string, options: { params?: Params; body?: unknown; form?: FormData } = {}): Promise<T> {
   const headers: Record<string, string> = {}
   const token = tokenStore.get()
@@ -52,7 +55,7 @@ async function request<T>(method: string, path: string, options: { params?: Para
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(options.body)
   }
-  const response = await fetch(url(path, options.params), { method, headers, body })
+  const response = await send(url(path, options.params), { method, headers, body })
   if (response.status === 401 && path !== '/auth/token') {
     tokenStore.clear()
     window.dispatchEvent(new Event('squatgym:logout'))
@@ -76,7 +79,7 @@ export const api = {
 
   async login(username: string, password: string) {
     const form = new URLSearchParams({ username, password })
-    const response = await fetch('/api/auth/token', { method: 'POST', body: form })
+    const response = await send('/api/auth/token', { method: 'POST', body: form })
     const data = await response.json().catch(() => null)
     if (!response.ok) throw new ApiError(response.status, detailOf(data, 'No se pudo iniciar sesión'))
     tokenStore.set(data.access_token)
@@ -84,7 +87,7 @@ export const api = {
 
   /** Opens a PDF or downloads a CSV that needs the session token. */
   async download(path: string, params?: Params, open = false) {
-    const response = await fetch(url(path, params), { headers: { Authorization: `Bearer ${tokenStore.get()}` } })
+    const response = await send(url(path, params), { headers: { Authorization: `Bearer ${tokenStore.get()}` } })
     if (!response.ok) throw new ApiError(response.status, 'No se pudo generar el archivo')
     const blob = await response.blob()
     const href = URL.createObjectURL(blob)

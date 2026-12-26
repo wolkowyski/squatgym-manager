@@ -1,11 +1,11 @@
-import { Badge, Group, Select, Stack, Text, Title, type SelectProps } from '@mantine/core'
+import { Badge, Button, Group, Select, Stack, Text, Textarea, Title, type SelectProps } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
+import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { api } from './api'
 import { useSession } from './session'
-import { branchColor } from './theme'
 import type { AccountState, MemberRow, Page } from './types'
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
@@ -17,15 +17,6 @@ export function PageHeader({ title, description, actions }: { title: string; des
       </Stack>
       {actions && <Group gap="sm">{actions}</Group>}
     </Group>
-  )
-}
-
-/** A small colored plate that marks the branch. */
-export function BranchTag({ id, name }: { id: number; name: string }) {
-  return (
-    <Badge variant="light" radius="xl" color={branchColor(id)} styles={{ root: { textTransform: 'none' } }}>
-      {name}
-    </Badge>
   )
 }
 
@@ -50,6 +41,28 @@ export function useAction<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>,
     },
     onError: (error: Error) => notifications.show({ color: 'red', title: 'No se pudo completar', message: error.message }),
   })
+}
+
+interface Question { title: string; label: string; confirm: string; hint?: string; danger?: boolean; optional?: boolean }
+
+function TextForm({ question: q, onConfirm }: { question: Question; onConfirm: (text: string) => void }) {
+  const [text, setText] = useState('')
+  return (
+    <Stack>
+      {q.hint && <Text size="sm">{q.hint}</Text>}
+      <Textarea data-autofocus label={q.label} required={!q.optional} value={text} onChange={(e) => setText(e.currentTarget.value)} />
+      <Group justify="flex-end">
+        <Button variant="default" onClick={() => modals.closeAll()}>Volver</Button>
+        <Button color={q.danger ? 'red' : undefined} disabled={!q.optional && text.trim().length < 3}
+          onClick={() => { modals.closeAll(); onConfirm(text.trim()) }}>{q.confirm}</Button>
+      </Group>
+    </Stack>
+  )
+}
+
+/** Asks for a reason or a note before an action that keeps it. */
+export function askText(question: Question, onConfirm: (text: string) => void) {
+  modals.open({ title: question.title, children: <TextForm question={question} onConfirm={onConfirm} /> })
 }
 
 export function BranchSelect(props: Omit<SelectProps, 'data'> & { allowAll?: boolean }) {

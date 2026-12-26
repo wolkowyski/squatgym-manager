@@ -1,18 +1,18 @@
 import { Badge, Button, Grid, Group, Modal, NumberInput, Paper, Select, SimpleGrid, Stack, Table, Text, Textarea, TextInput, Timeline, Title } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { modals } from '@mantine/modals'
 import { useQuery } from '@tanstack/react-query'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { Empty, useAction } from '../components'
-import { fdate, fdatetime, MACHINE_STATUS, money } from '../format'
+import { askText, Empty, useAction } from '../components'
+import { fdate, fdatetime, isoDay, MACHINE_STATUS, money } from '../format'
 import { useSession } from '../session'
 import type { Incident, Machine, Maintenance } from '../types'
 import { ReportIncident } from './Machines'
 
 function MaintenanceModal({ machine, onClose }: { machine: Machine; onClose: () => void }) {
-  const [v, setV] = useState({ done_on: new Date().toISOString().slice(0, 10) as string | null, kind: 'preventive' as string | null,
+  const [v, setV] = useState({ done_on: isoDay(dayjs()) as string | null, kind: 'preventive' as string | null,
     description: '', cost: '' as number | string, done_by: '', next_service_on: null as string | null })
   const save = useAction(() => api.post('/maintenances', { ...v, machine_id: machine.id, cost: v.cost === '' ? null : v.cost }),
     { success: 'Mantenimiento registrado', invalidate: [['machine'], ['machines']], onSuccess: onClose })
@@ -50,14 +50,8 @@ export default function MachinePage() {
   const { machine: m, incidents, maintenances } = data.data
   const status = MACHINE_STATUS[m.status]
 
-  const askResolve = (incident: Incident) => {
-    let resolution = ''
-    modals.openConfirmModal({
-      title: 'Resolver incidencia', labels: { confirm: 'Marcar como resuelta', cancel: 'Volver' },
-      children: <Textarea label="Qué se hizo" onChange={(e) => { resolution = e.currentTarget.value }} />,
-      onConfirm: () => resolve.mutate({ incident: incident.id, resolution }),
-    })
-  }
+  const askResolve = (incident: Incident) => askText({ title: 'Resolver incidencia', label: 'Qué se hizo', confirm: 'Marcar como resuelta' },
+    (resolution) => resolve.mutate({ incident: incident.id, resolution }))
 
   return (
     <>
