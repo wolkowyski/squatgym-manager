@@ -16,16 +16,15 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .db import Base, SessionLocal, engine, today
-from .models import (Activity, Branch, CheckIn, ClassPlan, ClassPlanItem, ClassSession, ClassStatus, Coupon,
-                     Employee, Enrollment, Exercise,
-                     HealthDeclaration,
-                     Incident, LogbookEntry, Machine, MachineStatus, Maintenance, Member, MemberStatus,
-                     MemberStatusChange, Message, MovementKind, Payment, Product, RestockItem, RestockOrder,
-                     RestockStatus, Role, Shift, Stock, StockMovement, Task, TaskStatus, User, WorkDay)
+from .db import Base, SessionLocal, today
+from .models import (Activity, Branch, CheckIn, ClassPlan, ClassPlanItem, ClassSession, ClassStatus, Coupon, Employee,
+                     Enrollment, Exercise, HealthDeclaration, Incident, LogbookEntry, Machine, MachineStatus,
+                     Maintenance, Member, MemberStatus, MemberStatusChange, Message, MovementKind, Payment, Product,
+                     RestockItem, RestockOrder, RestockStatus, Role, Shift, Stock, StockMovement, Task, TaskStatus,
+                     User, WorkDay)
 from .security import hash_password
-from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
 from .services.coupons import discount_for, split
+from .services.fees import add_months, due_date, fee_status, month_start, paid_periods
 from .services.health import QUESTIONS
 
 DEMO_PASSWORD = 'squatgym'
@@ -45,8 +44,9 @@ def _dt(day: date, hour: int, minute: int = 0) -> datetime:
 
 
 class Seeder:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, password: str = DEMO_PASSWORD):
         self.db = db
+        self.password = password
         self.rnd = random.Random(2025)
         self.today = today()
         self.dnis: set[str] = set()
@@ -135,7 +135,7 @@ class Seeder:
                               for d, b in ((1, centro), (3, laprida), (5, centro))]
             if username:
                 db.flush()
-                user = User(username=username, full_name=f'{first} {last}', password_hash=hash_password(DEMO_PASSWORD),
+                user = User(username=username, full_name=f'{first} {last}', password_hash=hash_password(self.password),
                             role=job, branch=branch, employee_id=emp.id)
                 db.add(user)
                 self.users[username] = user
@@ -183,11 +183,13 @@ class Seeder:
 
     # ---- member portal (2026 design) -------------------------------------------------
     def portal_user(self) -> None:
-        """User "socio": a member of Centro with an overdue fee, to try the CU "Realizar Pago"."""
+        """User "socio": a member of Centro who takes Cardio (so the portal has classes to show) and has an overdue
+        fee, to try the CU "Realizar Pago"."""
         db, t = self.db, self.today
         paid = paid_periods(db, [m.id for m in self.member_list])
         candidates = [m for m in self.member_list
                       if m.status == MemberStatus.ACTIVE and m.branch is self.branches[0]
+                      and m.activity.name == 'Cardio'
                       and m.medical_certificate_until and m.medical_certificate_until > t + timedelta(days=30)]
         member = next((m for m in candidates if fee_status(m, paid[m.id], t).overdue), None)
         if member is None:  # make one: remove the payments of the last two months
@@ -197,7 +199,7 @@ class Seeder:
                 db.delete(p)
             db.flush()
         user = User(username='socio', full_name=f'{member.first_name} {member.last_name}', role=Role.MEMBER,
-                    member_id=member.id, branch=member.branch, password_hash=hash_password(DEMO_PASSWORD))
+                    member_id=member.id, branch=member.branch, password_hash=hash_password(self.password))
         db.add(user)
         self.users['socio'] = user
         db.flush()
@@ -303,7 +305,7 @@ class Seeder:
             lines = sales[reference]
             amounts = [-m.quantity * m.unit_price for m in lines]
             shares = split(discount_for(welcome, sum(amounts, Decimal(0))), amounts)
-            for m, share in zip(lines, shares):
+            for m, share in zip(lines, shares, strict=True):
                 m.coupon_id, m.discount = welcome.id, share
         db.flush()
 
@@ -597,12 +599,12 @@ def main() -> None:
         elif db.scalar(select(User.id).limit(1)):
             print('La base ya tiene datos: no se cargó la demo (usá --reset para recargarla).')
             return
-        Seeder(db).run()
-        print(f'Datos de demo cargados. Usuarios con contraseña "{DEMO_PASSWORD}": gerencia, encargado, secretaria, '
+        # The password of the demo is public, so outside of it the users get one that is only shown here.
+        password = DEMO_PASSWORD if get_settings().demo_mode else secrets.token_urlsafe(9)
+        Seeder(db, password).run()
+        print(f'Datos de demo cargados. Usuarios con contraseña "{password}": gerencia, encargado, secretaria, '
               'asesor, profesora, mantenimiento, y socio (portal del socio).')
 
 
 if __name__ == '__main__':
     main()
-
-__all__ = ['main', 'Seeder', 'reset', 'engine']
