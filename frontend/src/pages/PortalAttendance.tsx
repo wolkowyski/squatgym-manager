@@ -7,7 +7,7 @@ import type { PortalAttendance as Attendance } from '../types'
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Paper withBorder p="md">
+    <Paper p="md">
       <Text size="sm" c="dimmed">{label}</Text>
       <Text className="display num" fz={36}>{value}</Text>
     </Paper>
@@ -29,7 +29,7 @@ export default function PortalAttendance() {
       </SimpleGrid>
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder>
+          <Paper>
             <Title order={3} p="lg" pb="xs">Clases</Title>
             <Table>
               <Table.Tbody>
@@ -49,7 +49,7 @@ export default function PortalAttendance() {
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder>
+          <Paper>
             <Title order={3} p="lg" pb="xs">Ingresos</Title>
             <Table>
               <Table.Tbody>

@@ -23,7 +23,7 @@ export default function PortalPlan() {
       <PageHeader title="Mi plan" description={`${p.member_name}, socio desde el ${fdate(p.joined_on)}`} />
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder p="lg">
+          <Paper p="lg">
             <Text size="sm" c="dimmed">{KIND[p.activity.kind] ?? p.activity.kind}</Text>
             <Title order={2}>{p.activity.name}</Title>
             {p.activity.description && <Text mt={4}>{p.activity.description}</Text>}
@@ -39,15 +39,15 @@ export default function PortalPlan() {
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder p="lg">
+          <Paper p="lg">
             <Title order={3} mb="sm">Requisitos para entrenar</Title>
             <Group justify="space-between">
               <Text>Certificado médico</Text>
-              <Text c={certOk ? 'green.8' : 'red.8'} fw={600}>{p.medical_certificate_until ? `vence el ${fdate(p.medical_certificate_until)}` : 'no presentado'}</Text>
+              <Text c={certOk ? 'var(--good)' : 'var(--bad)'} fw={600}>{p.medical_certificate_until ? `vence el ${fdate(p.medical_certificate_until)}` : 'no presentado'}</Text>
             </Group>
             <Group justify="space-between" mt="xs">
               <Text>Declaración jurada de salud</Text>
-              <Text c={healthOk ? 'green.8' : 'red.8'} fw={600}>{p.health_declaration_until ? `vigente hasta el ${fdate(p.health_declaration_until)}` : 'sin completar'}</Text>
+              <Text c={healthOk ? 'var(--good)' : 'var(--bad)'} fw={600}>{p.health_declaration_until ? `vigente hasta el ${fdate(p.health_declaration_until)}` : 'sin completar'}</Text>
             </Group>
             {!certOk && <Alert color="red" mt="md">Sin certificado médico vigente no podés ingresar. Presentalo en recepción.</Alert>}
             {!healthOk && (

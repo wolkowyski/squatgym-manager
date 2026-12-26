@@ -79,7 +79,7 @@ export default function Restock() {
   return (
     <Stack>
       {writer && <Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)} w="fit-content">Nuevo pedido de reposición</Button>}
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Pedido</Table.Th><Table.Th>Productos</Table.Th><Table.Th>Proveedor</Table.Th><Table.Th>Estado</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>

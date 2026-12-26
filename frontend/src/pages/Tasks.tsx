@@ -4,7 +4,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { askText, BranchSelect, Empty, PageHeader, useAction } from '../components'
+import { askText, BranchSelect, CardTable, Empty, PageHeader, useAction } from '../components'
 import { fdate, fdatetime, ROLE_LABEL } from '../format'
 import { useSession } from '../session'
 import type { Role, Task } from '../types'
@@ -54,14 +54,14 @@ export default function Tasks() {
         actions={can('tasks.assign') && <Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)}>Asignar tarea</Button>} />
       <SegmentedControl mb="md" value={status} onChange={setStatus}
         data={[{ value: 'pending', label: 'Pendientes' }, { value: 'done', label: 'Para supervisar' }, { value: 'supervised', label: 'Supervisadas' }, { value: 'all', label: 'Todas' }]} />
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Tarea</Table.Th><Table.Th>Responsable</Table.Th><Table.Th>Vence</Table.Th><Table.Th>Estado</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(tasks.data ?? []).map((t) => (
               <Table.Tr key={t.id}>
                 <Table.Td><Text fw={500}>{t.title}</Text>{t.description && <Text size="sm" c="dimmed">{t.description}</Text>}
-                  {t.supervision_note && <Text size="sm" c="green.8">Supervisó {t.supervised_by} el {fdatetime(t.supervised_at)}: {t.supervision_note}</Text>}</Table.Td>
+                  {t.supervision_note && <Text size="sm" c="var(--good)">Supervisó {t.supervised_by} el {fdatetime(t.supervised_at)}: {t.supervision_note}</Text>}</Table.Td>
                 <Table.Td>{t.assigned_to}<Text size="xs" c="dimmed">{t.branch}</Text></Table.Td>
                 <Table.Td className="num">{fdate(t.due_on)}</Table.Td>
                 <Table.Td><Badge color={STATUS[t.status].color} variant="light">{STATUS[t.status].label}</Badge></Table.Td>
@@ -72,7 +72,7 @@ export default function Tasks() {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {tasks.data?.length === 0 && <Empty>No hay tareas en esta lista.</Empty>}
       </Paper>
       {creating && <NewTask onClose={() => setCreating(false)} />}

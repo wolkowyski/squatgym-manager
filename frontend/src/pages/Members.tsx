@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader } from '../components'
+import { BranchSelect, CardTable, Empty, PageHeader } from '../components'
 import { fdate, isoDay, money } from '../format'
 import { useSession } from '../session'
 import type { MemberRow, Page } from '../types'
@@ -46,13 +46,13 @@ export default function Members() {
       <PageHeader title="Socios" description="Buscá por apellido, nombre o DNI. La información es la misma en las dos sucursales."
         actions={can('members.write') && <Button leftSection={<IconPlus size={18} />} onClick={form.open}>Nuevo socio</Button>} />
       <Group mb="md" wrap="wrap">
-        <TextInput placeholder="Buscar socio" leftSection={<IconSearch size={16} />} value={q} w={280}
+        <TextInput placeholder="Buscar socio" aria-label="Buscar socio" leftSection={<IconSearch size={16} />} value={q} w={280}
           onChange={(e) => { setQ(e.currentTarget.value); setPage(1) }} />
         <BranchSelect allowAll value={branch} onChange={(v) => { setBranch(v); setPage(1) }} w={200} />
         <SegmentedControl value={estado} data={FILTERS} onChange={(v) => { setParams({ estado: v }); setPage(1) }} />
       </Group>
-      <Paper withBorder>
-        <Table>
+      <Paper>
+        <CardTable>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Socio</Table.Th><Table.Th>DNI</Table.Th><Table.Th>Actividad</Table.Th><Table.Th>Sucursal</Table.Th>
@@ -68,10 +68,10 @@ export default function Members() {
                 <Table.Td>{m.branch}</Table.Td>
                 <Table.Td className="num">
                   {m.status === 'inactive' ? <Text c="dimmed" size="sm">De baja</Text>
-                    : m.fee_up_to_date ? <Text c="green.8" size="sm">Al día</Text>
-                      : <Text c="plate.7" size="sm" fw={600}>Debe {money(m.debt)}</Text>}
+                    : m.fee_up_to_date ? <Text c="var(--good)" size="sm">Al día</Text>
+                      : <Text c="var(--bad)" size="sm" fw={600}>Debe {money(m.debt)}</Text>}
                 </Table.Td>
-                <Table.Td className="num" c={!m.medical_certificate_until || m.medical_certificate_until < today ? 'plate.7' : undefined}>
+                <Table.Td className="num" c={!m.medical_certificate_until || m.medical_certificate_until < today ? 'var(--bad)' : undefined}>
                   {m.medical_certificate_until ? fdate(m.medical_certificate_until) : 'No presentó'}
                 </Table.Td>
                 <Table.Td>
@@ -84,7 +84,7 @@ export default function Members() {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {data.isSuccess && rows.length === 0 && <Empty>No hay socios con esos filtros.</Empty>}
       </Paper>
       <Group justify="space-between" mt="md">

@@ -28,7 +28,7 @@ export default function Users() {
     <>
       <PageHeader title="Usuarios y roles" description="Cada rol ve solo las funciones que le corresponden."
         actions={<Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)}>Nuevo usuario</Button>} />
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Nombre</Table.Th><Table.Th>Usuario</Table.Th><Table.Th>Rol</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Activo</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>

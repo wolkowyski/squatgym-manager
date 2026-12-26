@@ -1,16 +1,16 @@
-import { ActionIcon, Box, Button, Group, Modal, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Modal, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
 import { DateInput, TimeInput } from '@mantine/dates'
 import { useDisclosure } from '@mantine/hooks'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { BranchSelect, PageHeader, useAction } from '../components'
 import { ftime, isoDay } from '../format'
 import { useSession } from '../session'
-import { activityColor } from '../theme'
+import { activityColor, PLATE } from '../theme'
 import type { Activity, ClassInfo } from '../types'
 
 type Teacher = { id: number; name: string; branch_id: number }
@@ -51,9 +51,72 @@ function NewClass({ onClose }: { onClose: () => void }) {
   )
 }
 
+const HOUR = 88  // pixels
+const at = (time: string) => Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60
+
+/** One class: its activity by color, who gives it, and how full it is. */
+function Block({ c, style }: { c: ClassInfo; style?: React.CSSProperties }) {
+  const cancelled = c.status === 'cancelled'
+  return (
+    <Link to={`/clases/${c.id}`} className={style ? 'week-block' : 'week-block in-list'}
+      style={{ '--activity': cancelled ? PLATE.steel : activityColor(c.activity.name), textDecoration: 'none', ...style } as React.CSSProperties}>
+      <Text fw={600} lh={1.2} td={cancelled ? 'line-through' : undefined} truncate>{c.activity.name}</Text>
+      <Text size="xs" truncate className="num">{ftime(c.start_time)}, {c.room}</Text>
+      <Text size="xs" truncate>{c.teacher_name ?? 'Sin profesor'}</Text>
+      {cancelled ? <Text size="xs" c="var(--bad)" fw={600}>Cancelada</Text> : (
+        <Group gap={6} wrap="nowrap" mt={3}>
+          <div style={{ flex: 1, height: 5, borderRadius: 3, background: 'color-mix(in srgb, var(--activity) 28%, transparent)' }}>
+            <div style={{ width: `${Math.min(100, (c.enrolled / c.capacity) * 100)}%`, height: 5, borderRadius: 3, background: 'var(--activity)' }} />
+          </div>
+          <Text size="xs" fw={600} lh={1} className="num">{c.enrolled}/{c.capacity}</Text>
+        </Group>
+      )}
+    </Link>
+  )
+}
+
+/** The week by hour, like the schedule on the wall. On a phone, a list by day. */
+function Week({ days, classes }: { days: dayjs.Dayjs[]; classes: ClassInfo[] }) {
+  // An hour more on each side: it shows if there is room before and after.
+  const first = Math.max(0, Math.floor(Math.min(...classes.map((c) => at(c.start_time)), 18)) - 1), last = Math.min(24, Math.ceil(Math.max(...classes.map((c) => at(c.end_time)), 20)) + 1)
+  const hours = Array.from({ length: last - first }, (_, i) => first + i)
+  const of = (d: dayjs.Dayjs) => classes.filter((c) => c.day === isoDay(d))
+  const isToday = (d: dayjs.Dayjs) => d.isSame(dayjs(), 'day')
+  return (
+    <>
+      <Box className="week" visibleFrom="md">
+        <span />
+        {days.map((d) => (
+          <Text key={d.format()} ta="center" pb="sm" fw={600} tt="capitalize" c={isToday(d) ? 'var(--bad)' : undefined}>{d.format('dddd D')}</Text>
+        ))}
+        <div>{hours.map((h) => <Text key={h} size="xs" c="var(--muted)" className="num" h={HOUR} mt={h === first ? -8 : 0} mb={h === first ? 8 : 0}>{h} h</Text>)}</div>
+        {days.map((d) => (
+          <div key={d.format()} style={{ position: 'relative', height: hours.length * HOUR, borderLeft: '1px solid var(--line)',
+            background: `${isToday(d) ? 'linear-gradient(color-mix(in srgb, var(--bad) 6%, transparent) 0 0),' : ''} repeating-linear-gradient(var(--line) 0 1px, transparent 1px ${HOUR}px)` }}>
+            {of(d).map((c) => {
+              // Two rooms at the same hour: each class takes its share of the width.
+              const together = of(d).filter((o) => at(o.start_time) < at(c.end_time) && at(o.end_time) > at(c.start_time)), wide = 100 / together.length
+              return <Block key={c.id} c={c} style={{ top: (at(c.start_time) - first) * HOUR + 2, height: (at(c.end_time) - at(c.start_time)) * HOUR - 3,
+                left: `calc(${together.indexOf(c) * wide}% + 3px)`, right: 'auto', width: `calc(${wide}% - 6px)` }} />
+            })}
+          </div>
+        ))}
+      </Box>
+      <Stack hiddenFrom="md" gap="md">
+        {days.map((d) => (
+          <div key={d.format()}>
+            <Text fw={600} tt="capitalize" mb={6} c={isToday(d) ? 'var(--bad)' : undefined}>{d.format('dddd D')}</Text>
+            <Stack gap={6}>{of(d).map((c) => <Block key={c.id} c={c} />)}</Stack>
+            {of(d).length === 0 && <Text size="sm" c="var(--muted)">Sin clases</Text>}
+          </div>
+        ))}
+      </Stack>
+    </>
+  )
+}
+
 export default function Classes() {
   const { me, can, branchId } = useSession()
-  const navigate = useNavigate()
   const isTeacher = me.role === 'teacher'
   const [week, setWeek] = useState(dayjs().startOf('week'))
   const [branch, setBranch] = useState<string | null>(String(branchId))
@@ -66,8 +129,6 @@ export default function Classes() {
       branch_id: isTeacher ? undefined : branch, mine: isTeacher || undefined,
     }),
   })
-  const byDay = (d: dayjs.Dayjs) => (data.data ?? []).filter((c) => c.day === isoDay(d.toDate()))
-
   return (
     <>
       <PageHeader title={isTeacher ? 'Mis clases' : 'Clases'}
@@ -82,42 +143,7 @@ export default function Classes() {
         </Group>
         {!isTeacher && <BranchSelect value={branch} onChange={setBranch} w={200} />}
       </Group>
-      <SimpleGrid cols={{ base: 1, sm: 3, lg: 7 }} spacing="xs">
-        {days.map((d) => {
-          const today = d.isSame(dayjs(), 'day')
-          return (
-            <Paper key={d.format()} withBorder p="xs" mih={160} bg={today ? 'white' : '#fafbfc'}
-              style={today ? { borderTop: '3px solid #C8102E' } : undefined}>
-              <Text fw={600} tt="capitalize" mb="xs" c={today ? 'plate.7' : undefined}>{d.format('dddd D')}</Text>
-              <Stack gap={6}>
-                {byDay(d).map((c) => {
-                  const color = activityColor[c.activity.name] ?? '#788497'
-                  const cancelled = c.status === 'cancelled'
-                  return (
-                    <UnstyledButton key={c.id} onClick={() => navigate(`/clases/${c.id}`)}
-                      style={{ borderLeft: `5px solid ${color}`, background: cancelled ? '#f1f1f1' : '#fff', borderRadius: 3, padding: '6px 8px',
-                        boxShadow: '0 0 0 1px #e4e6ea', opacity: cancelled ? 0.6 : 1 }}>
-                      <Text size="sm" fw={600} td={cancelled ? 'line-through' : undefined}>{ftime(c.start_time)} {c.activity.name}</Text>
-                      <Text size="xs" c="dimmed">{c.teacher_name ?? 'Sin profesor'}, {c.room}</Text>
-                      <Box mt={4}>
-                        {cancelled ? <Text size="xs" c="plate.7">Cancelada</Text> : (
-                          <Group gap={6} wrap="nowrap">
-                            <div style={{ flex: 1, height: 4, background: '#eef0f3', borderRadius: 2 }}>
-                              <div style={{ width: `${Math.min(100, (c.enrolled / c.capacity) * 100)}%`, height: 4, background: color, borderRadius: 2 }} />
-                            </div>
-                            <Text size="xs" className="num">{c.enrolled}/{c.capacity}</Text>
-                          </Group>
-                        )}
-                      </Box>
-                    </UnstyledButton>
-                  )
-                })}
-                {byDay(d).length === 0 && <Text size="xs" c="dimmed">Sin clases</Text>}
-              </Stack>
-            </Paper>
-          )
-        })}
-      </SimpleGrid>
+      <Paper p={{ base: 'sm', md: 'md' }}><Week days={days} classes={data.data ?? []} /></Paper>
       {creating && <NewClass onClose={create.close} />}
     </>
   )

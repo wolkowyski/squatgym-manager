@@ -1,6 +1,58 @@
+:root {
+  --page: #EEF1F4;
+  --line: #DDE2E8;
+  --track: #E6EAEE;
+  --muted: #556072;
+  --faint: #8A94A4;
+  --info: #1A52A6;
+  --ink: #1E2126;
+  --good: #1F7A47;
+  --good-soft: #E2F2E9;
+  --bad: #B80E2A;
+  --bad-soft: #FBE3E7;
+  --warn: #7D5F00;
+  --warn-soft: #FAF0CC;
+}
+
+/* The light tones of Mantine are too faint to read on these backgrounds. Twice :root, because Mantine adds its own
+ * after this file. */
+:root:root[data-mantine-color-scheme] {
+  --mantine-color-dimmed: var(--muted);
+  --mantine-color-anchor: var(--ink);
+  --mantine-color-placeholder: var(--faint);
+  --mantine-color-error: var(--bad);
+  --mantine-color-green-light: var(--good-soft);
+  --mantine-color-green-light-color: var(--good);
+  --mantine-color-red-light: var(--bad-soft);
+  --mantine-color-red-light-color: var(--bad);
+  --mantine-color-plate-light-color: var(--bad);
+  --mantine-color-yellow-light: var(--warn-soft);
+  --mantine-color-yellow-light-color: var(--warn);
+  --mantine-color-orange-light: var(--warn-soft);
+  --mantine-color-orange-light-color: var(--warn);
+  --mantine-color-blue-light-color: var(--info);
+  --mantine-color-gray-light-color: var(--muted);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --page: #131518;
+  --line: #2F343C;
+  --track: #2A2F37;
+  --muted: #A3ADBA;
+  --faint: #7A8491;
+  --info: #8DB8F7;
+  --ink: #ECEFF3;
+  --good: #67CF93;
+  --good-soft: #16301F;
+  --bad: #FF8494;
+  --bad-soft: #3B1920;
+  --warn: #F0C63A;
+  --warn-soft: #332B0F;
+}
+
 body {
-  background: #F3F5F7;
-  color: #2A2E35;
+  background: var(--page);
+  color: var(--ink);
 }
 
 /* Tabular figures for amounts, dates and counters. */
@@ -16,11 +68,154 @@ body {
   letter-spacing: -0.01em;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+.sentence::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---- shell ---- */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #C9CFD8;
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.nav-link:hover {
+  background: #2B3038;
+  color: #fff;
+}
+
+.nav-link[aria-current] {
+  background: #C8102E;
+  color: #fff;
+  font-weight: 600;
+}
+
+.nav-group + .nav-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #31363F;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 48em) {
+  .search-box {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+    margin-right: auto;
   }
+}
+
+.search-box:hover {
+  border-color: var(--muted);
+}
+
+/* Bottom bar of the portal on a phone. */
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 100%;
+}
+
+.tab-bar > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.tab-bar [aria-current] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+/* ---- the loaded bar ---- */
+.barbell-plate {
+  animation: load 520ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes load {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+/* ---- the week, by hour ---- */
+.week {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+}
+
+.week-block {
+  position: absolute;
+  inset-inline: 4px;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--activity) 20%, var(--mantine-color-body));
+  color: var(--ink);
+  text-align: left;
+}
+
+.week-block.in-list {
+  position: static;
+  display: block;
+  padding: 10px 12px;
+}
+
+.week-block:hover {
+  background: color-mix(in srgb, var(--activity) 32%, var(--mantine-color-body));
+}
+
+/* ---- the kiosk ---- */
+.product {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+}
+
+.product:hover {
+  border-color: var(--muted);
+}
+
+.product[data-chosen] {
+  border-color: #C8102E;
+  box-shadow: inset 0 0 0 1px #C8102E;
+}
+
+.product:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* On a phone, wide tables and filters scroll in their place instead of making the whole page wider. */
@@ -29,4 +224,47 @@ body {
   max-width: 100%;
   overflow-x: auto;
   flex-shrink: 0;  /* next to a text, the text wraps and the options stay whole */
+}
+
+/* The tables that people use standing up turn into cards: each cell shows the title of its column. */
+@media (max-width: 48em) {
+  .cards thead {
+    display: none;
+  }
+
+  .cards tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    padding: 14px;
+  }
+
+  .cards td {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+
+  .cards td:first-of-type {
+    grid-column: 1 / -1;
+    font-size: 17px;
+  }
+
+  .cards td:empty {
+    display: none;
+  }
+
+  .cards td:not(:first-of-type)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -18,10 +18,10 @@ export default function NotificationsPage() {
         ? 'Tus cuotas, la declaración de salud y los cambios en tus clases. Desde «Mi cuenta» elegís cómo recibirlos.'
         : 'Alertas automáticas (cuotas, certificados, stock, máquinas) y novedades de clases, turnos y tareas.'}
         actions={<Button variant="default" onClick={() => readAll.mutate(undefined)}>Marcar todos como leídos</Button>} />
-      <Paper withBorder>
+      <Paper>
         <Stack gap={0}>
           {(notes.data ?? []).map((n) => (
-            <div key={n.id} style={{ padding: '10px 16px', borderBottom: '1px solid #eef0f3', borderLeft: n.read ? '4px solid transparent' : '4px solid #C8102E' }}>
+            <div key={n.id} style={{ padding: '10px 16px', borderBottom: '1px solid var(--line)', borderLeft: n.read ? '4px solid transparent' : '4px solid #C8102E' }}>
               {n.link ? <Anchor component={Link} to={n.link} fw={n.read ? 400 : 600}>{n.title}</Anchor> : <Text fw={n.read ? 400 : 600}>{n.title}</Text>}
               {n.body && <Text size="sm">{n.body}</Text>}
               <Text size="xs" c="dimmed">{fdatetime(n.created_at)}</Text>

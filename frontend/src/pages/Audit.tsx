@@ -30,12 +30,12 @@ export default function Audit() {
     <>
       <PageHeader title="Auditoría" description="Registro de las acciones importantes: altas, cambios, anulaciones, ingresos y búsquedas." />
       <Group mb="md">
-        <Select placeholder="Qué" clearable value={entity} onChange={(v) => { setEntity(v); setPage(1) }} w={200}
+        <Select placeholder="Qué" aria-label="Qué" clearable value={entity} onChange={(v) => { setEntity(v); setPage(1) }} w={200}
           data={Object.entries(ENTITY_LABEL).map(([value, label]) => ({ value, label }))} />
-        <Select placeholder="Acción" clearable value={action} onChange={(v) => { setAction(v); setPage(1) }} w={220} searchable
+        <Select placeholder="Acción" aria-label="Acción" clearable value={action} onChange={(v) => { setAction(v); setPage(1) }} w={220} searchable
           data={Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))} />
       </Group>
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Usuario</Table.Th><Table.Th>Acción</Table.Th><Table.Th>Sobre</Table.Th><Table.Th>Detalle</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>

@@ -54,7 +54,7 @@ export default function Reports() {
             <Button variant="default" leftSection={<IconFileTypePdf size={18} />} onClick={() => api.download(`/reports/${kind}`, { ...filters, format: 'pdf' })}>PDF</Button>
           </Group>
           {r && (
-            <Paper withBorder>
+            <Paper>
               <Stack gap={0} p="md" pb="xs">
                 <Text className="display" fz={26}>{r.title}</Text>
                 <Text size="sm" c="dimmed">{r.subtitle}</Text>
@@ -78,7 +78,7 @@ export default function Reports() {
           )}
         </Tabs.Panel>
         <Tabs.Panel value="historial">
-          <Paper withBorder>
+          <Paper>
             <Table>
               <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Informe</Table.Th><Table.Th>Formato</Table.Th><Table.Th>Generó</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>

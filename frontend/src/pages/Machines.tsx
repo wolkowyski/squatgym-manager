@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader, useAction } from '../components'
+import { BranchSelect, CardTable, Empty, PageHeader, useAction } from '../components'
 import { fdate, fdatetime, MACHINE_STATUS } from '../format'
 import { useSession } from '../session'
 import type { Incident, Machine } from '../types'
@@ -82,8 +82,8 @@ export default function Machines() {
           <Tabs.Tab value="incidencias">Incidencias abiertas ({incidents.data?.length ?? 0})</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="equipos">
-          <Paper withBorder>
-            <Table>
+          <Paper>
+            <CardTable>
               <Table.Thead><Table.Tr><Table.Th>Código</Table.Th><Table.Th>Equipo</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Estado</Table.Th><Table.Th>Garantía</Table.Th><Table.Th>Próximo service</Table.Th><Table.Th ta="right">Incidencias</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {(machines.data ?? []).map((m) => (
@@ -92,18 +92,18 @@ export default function Machines() {
                     <Table.Td>{m.kind}<Text size="xs" c="dimmed">{[m.brand, m.model].filter(Boolean).join(' ')}</Text></Table.Td>
                     <Table.Td>{m.branch.name}</Table.Td>
                     <Table.Td><Badge color={MACHINE_STATUS[m.status].color} variant="light">{MACHINE_STATUS[m.status].label}</Badge></Table.Td>
-                    <Table.Td className="num" c={soon(m.warranty_until, 30) && !soon(m.warranty_until, -1) ? 'plate.7' : undefined}>{fdate(m.warranty_until)}</Table.Td>
-                    <Table.Td className="num" c={soon(m.next_service_on, 7) ? 'plate.7' : undefined}>{fdate(m.next_service_on)}</Table.Td>
+                    <Table.Td className="num" c={soon(m.warranty_until, 30) && !soon(m.warranty_until, -1) ? 'var(--bad)' : undefined}>{fdate(m.warranty_until)}</Table.Td>
+                    <Table.Td className="num" c={soon(m.next_service_on, 7) ? 'var(--bad)' : undefined}>{fdate(m.next_service_on)}</Table.Td>
                     <Table.Td ta="right" className="num">{m.open_incidents || ''}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
           </Paper>
         </Tabs.Panel>
         <Tabs.Panel value="incidencias">
-          <Paper withBorder>
-            <Table>
+          <Paper>
+            <CardTable>
               <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Máquina</Table.Th><Table.Th>Problema</Table.Th><Table.Th>Reportó</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {(incidents.data ?? []).map((i) => (
@@ -114,7 +114,7 @@ export default function Machines() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
             {incidents.data?.length === 0 && <Empty>No hay incidencias abiertas.</Empty>}
           </Paper>
         </Tabs.Panel>

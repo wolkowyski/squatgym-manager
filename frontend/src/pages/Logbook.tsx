@@ -35,7 +35,7 @@ function NewEntry() {
     .map((c) => ({ value: String(c.id), label: `${c.activity.name}, ${fdate(c.day)} ${ftime(c.start_time)}` }))
 
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack>
         <Text fw={600}>Registrar novedad</Text>
         <SegmentedControl data={KINDS.map(({ value, label }) => ({ value, label }))} value={kind} onChange={setKind} />
@@ -62,7 +62,7 @@ export default function Logbook() {
       <PageHeader title="Novedades" description="El libro de novedades de la sucursal: ausencias, incidentes y cambios de turno." />
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: can('logbook.write') ? 7 : 12 }}>
-          <Select placeholder="Todas" clearable w={220} mb="md" value={filter} onChange={setFilter} data={KINDS.map(({ value, label }) => ({ value, label }))} />
+          <Select placeholder="Todas" aria-label="Todas" clearable w={220} mb="md" value={filter} onChange={setFilter} data={KINDS.map(({ value, label }) => ({ value, label }))} />
           <Stack gap="sm">
             {(entries.data ?? []).map((e) => (
               <Paper key={e.id} withBorder p="md">

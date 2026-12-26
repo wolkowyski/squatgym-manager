@@ -1,7 +1,7 @@
-import { ActionIcon, Badge, Button, Checkbox, Grid, Group, Modal, NumberInput, Paper, Select, SimpleGrid, Stack, Table, Tabs,
-  Text, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Badge, Button, Checkbox, Grid, Group, Modal, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Tabs,
+  Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { IconMinus, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconBarbell, IconBottle, IconBox, IconMinus, IconPlus, IconShirt, IconTrash, type Icon } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError } from '../api'
@@ -12,6 +12,8 @@ import type { CouponCheck, Movement, Product, StockRow } from '../types'
 import Coupons from './Coupons'
 import Restock from './Restock'
 
+const CATEGORY_ICON: Record<string, Icon> = { drink: IconBottle, clothing: IconShirt, supplement: IconBarbell, other: IconBox }
+
 /** RSW 6.1.2 / 6.1.3: sale at the front desk; stock is discounted in the same transaction. */
 function Sale() {
   const { branchId, branches } = useSession()
@@ -21,7 +23,9 @@ function Sale() {
   const [code, setCode] = useState('')
   const [coupon, setCoupon] = useState<CouponCheck | null>(null)
   const [couponError, setCouponError] = useState<string | null>(null)
+  const [category, setCategory] = useState('')
   const rows = stock.data ?? []
+  const categories = [...new Set(rows.map((r) => r.category))]
   const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ row: rows.find((r) => r.product_id === Number(id))!, quantity: q }))
   const total = items.reduce((s, i) => s + Number(i.row.price) * i.quantity, 0)
   const sell = useAction(() => api.post<{ reference: string; total: string }>('/stock/sales', {
@@ -43,19 +47,27 @@ function Sale() {
   return (
     <Grid gap="lg">
       <Grid.Col span={{ base: 12, md: 8 }}>
-        <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-          {rows.map((r) => (
-            <UnstyledButton key={r.product_id} onClick={() => add(r.product_id, 1, r.quantity)} disabled={r.quantity === 0}
-              style={{ background: '#fff', border: '1px solid #e4e6ea', borderRadius: 4, padding: 12, opacity: r.quantity === 0 ? 0.5 : 1 }}>
-              <Text fw={600} lh={1.2}>{r.product}</Text>
-              <Text className="display num" fz={24} mt={4}>{money(r.price)}</Text>
-              <Text size="xs" c={r.low ? 'plate.7' : 'dimmed'}>{r.quantity} en {branches.find((b) => b.id === branchId)?.name}</Text>
-            </UnstyledButton>
-          ))}
+        <SegmentedControl mb="md" value={category} onChange={setCategory} aria-label="Tipo de producto"
+          data={[{ value: '', label: 'Todo' }, ...categories.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]} />
+        <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
+          {rows.filter((r) => !category || r.category === category).map((r) => {
+            const Mark = CATEGORY_ICON[r.category] ?? IconBox, chosen = cart[r.product_id] ?? 0
+            return (
+              <UnstyledButton key={r.product_id} className="product" data-chosen={chosen > 0 || undefined} disabled={r.quantity === 0} onClick={() => add(r.product_id, 1, r.quantity)}>
+                <ThemeIcon size={46} variant="light" color="gray" radius="md"><Mark size={26} stroke={1.5} /></ThemeIcon>
+                <div>
+                  <Text fw={600} lh={1.25}>{r.product}</Text>
+                  <Text size="sm" c={r.low ? 'var(--bad)' : 'var(--muted)'} className="num">{r.quantity === 0 ? 'Sin stock' : `${r.low ? 'Quedan' : 'Hay'} ${r.quantity}`} en {branches.find((b) => b.id === branchId)?.name}</Text>
+                </div>
+                <Text className="display num" fz={28} style={{ gridColumn: '1 / -1' }} mt={6}>{money(r.price)}</Text>
+                {chosen > 0 && <Badge size="xl" circle pos="absolute" top={10} right={10}>{chosen}</Badge>}
+              </UnstyledButton>
+            )
+          })}
         </SimpleGrid>
       </Grid.Col>
       <Grid.Col span={{ base: 12, md: 4 }}>
-        <Paper withBorder p="md" pos="sticky" top={80}>
+        <Paper p="md" pos="sticky" top={80}>
           <Text fw={600} mb="sm">Venta</Text>
           {items.length === 0 && <Text size="sm" c="dimmed">Tocá un producto para agregarlo.</Text>}
           <Stack gap={6}>
@@ -79,8 +91,8 @@ function Sale() {
           </Group>
           {coupon && (
             <Group justify="space-between" mt="xs">
-              <Text size="sm" c="green.8">{coupon.code}: {coupon.description}</Text>
-              <Text size="sm" c="green.8" className="num">− {money(coupon.discount)}</Text>
+              <Text size="sm" c="var(--good)">{coupon.code}: {coupon.description}</Text>
+              <Text size="sm" c="var(--good)" className="num">− {money(coupon.discount)}</Text>
             </Group>
           )}
           <Group justify="space-between" mt="md">
@@ -109,7 +121,7 @@ function StockTable() {
         <BranchSelect allowAll value={branch} onChange={setBranch} w={220} />
         <Checkbox label="Solo stock bajo o por vencer" checked={alerts} onChange={(e) => setAlerts(e.currentTarget.checked)} />
       </Group>
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Producto</Table.Th><Table.Th>Categoría</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th ta="right">Cantidad</Table.Th><Table.Th>Vence</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
@@ -121,7 +133,7 @@ function StockTable() {
                 <Table.Td ta="right" className="num">
                   <Group gap={6} justify="flex-end">{r.low && <Badge color="red" variant="light" size="sm">Stock bajo</Badge>}{r.quantity}</Group>
                 </Table.Td>
-                <Table.Td className="num" c={r.expiring ? 'plate.7' : undefined}>{fdate(r.expires_on)}</Table.Td>
+                <Table.Td className="num" c={r.expiring ? 'var(--bad)' : undefined}>{fdate(r.expires_on)}</Table.Td>
                 <Table.Td ta="right">
                   {can('stock.write') && (
                     <Group gap={4} justify="flex-end" wrap="nowrap">
@@ -174,17 +186,17 @@ function Movements() {
     <>
       <Group mb="md">
         <BranchSelect allowAll value={branch} onChange={setBranch} w={220} />
-        <Select placeholder="Tipo de movimiento" clearable value={kind} onChange={setKind} w={240}
+        <Select placeholder="Tipo de movimiento" aria-label="Tipo de movimiento" clearable value={kind} onChange={setKind} w={240}
           data={Object.entries(MOVEMENT_LABEL).map(([value, label]) => ({ value, label }))} />
       </Group>
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Movimiento</Table.Th><Table.Th>Producto</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th ta="right">Cantidad</Table.Th><Table.Th>Socio</Table.Th><Table.Th>Responsable</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(data.data ?? []).map((m) => (
               <Table.Tr key={m.id}>
                 <Table.Td className="num">{fdatetime(m.at)}</Table.Td><Table.Td>{MOVEMENT_LABEL[m.kind]}</Table.Td><Table.Td>{m.product}</Table.Td>
-                <Table.Td>{m.branch}</Table.Td><Table.Td ta="right" className="num" c={m.quantity < 0 ? 'plate.7' : 'green.8'}>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</Table.Td>
+                <Table.Td>{m.branch}</Table.Td><Table.Td ta="right" className="num" c={m.quantity < 0 ? 'var(--bad)' : 'var(--good)'}>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</Table.Td>
                 <Table.Td>{m.member_name ?? ''}</Table.Td><Table.Td>{m.user}</Table.Td>
               </Table.Tr>
             ))}
@@ -204,7 +216,7 @@ function Products() {
   return (
     <>
       {can('stock.write') && <Button mb="md" leftSection={<IconPlus size={16} />} onClick={() => setEditing({ category: 'drink', min_stock: 5, perishable: false })}>Nuevo producto</Button>}
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Producto</Table.Th><Table.Th>Categoría</Table.Th><Table.Th ta="right">Precio</Table.Th><Table.Th ta="right">Stock mínimo</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>

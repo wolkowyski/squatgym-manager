@@ -9,7 +9,13 @@ import { useSession } from '../session'
 import type { Account, Payment } from '../types'
 
 /** RSW 3.1.1: registers the payment of one month. Suggests the oldest month owed. */
-export default function PaymentModal({ memberId, opened, onClose }: { memberId?: number; opened: boolean; onClose: () => void }) {
+export default function PaymentModal({ memberId, opened, onClose, onPaid }: {
+  memberId?: number
+  opened: boolean
+  onClose: () => void
+  /** Instead of opening the receipt, which stays in the page of the member. */
+  onPaid?: () => void
+}) {
   const { branchId } = useSession()
   const [member, setMember] = useState<number | null>(memberId ?? null)
   const [period, setPeriod] = useState<string | null>(null)
@@ -31,7 +37,7 @@ export default function PaymentModal({ memberId, opened, onClose }: { memberId?:
   }), {
     success: (p) => `Pago de ${fperiod(p.period)} registrado`,
     invalidate: [['payments'], ['account'], ['member'], ['members']],
-    onSuccess: (p) => { onClose(); api.download(`/payments/${p.id}/receipt`, undefined, true) },
+    onSuccess: (p) => { onClose(); if (onPaid) onPaid(); else api.download(`/payments/${p.id}/receipt`, undefined, true) },
   })
   const owed = account.data ? [...account.data.fees.overdue, ...account.data.fees.pending] : []
 
@@ -40,7 +46,7 @@ export default function PaymentModal({ memberId, opened, onClose }: { memberId?:
       <Stack>
         {!memberId && <MemberPicker value={member} onChange={(id) => setMember(id)} required />}
         {account.data && (
-          <Text size="sm" c={owed.length ? 'plate.7' : 'dimmed'}>
+          <Text size="sm" c={owed.length ? 'var(--bad)' : 'dimmed'}>
             {owed.length ? `Adeuda: ${owed.map(fperiod).join(', ')}` : 'No adeuda meses: el pago adelanta un mes.'}
           </Text>
         )}
@@ -55,7 +61,7 @@ export default function PaymentModal({ memberId, opened, onClose }: { memberId?:
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>Cancelar</Button>
           <Button onClick={() => pay.mutate(undefined)} loading={pay.isPending} disabled={!member || !period || !method}>
-            Registrar y ver comprobante
+            {onPaid ? 'Registrar pago' : 'Registrar y ver comprobante'}
           </Button>
         </Group>
       </Stack>

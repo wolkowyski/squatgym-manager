@@ -67,7 +67,7 @@ export default function MachinePage() {
       </Group>
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 4 }}>
-          <Paper withBorder p="lg">
+          <Paper p="lg">
             <Stack gap="sm">
               <div><Text size="sm" c="dimmed">Compra</Text><Text>{fdate(m.purchased_on)}</Text></div>
               <div><Text size="sm" c="dimmed">Garantía hasta</Text><Text>{fdate(m.warranty_until)}</Text></div>
@@ -79,20 +79,20 @@ export default function MachinePage() {
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 8 }}>
-          <Paper withBorder p="md" mb="lg">
+          <Paper p="md" mb="lg">
             <Text fw={600} mb="sm">Incidencias</Text>
             {incidents.length === 0 && <Empty>Sin incidencias registradas.</Empty>}
             <Timeline bulletSize={14} lineWidth={2} color="plate">
               {incidents.map((i) => (
                 <Timeline.Item key={i.id} title={i.description} color={i.resolved ? 'green' : 'plate'}>
                   <Text size="sm" c="dimmed">{fdatetime(i.reported_at)}, reportó {i.reported_by}</Text>
-                  {i.resolved ? <Text size="sm" c="green.8">Resuelta el {fdate(i.resolved_at)}: {i.resolution}</Text>
+                  {i.resolved ? <Text size="sm" c="var(--good)">Resuelta el {fdate(i.resolved_at)}: {i.resolution}</Text>
                     : can('machines.write') && <Button mt={4} size="compact-xs" variant="light" onClick={() => askResolve(i)}>Resolver</Button>}
                 </Timeline.Item>
               ))}
             </Timeline>
           </Paper>
-          <Paper withBorder>
+          <Paper>
             <Table>
               <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Mantenimiento</Table.Th><Table.Th>Realizó</Table.Th><Table.Th ta="right">Costo</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>

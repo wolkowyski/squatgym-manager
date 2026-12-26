@@ -27,7 +27,7 @@ export default function Account() {
       {me.must_change_password && <Alert color="yellow" mb="lg">Estás usando una contraseña temporal. Cambiala antes de seguir.</Alert>}
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder p="lg">
+          <Paper p="lg">
             <Title order={3} mb="md">Cambiar contraseña</Title>
             <Stack>
               <PasswordInput label="Contraseña actual" value={current} onChange={(e) => setCurrent(e.currentTarget.value)} />
@@ -38,7 +38,7 @@ export default function Account() {
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
-          <Paper withBorder p="lg">
+          <Paper p="lg">
             <Title order={3} mb="md">Avisos</Title>
             <Stack>
               <Switch label="Ver avisos en el sistema" checked={me.preferences.in_app} onChange={(e) => prefs.mutate({ ...me.preferences, in_app: e.currentTarget.checked })} />

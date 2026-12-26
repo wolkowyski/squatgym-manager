@@ -30,7 +30,7 @@ export default function Messages() {
       <PageHeader title="Mensajes" description="Avisos a socios y personal: cambios de horario, eventos, recordatorios de cuota." />
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 5 }}>
-          <Paper withBorder p="md">
+          <Paper p="md">
             <Stack>
               <SegmentedControl value={v.channel} onChange={(c) => setV({ ...v, channel: c })}
                 data={[{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Correo' }, { value: 'system', label: 'Sistema' }]} />

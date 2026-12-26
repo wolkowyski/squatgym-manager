@@ -63,7 +63,7 @@ export default function Coupons() {
   return (
     <Stack>
       {writer && <Button leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)} w="fit-content">Nuevo cupón</Button>}
-      <Paper withBorder>
+      <Paper>
         <Table>
           <Table.Thead><Table.Tr><Table.Th>Código</Table.Th><Table.Th>Descuento</Table.Th><Table.Th>Vigencia</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th ta="right">Usos</Table.Th><Table.Th ta="right">Descontado</Table.Th><Table.Th>Estado</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>

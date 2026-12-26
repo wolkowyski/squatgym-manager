@@ -1,4 +1,4 @@
-import { Badge, Button, Grid, Group, List, Paper, Stack, Tabs, Text, Title } from '@mantine/core'
+import { Badge, Box, Button, Grid, Group, List, Paper, Stack, Tabs, Text, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { useQuery } from '@tanstack/react-query'
@@ -6,6 +6,7 @@ import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import { AccountStateBadge, useAction } from '../components'
 import { fdate, fperiod, money } from '../format'
+import Months from '../Months'
 import { useSession } from '../session'
 import type { MemberDetail } from '../types'
 import MemberForm from './MemberForm'
@@ -17,8 +18,8 @@ function Summary({ d }: { d: MemberDetail }) {
   const owed = d.fees.overdue
   return (
     <>
-      <Paper p="lg" style={{ background: d.access.allowed ? '#e7f4ec' : '#fbe7ea', borderLeft: `6px solid ${d.access.allowed ? '#2E8B57' : '#C8102E'}` }}>
-        <Text className="display" fz={34} c={d.access.allowed ? 'green.9' : 'plate.8'}>
+      <Paper p="lg" bg={d.access.allowed ? 'var(--good-soft)' : 'var(--bad-soft)'}>
+        <Text className="display" fz={34} c={d.access.allowed ? 'var(--good)' : 'var(--bad)'}>
           {d.access.allowed ? 'Habilitado para ingresar' : 'No puede ingresar'}
         </Text>
         {(d.access.blocks.length > 0 || d.access.warnings.length > 0) && (
@@ -28,16 +29,17 @@ function Summary({ d }: { d: MemberDetail }) {
         )}
       </Paper>
       {d.member.status === 'active' && (
-        <Paper withBorder p="lg" mt="md">
+        <Paper p="lg" mt="md">
           <Group justify="space-between">
             <Text size="sm" c="dimmed">Deuda</Text>
             <AccountStateBadge state={d.account_state} size="sm" />
           </Group>
-          <Text className="display num" fz={44} c={owed.length ? 'plate.7' : 'green.8'}>{money(d.fees.debt)}</Text>
+          <Text className="display num" fz={44} c={owed.length ? 'var(--bad)' : 'var(--good)'}>{money(d.fees.debt)}</Text>
           <Text size="sm" c="dimmed" mt={4}>
             {owed.length ? `Meses vencidos: ${owed.map(fperiod).join(', ')}` : d.fees.paid_until ? `Pagó hasta ${fperiod(d.fees.paid_until)}` : 'Sin pagos todavía'}
           </Text>
           {d.fees.next_due && <Text size="sm" c="dimmed">Próximo vencimiento: {fdate(d.fees.next_due)}</Text>}
+          <Box mt="lg"><Months months={d.months} /></Box>
           {d.account_state.name === 'Moroso' && d.account_state.allows_entry && d.account_state.last_day_allowed && (
             <Text size="sm" fw={600} mt={4}>Puede ingresar hasta el {fdate(d.account_state.last_day_allowed)}</Text>
           )}
@@ -111,7 +113,7 @@ export default function MemberPage() {
               <Tabs.Tab value="datos">Datos</Tabs.Tab>
               {can('payments.read') && <Tabs.Tab value="pagos">Pagos</Tabs.Tab>}
               {can('checkins.read') && <Tabs.Tab value="asistencia">Asistencia</Tabs.Tab>}
-              <Tabs.Tab value="salud" c={d.health_declaration?.flagged.length ? 'plate.7' : undefined}>Salud</Tabs.Tab>
+              <Tabs.Tab value="salud" c={d.health_declaration?.flagged.length ? 'var(--bad)' : undefined}>Salud</Tabs.Tab>
               <Tabs.Tab value="documentos">Documentos ({d.documents.length})</Tabs.Tab>
               <Tabs.Tab value="historial">Historial</Tabs.Tab>
             </Tabs.List>

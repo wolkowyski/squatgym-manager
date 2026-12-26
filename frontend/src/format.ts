@@ -7,6 +7,9 @@ dayjs.locale('es')
 const moneyFormat = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 })
 
 export const money = (value: string | number | null | undefined) => moneyFormat.format(Number(value ?? 0))
+/** Without the cents, for big figures: the exact amount is in the reports. */
+export const pesos = (value: string | number) => money(Math.round(Number(value))).replace(/,00$/, '')
+export const percent = (value: number) => `${value.toLocaleString('es-AR')} %`
 export const fdate = (value: string | null | undefined) => (value ? dayjs(value).format('DD/MM/YYYY') : '—')
 export const fdatetime = (value: string | null | undefined) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '—')
 export const fperiod = (value: string) => {
@@ -48,8 +51,9 @@ export const MOVEMENT_LABEL: Record<string, string> = {
   adjustment: 'Ajuste',
 }
 
-export const INTENSITY: Record<Intensity, { label: string; color: string }> = {
-  low: { label: 'Baja', color: 'green' }, medium: { label: 'Media', color: 'yellow' }, high: { label: 'Alta', color: 'red' },
+export const INTENSITY: Record<Intensity, { label: string; color: string; ink: string }> = {
+  low: { label: 'Baja', color: 'green', ink: 'var(--good)' }, medium: { label: 'Media', color: 'yellow', ink: 'var(--warn)' },
+  high: { label: 'Alta', color: 'red', ink: 'var(--bad)' },
 }
 
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']

@@ -27,7 +27,7 @@ const formatExpiry = (value: string) => {
 /** Steps 1 to 3: the fees that are overdue and the total. */
 function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
   return (
-    <Paper withBorder p="lg" maw={640}>
+    <Paper p="lg" maw={640}>
       <Group justify="space-between" mb="md">
         <Title order={3}>{a.member_name}</Title>
         <AccountStateBadge state={a.account_state} />
@@ -44,7 +44,7 @@ function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
           </Table>
           <Group justify="space-between" mt="md">
             <Text fw={600}>Total a pagar</Text>
-            <Text className="display num" fz={36} c="plate.7">{money(a.amount_due)}</Text>
+            <Text className="display num" fz={36} c="var(--bad)">{money(a.amount_due)}</Text>
           </Group>
           <Button mt="md" size="md" onClick={onNext}>Continuar con el pago</Button>
         </>
@@ -61,8 +61,8 @@ function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
 /** Step 14: what was paid, with its receipts. */
 function Approved({ result }: { result: PortalPaymentResult }) {
   return (
-    <Paper withBorder p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
-      <Text className="display" fz={36} c="green.9">Pago aprobado</Text>
+    <Paper p="lg" maw={640} style={{ borderLeft: '6px solid #2E8B57' }}>
+      <Text className="display" fz={36} c="var(--good)">Pago aprobado</Text>
       <AccountStateBadge state={result.account_state} />
       <SimpleGrid cols={2} mt="md" spacing="xs" style={{ gridTemplateColumns: '140px 1fr' }}>
         <Text c="dimmed" size="sm">Importe</Text><Text className="num">{money(result.amount)}</Text>
@@ -128,7 +128,7 @@ export default function PortalPay() {
       {step === 1 && (
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 7 }}>
-            <Paper withBorder p="lg">
+            <Paper p="lg">
               <Radio.Group label="Medio de pago" value={method} onChange={(v) => setMethod(v as Method)} mb="lg">
                 <SimpleGrid cols={{ base: 1, xs: 2 }} mt="xs" spacing="xs">
                   {METHODS.map((m) => (

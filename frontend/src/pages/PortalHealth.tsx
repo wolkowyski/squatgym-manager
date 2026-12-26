@@ -9,7 +9,7 @@ import type { HealthDeclaration, HealthForm } from '../types'
 
 function Current({ declaration: current, onEdit }: { declaration: HealthDeclaration; onEdit: () => void }) {
   return (
-    <Paper withBorder p="lg" maw={720}>
+    <Paper p="lg" maw={720}>
       <Alert color="green" title="Declaración vigente">
         La completaste el {fdate(current.submitted_at)} y vale hasta el {fdate(current.valid_until)}.
       </Alert>
@@ -74,7 +74,7 @@ export default function PortalHealth() {
       <PageHeader title="Declaración jurada de salud" description="La completás una vez por año. Ayuda a que los profesores sepan qué tener en cuenta cuando entrenás." />
       {current && !showForm && <Current declaration={current} onEdit={() => setEditing(true)} />}
       {showForm && (
-        <Paper withBorder p="lg" maw={720}>
+        <Paper p="lg" maw={720}>
           {current?.expired && <Alert color="yellow" mb="md">Tu declaración venció el {fdate(current.valid_until)}. Completá una nueva.</Alert>}
           {submit.error && <Alert color="red" mb="md" title="Revisá la declaración">{submit.error.message}</Alert>}
           <Stack gap="sm">

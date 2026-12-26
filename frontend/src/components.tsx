@@ -1,9 +1,9 @@
-import { Badge, Button, Group, Select, Stack, Text, Textarea, Title, type SelectProps } from '@mantine/core'
+import { Badge, Button, Group, Select, Stack, Table, Text, Textarea, Title, type SelectProps } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from './api'
 import { useSession } from './session'
 import type { AccountState, MemberRow, Page } from './types'
@@ -13,11 +13,22 @@ export function PageHeader({ title, description, actions }: { title: string; des
     <Group justify="space-between" align="flex-end" mb="lg" wrap="wrap">
       <Stack gap={2}>
         <Title order={1}>{title}</Title>
-        {description && <Text c="dimmed" maw={680}>{description}</Text>}
+        {description && <Text c="dimmed" maw={680} className="sentence">{description}</Text>}
       </Stack>
       {actions && <Group gap="sm">{actions}</Group>}
     </Group>
   )
+}
+
+/** A table that turns into cards on a phone (see .cards in global.css). Each cell takes the title of its column, so
+ * the pages write the table once. */
+export function CardTable({ children }: { children: ReactNode }) {
+  const table = useRef<HTMLTableElement>(null)
+  useEffect(() => {
+    const titles = [...table.current!.querySelectorAll('thead th')].map((th) => th.textContent ?? '')
+    table.current!.querySelectorAll('tbody tr').forEach((row) => [...row.children].forEach((cell, i) => { (cell as HTMLElement).dataset.label = titles[i] }))
+  })
+  return <Table ref={table} className="cards">{children}</Table>
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -70,7 +81,7 @@ export function BranchSelect(props: Omit<SelectProps, 'data'> & { allowAll?: boo
   const { allowAll, ...rest } = props
   const data = [...(allowAll ? [{ value: '', label: 'Todas las sucursales' }] : []),
     ...branches.map((b) => ({ value: String(b.id), label: b.name }))]
-  return <Select data={data} allowDeselect={false} {...rest} />
+  return <Select data={data} allowDeselect={false} aria-label={rest.label ? undefined : 'Sucursal'} {...rest} />
 }
 
 /** Searches members by name or DNI. */

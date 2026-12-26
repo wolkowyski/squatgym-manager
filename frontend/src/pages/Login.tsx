@@ -37,20 +37,31 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0} mih="100vh">
-      <Box bg="iron.9" p={{ base: 'xl', md: 56 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <Group gap="sm"><Plate size={34} /><Text className="display" fz={30} c="white">SquatGym</Text></Group>
-        <Stack gap="lg" my="xl">
-          <Text className="display" c="white" fz={{ base: 48, md: 72 }} maw={520}>
+      <Box bg={PLATE.iron} p={{ base: 'xl', md: 56 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>
+        <Group gap="sm"><Plate size={38} ring={PLATE.iron} /><Text className="display" fz={32} c="white">SquatGym</Text></Group>
+        <Box my="xl">
+          <Text className="display" c="white" fz={{ base: 50, md: 84 }} maw={560} lh={0.95}>
             Dos sucursales, una sola planilla.
           </Text>
-          <Text c="#c6cbd3" fz="lg" maw={460}>
+          <Text c="#C9CFD8" fz="lg" maw={470} mt="lg">
             Socios, cuotas, ingreso, clases, kiosco y máquinas de French y de Laprida, en el mismo sistema.
           </Text>
-          <Group gap={10} aria-hidden="true">
-            {[PLATE.red, PLATE.blue, PLATE.yellow, PLATE.green].map((c, i) => <Plate key={c} size={64 - i * 10} color={c} ring="#2A2E35" />)}
-          </Group>
-        </Stack>
-        <Text c="#8a94a4" size="sm">
+          {/* A bar loaded with the four plates that identify the activities. It goes off the edge, like a real one. */}
+          <Box visibleFrom="sm" mt={56} mr={-120} aria-hidden="true">
+            <svg viewBox="0 0 620 170" style={{ width: '100%', display: 'block' }}>
+              <rect x="0" y="78" width="620" height="14" rx="7" fill="#A5ADBA" />
+              <rect x="150" y="68" width="16" height="34" rx="3" fill="#C6CBD3" />
+              {[[PLATE.red, 170, 60], [PLATE.blue, 146, 50], [PLATE.yellow, 116, 42], [PLATE.green, 88, 34]].reduce<{ x: number; plates: React.ReactNode[] }>(({ x, plates }, [color, tall, wide]) => ({
+                x: x + Number(wide) + 7,
+                plates: [...plates, <g key={color} className="barbell-plate" style={{ '--from': '90px', animationDelay: `${plates.length * 110}ms` } as React.CSSProperties}>
+                  <rect x={x} y={85 - Number(tall) / 2} width={wide} height={tall} rx={9} fill={String(color)} />
+                  <rect x={x + Number(wide) - 8} y={95 - Number(tall) / 2} width={8} height={Number(tall) - 20} rx={3} fill="#000" opacity={0.16} />
+                </g>],
+              }), { x: 172, plates: [] }).plates}
+            </svg>
+          </Box>
+        </Box>
+        <Text c="#8A94A4" size="sm">
           Implementación de la ERS del TPI de Análisis de Sistemas de Información (UTN FRRe). Escenario y datos ficticios.
         </Text>
       </Box>
@@ -67,7 +78,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         </form>
 
         {health.data?.demo && (
-          <Paper withBorder p="md" mt="md">
+          <Paper p="md" mt="md">
             <Text fw={600} mb={4}>Usuarios de prueba</Text>
             <Text size="sm" c="dimmed" mb="sm">Todos usan la contraseña <b>squatgym</b>. Elegí uno para completar el formulario.</Text>
             <Stack gap={4}>

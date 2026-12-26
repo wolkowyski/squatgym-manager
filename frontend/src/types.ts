@@ -75,10 +75,13 @@ export interface MemberRow {
 
 export interface DocumentInfo { id: number; kind: string; filename: string; content_type: string; size: number; uploaded_at: string }
 
+export interface Month { period: string; state: 'paid' | 'overdue' | 'pending' | 'none' }
+
 export interface MemberDetail {
   member: Member
   fees: Fees
   account_state: AccountState
+  months: Month[]
   access: Access
   portal_username: string | null
   health_declaration: HealthDeclaration | null
@@ -107,7 +110,12 @@ export interface Account { member_id: number; member_name: string; monthly_fee: 
 
 // Member portal (CU "Consultar Estado de Cuenta" and "Realizar Pago")
 export interface PortalAccount {
+  member_id: number
   member_name: string
+  dni: string
+  joined_on: string
+  access: { allowed: boolean; blocks: string[]; warnings: string[] }
+  months: Month[]
   activity: string
   monthly_fee: string
   branch: string
@@ -319,14 +327,19 @@ export interface BranchKpis {
   machines_out_of_service: number
 }
 
+/** The same figures in the period of the same length that came before. */
+export type BranchBefore = Pick<BranchKpis, 'branch_id' | 'fee_income' | 'sales_income' | 'checkins' | 'blocked_checkins' | 'class_occupancy'>
+
 export interface Dashboard {
   since: string
   until: string
   branches: BranchKpis[]
+  before: BranchBefore[]
+  hourly_checkins: { weekday: number; hour: number; entries: number }[]
   daily_checkins: Record<string, string | number>[]
   income_by_month: { period: string; fees: number; sales: number }[]
   top_products: { product: string; units: number; income: number }[]
-  members_by_activity: { activity: string; members: number }[]
+  members_by_activity: { branch_id: number; activity: string; members: number }[]
 }
 
 export interface Report { kind: string; title: string; subtitle: string; columns: string[]; rows: (string | number)[][]; totals: (string | number)[] | null; emphasis: number[] }
@@ -369,6 +382,7 @@ export interface PortalClass {
   status: 'scheduled' | 'done' | 'cancelled'
   cancel_reason: string | null
   i_am_enrolled: boolean
+  can_enroll: boolean
   plan_name: string | null
 }
 export interface PortalAttendance {
