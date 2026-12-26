@@ -33,6 +33,7 @@ flowchart LR
         UC14[Novedades, pedidos de reposición y control de jornadas · diseño 2026]
         UC15[Planificar sus clases · prototipo 2026]
         UC16[Crear cupones y aplicarlos en la venta · TPI 1 2026]
+        UC17[Contar el stock y ver las ventas por turno · TPI 1 2026]
     end
 
     S --- UC1 & UC2 & UC3 & UC7 & UC10
@@ -42,9 +43,9 @@ flowchart LR
     E --- UC1 & UC3 & UC4 & UC6 & UC7 & UC8 & UC9 & UC11
     G --- UC9 & UC11 & UC4
     So --- UC13
-    E --- UC14 & UC16
+    E --- UC14 & UC16 & UC17
     P --- UC15
-    S --- UC16
+    S --- UC16 & UC17
     UC12 -.- G & E & S & A & P & M
 ```
 
@@ -147,6 +148,7 @@ Están implementadas en [`backend/app/services/fees.py`](../backend/app/services
 - Se adeuda cada mes desde el último alta. Una reinscripción después de una baja empieza un período nuevo, así que no se cobran los meses en que estuvo de baja.
 - El primer mes vence el día del alta, si ese día es posterior al día de vencimiento habitual.
 - Un mes está **vencido** cuando pasó su vencimiento y no tiene un pago válido. Con un mes vencido, la cuenta pasa a *Moroso* (patrón State, [`services/account.py`](../backend/app/services/account.py)). El ingreso se bloquea cuando la mora supera `DEBT_GRACE_DAYS`. Ese plazo vale 0 por defecto, así que cualquier mes vencido bloquea el ingreso, como pide la ERS.
+- Un mes vencido se cobra con el recargo de `LATE_FEE_PERCENT`, que vale 0 si no se configura. La deuda, el pago en recepción y el del portal usan el mismo importe; los pagos ya hechos no cambian.
 - Un pago anulado no cuenta. Para corregirlo, se anula y se registra de nuevo, así queda el historial (RSW 3.1.4).
 - El día es el de Argentina aunque el servidor corra en otra zona horaria: la conexión a la base usa `TIMEZONE`, y un pago de las 22 h del último día del mes cuenta en ese mes.
 - La base de datos garantiza un solo pago válido por socio y período, con un índice único parcial (`WHERE NOT voided`). Esto también evita el doble envío del mismo pago.

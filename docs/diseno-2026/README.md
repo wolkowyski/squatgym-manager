@@ -16,7 +16,7 @@ Esta carpeta guarda las dos entregas con sus fuentes editables y muestra dónde 
 
 **Prototipo navegable:** las pantallas HTML del TPI 1 están en [wolkowyski/SquatGym](https://github.com/wolkowyski/SquatGym). Es un fork del [repositorio original](https://github.com/badercain2/SquatGym) que conserva el historial de cada integrante. Sigue publicado en <https://squatgym.netlify.app/>.
 
-Usuarios de prueba de la aplicación: todos con la contraseña `squatgym` (ver el [README principal](../../README.md#usuarios-de-prueba)).
+Usuarios de prueba de la aplicación: todos con la contraseña `squatgym` (ver el [README principal](../../README.es.md#-instalación)).
 
 ---
 
