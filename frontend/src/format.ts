@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 import 'dayjs/locale/es'
-import type { Role } from './types'
+import type { Intensity, Role } from './types'
 
 dayjs.locale('es')
 
@@ -26,6 +26,9 @@ export const ROLE_LABEL: Record<Role, string> = {
   member: 'Socio',
 }
 
+/** The roles of the staff. A member gets access to the portal from their own page. */
+export const STAFF_ROLES = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'member')
+
 export const METHOD_LABEL: Record<string, string> = {
   cash: 'Efectivo', transfer: 'Transferencia', debit: 'Débito', credit: 'Crédito', mercadopago: 'Mercado Pago',
 }
@@ -43,6 +46,10 @@ export const MACHINE_STATUS: Record<string, { label: string; color: string }> = 
 export const MOVEMENT_LABEL: Record<string, string> = {
   purchase: 'Ingreso', sale: 'Venta', transfer_out: 'Transferencia enviada', transfer_in: 'Transferencia recibida',
   adjustment: 'Ajuste',
+}
+
+export const INTENSITY: Record<Intensity, { label: string; color: string }> = {
+  low: { label: 'Baja', color: 'green' }, medium: { label: 'Media', color: 'yellow' }, high: { label: 'Alta', color: 'red' },
 }
 
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']

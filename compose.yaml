@@ -1,5 +1,6 @@
 # docker compose up            ->  http://localhost:8000  (app + API + PostgreSQL with demo data)
 #   uses the published image from GHCR; `docker compose up --build` builds it from this checkout.
+#   PORT changes the port, if another program already uses 8000.
 services:
   db:
     image: postgres:16-alpine
@@ -8,7 +9,7 @@ services:
       POSTGRES_PASSWORD: squatgym
       POSTGRES_DB: squatgym
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,10 +26,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://squatgym:squatgym@db:5432/squatgym
-      JWT_SECRET: solo-para-desarrollo-local
+      DEMO_MODE: "true"    # public test users and secret: for real data, set it to false and give a JWT_SECRET
       SEED_DEMO: "true"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${PORT:-8000}:8000"   # only this computer: the passwords of the demo are public
 
 volumes:
   pgdata:

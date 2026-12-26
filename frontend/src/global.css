@@ -22,3 +22,10 @@ body {
     animation: none !important;
   }
 }
+
+/* On a phone, wide tables and filters scroll in their place instead of making the whole page wider. */
+.mantine-Paper-root:has(> table),
+.mantine-SegmentedControl-root {
+  max-width: 100%;
+  overflow-x: auto;
+}

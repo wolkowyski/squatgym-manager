@@ -238,7 +238,7 @@ function Products() {
 }
 
 export default function StockPage() {
-  const { can } = useSession()
+  const { can, branchId } = useSession()
   return (
     <>
       <PageHeader title="Kiosco y stock" description="Ventas de bebidas, suplementos e indumentaria, y el stock de cada sucursal." />
@@ -251,7 +251,8 @@ export default function StockPage() {
           <Tabs.Tab value="movimientos">Movimientos</Tabs.Tab>
           <Tabs.Tab value="productos">Productos</Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel value="venta"><Sale /></Tabs.Panel>
+        {/* Another branch has other units: the sale starts again. */}
+        <Tabs.Panel value="venta"><Sale key={branchId} /></Tabs.Panel>
         <Tabs.Panel value="stock"><StockTable /></Tabs.Panel>
         <Tabs.Panel value="reposicion"><Restock /></Tabs.Panel>
         <Tabs.Panel value="cupones"><Coupons /></Tabs.Panel>

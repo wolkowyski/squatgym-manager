@@ -433,7 +433,7 @@ export interface ClassPlan {
   teacher_id: number
   teacher_name: string
   updated_at: string
-  items: { position: number; exercise_id: number; exercise: string; duration_min: number; sets: number; intensity: string }[]
+  items: { position: number; exercise_id: number; exercise: string; duration_min: number; sets: number; intensity: Intensity }[]
   total_minutes: number
   upcoming_classes: number
 }

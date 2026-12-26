@@ -17,14 +17,14 @@ Manager = Annotated[User, Depends(require('users.manage'))]
 FIELDS = ['username', 'full_name', 'role', 'branch_id', 'employee_id', 'is_active']
 
 
-def _guard(actor: User, role: Role | None) -> None:
-    # A branch manager cannot create or promote users to management.
+def _guard(actor: User, role: Role) -> None:
+    """Called with the role the account has and with the one it is going to have."""
     if actor.role != Role.MANAGER and role == Role.MANAGER:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo gerencia puede asignar el rol de gerencia')
+        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Solo gerencia puede administrar cuentas de gerencia')
     # Portal accounts belong to a member, so they are created from the member's page.
     if role == Role.MEMBER:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            'El acceso de un socio se crea desde su ficha (Dar acceso al portal)')
+                            'El acceso de un socio se administra desde su ficha (Dar acceso al portal)')
 
 
 @router.get('/users', response_model=list[UserOut])
@@ -48,10 +48,10 @@ def create_user(body: UserCreate, db: DB, actor: Manager):
 
 @router.patch('/users/{user_id}', response_model=UserOut)
 def update_user(user_id: int, body: UserUpdate, db: DB, actor: Manager):
-    user = get_or_404(db, User, user_id, 'Usuario')
-    if user.role == Role.MEMBER:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'El acceso de un socio se administra desde su ficha')
-    _guard(actor, body.role or (user.role if user.role == Role.MANAGER else None))
+    user = get_or_404(db, User, user_id, 'el usuario')
+    _guard(actor, user.role)
+    if body.role:
+        _guard(actor, body.role)
     before = audit.snapshot(user, FIELDS)
     for key, value in body.model_dump(exclude_unset=True).items():
         setattr(user, key, value)
@@ -63,7 +63,7 @@ def update_user(user_id: int, body: UserUpdate, db: DB, actor: Manager):
 @router.post('/users/{user_id}/reset-password', response_model=TemporaryPassword)
 def reset_password(user_id: int, db: DB, actor: Manager):
     """RSW 10.1.5: generates a temporary password that must be changed at the next login."""
-    user = get_or_404(db, User, user_id, 'Usuario')
+    user = get_or_404(db, User, user_id, 'el usuario')
     _guard(actor, user.role)
     temporary = secrets.token_urlsafe(9)
     user.password_hash = hash_password(temporary)

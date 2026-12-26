@@ -2,11 +2,12 @@ import { Anchor, Badge, Button, Group, Pagination, Paper, SegmentedControl, Tabl
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { IconPlus, IconSearch } from '@tabler/icons-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { BranchSelect, Empty, PageHeader } from '../components'
-import { fdate, money } from '../format'
+import { fdate, isoDay, money } from '../format'
 import { useSession } from '../session'
 import type { MemberRow, Page } from '../types'
 import MemberForm from './MemberForm'
@@ -38,6 +39,7 @@ export default function Members() {
     placeholderData: keepPreviousData,
   })
   const rows = data.data?.items ?? []
+  const today = isoDay(dayjs())  // on its last day the certificate still counts
 
   return (
     <>
@@ -69,7 +71,7 @@ export default function Members() {
                     : m.fee_up_to_date ? <Text c="green.8" size="sm">Al día</Text>
                       : <Text c="plate.7" size="sm" fw={600}>Debe {money(m.debt)}</Text>}
                 </Table.Td>
-                <Table.Td className="num" c={!m.medical_certificate_until || new Date(m.medical_certificate_until) < new Date() ? 'plate.7' : undefined}>
+                <Table.Td className="num" c={!m.medical_certificate_until || m.medical_certificate_until < today ? 'plate.7' : undefined}>
                   {m.medical_certificate_until ? fdate(m.medical_certificate_until) : 'No presentó'}
                 </Table.Td>
                 <Table.Td>

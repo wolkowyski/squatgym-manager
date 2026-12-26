@@ -9,7 +9,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 
 **Rutas:**
 - **API:** prefijo `/api`, en [`backend/app/routers`](../backend/app/routers). La documentación interactiva está en `/docs`.
-- **Pruebas:** en [`backend/tests`](../backend/tests). `test_api` es [test_api.py](../backend/tests/test_api.py), `test_fees` es [test_fees.py](../backend/tests/test_fees.py) y `test_concurrency` es [test_concurrency.py](../backend/tests/test_concurrency.py).
+- **Pruebas:** en [`backend/tests`](../backend/tests). `test_api` es [test_api.py](../backend/tests/test_api.py), `test_fees` es [test_fees.py](../backend/tests/test_fees.py) y `test_concurrency` es [test_concurrency.py](../backend/tests/test_concurrency.py). Los casos límite (medianoche, permisos cruzados, datos inválidos, stock en cero) están en [test_edge_cases.py](../backend/tests/test_edge_cases.py).
 
 ## RU1: Gestión de socios
 
@@ -77,7 +77,7 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 
 | RSW | Requisito | Estado | Implementación | Prueba |
 |---|---|---|---|---|
-| 6.1.1 | Productos, precios, stock y vencimiento | ✅ | `/products`, `/stock`, `POST /stock/purchases` | No |
+| 6.1.1 | Productos, precios, stock y vencimiento | ✅ | `/products`, `/stock`, `POST /stock/purchases` | `test_new_units_do_not_keep_the_expiry_date_…` |
 | 6.1.2 | Ventas internas | ✅ | `POST /stock/sales`, pantalla *Vender* | `test_rsw_6_1_2_sale_updates_stock` |
 | 6.1.3 | Actualizar el stock automáticamente | ✅ | En la misma transacción, con `SELECT … FOR UPDATE` | `test_two_sales_of_the_last_unit` |
 | 6.1.4 | Transferencias entre sucursales | ✅ | `POST /stock/transfers` (origen, destino y responsable) | `test_rsw_6_1_4_transfer_between_branches` |
@@ -125,11 +125,11 @@ Cada requisito de software (RSW) de la [ERS](tpi-2025) aparece con dónde se imp
 
 | RSW | Requisito | Estado | Implementación | Prueba |
 |---|---|---|---|---|
-| 10.1.1 | Crear, modificar y desactivar usuarios con rol | ✅ | `/users` (el encargado no puede crear cuentas de gerencia) | `test_rsw_10_1_1_users_and_10_1_5_…` |
+| 10.1.1 | Crear, modificar y desactivar usuarios con rol | ✅ | `/users` (el encargado no puede crear ni modificar cuentas de gerencia) | `test_rsw_10_1_1_users_and_10_1_5_…` |
 | 10.1.2 | Restringir según el rol | ✅ | [`permissions.py`](../backend/app/permissions.py) en la API y en el menú | `test_rnf_1_6_roles_restrict_functions` |
 | 10.1.3 | Supervisar tareas y dejar constancia | ✅ | `/tasks`: asignar, completar y supervisar con observación | `test_rsw_10_1_3_task_supervision` |
 | 10.1.4 | Auditar la gestión de usuarios | ✅ | Acciones sobre `user` | No |
-| 10.1.5 | Recuperar y cambiar contraseñas | ✅ | Cambio propio y blanqueo con contraseña temporal | `test_rsw_10_1_1_…`, `test_change_password_and_preferences` |
+| 10.1.5 | Recuperar y cambiar contraseñas | ✅ | Cambio propio y blanqueo con contraseña temporal; los dos cierran las sesiones abiertas | `test_rsw_10_1_1_…`, `test_change_password_and_preferences` |
 
 ## RU12: Automatización y formularios digitales
 

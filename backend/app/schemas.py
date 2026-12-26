@@ -3,7 +3,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from .models import ClassStatus, MachineStatus, MemberStatus, MovementKind, Role, TaskStatus
 
@@ -13,13 +13,17 @@ Money = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 PaymentMethod = Literal['cash', 'transfer', 'debit', 'credit', 'mercadopago']
 
 
+def _staff(role: Role) -> Role:
+    if role == Role.MEMBER:
+        raise ValueError('un socio no es parte del personal')
+    return role
+
+
+Job = Annotated[Role, AfterValidator(_staff)]
+
+
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
-
-class Ref(ORM):
-    id: int
-    name: str
 
 
 # ---- auth / users -----------------------------------------------------------
@@ -491,7 +495,7 @@ class EmployeeBase(BaseModel):
     first_name: Name
     last_name: Name
     dni: Dni
-    job: Role
+    job: Job
     branch_id: int
     phone: str | None = None
     email: EmailStr | None = None
@@ -501,7 +505,7 @@ class EmployeeBase(BaseModel):
 class EmployeeUpdate(BaseModel):
     first_name: Name | None = None
     last_name: Name | None = None
-    job: Role | None = None
+    job: Job | None = None
     branch_id: int | None = None
     phone: str | None = None
     email: EmailStr | None = None

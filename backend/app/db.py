@@ -12,7 +12,10 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+# With the time zone of the gym in the connection, func.date() and date_trunc() cut the days where the gym does, and
+# the times read from the database print as local ones. The server usually runs in UTC.
+engine = create_engine(get_settings().database_url, pool_pre_ping=True,
+                       connect_args={'options': f'-c timezone={get_settings().timezone}'})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

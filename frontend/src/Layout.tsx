@@ -91,6 +91,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isMember = me.role === 'member'
   const items = isMember ? MEMBER_NAV : NAV.filter((item) => !item.permission || can(item.permission))
 
+  const branchPicker = !isMember && branches.length > 1 && (
+    <SegmentedControl size="xs" value={String(branchId)} onChange={(v) => setBranchId(Number(v))}
+      data={branches.map((b) => ({ value: String(b.id), label: b.name }))} />
+  )
+
   return (
     <AppShell header={{ height: 60 }} navbar={{ width: 236, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding="lg">
       <AppShell.Header px="md" style={{ borderBottom: `3px solid ${PLATE.red}` }}>
@@ -101,11 +106,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             <Text className="display" fz={26} c="iron.9">SquatGym</Text>
           </Group>
           <Group gap="md" wrap="nowrap">
-            {!isMember && branches.length > 1 && (
+            {branchPicker && (
               <Group gap={6} visibleFrom="xs" wrap="nowrap">
                 <Text size="sm" c="dimmed">Sucursal</Text>
-                <SegmentedControl size="xs" value={String(branchId)} onChange={(v) => setBranchId(Number(v))}
-                  data={branches.map((b) => ({ value: String(b.id), label: b.name }))} />
+                {branchPicker}
               </Group>
             )}
             <NotificationBell />
@@ -128,6 +132,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </AppShell.Header>
 
       <AppShell.Navbar p="sm" bg="iron.9" style={{ borderRight: 0 }}>
+        {/* The header of a phone has no room for it. */}
+        {branchPicker && <AppShell.Section hiddenFrom="xs" mb="sm">{branchPicker}</AppShell.Section>}
         <AppShell.Section grow component={ScrollArea}>
           {items.map(({ to, label, icon: Icon }) => {
             const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to)

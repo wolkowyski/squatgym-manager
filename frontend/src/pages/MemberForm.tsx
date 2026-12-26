@@ -4,7 +4,7 @@ import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { BranchSelect, useAction } from '../components'
-import { isoDay, money } from '../format'
+import { money } from '../format'
 import { useSession } from '../session'
 import type { Activity, Member, MemberDetail } from '../types'
 
@@ -12,13 +12,13 @@ interface Values {
   first_name: string
   last_name: string
   dni: string
-  birth_date: Date | null
+  birth_date: string | null
   phone: string
   email: string
   address: string
   activity_id: string | null
   branch_id: string
-  medical_certificate_until: Date | null
+  medical_certificate_until: string | null
   notes: string
 }
 
@@ -31,14 +31,13 @@ export default function MemberForm({ member, opened, onClose, onSaved }: {
 }) {
   const { branchId } = useSession()
   const activities = useQuery({ queryKey: ['activities'], queryFn: () => api.get<Activity[]>('/activities') })
+  const text = (key: 'first_name' | 'last_name' | 'dni' | 'phone' | 'email' | 'address' | 'notes') => member?.[key] ?? ''
   const form = useForm<Values>({
     initialValues: {
-      first_name: member?.first_name ?? '', last_name: member?.last_name ?? '', dni: member?.dni ?? '',
-      birth_date: member?.birth_date ? new Date(member.birth_date + 'T00:00') : null, phone: member?.phone ?? '',
-      email: member?.email ?? '', address: member?.address ?? '',
+      first_name: text('first_name'), last_name: text('last_name'), dni: text('dni'), phone: text('phone'), email: text('email'),
+      address: text('address'), notes: text('notes'), birth_date: member?.birth_date ?? null,
+      medical_certificate_until: member?.medical_certificate_until ?? null,
       activity_id: member ? String(member.activity.id) : null, branch_id: String(member?.branch.id ?? branchId),
-      medical_certificate_until: member?.medical_certificate_until ? new Date(member.medical_certificate_until + 'T00:00') : null,
-      notes: member?.notes ?? '',
     },
     validate: {
       first_name: (v) => (v.trim() ? null : 'Completá el nombre'),
@@ -51,8 +50,6 @@ export default function MemberForm({ member, opened, onClose, onSaved }: {
   const save = useAction((values: Values) => {
     const body = {
       ...values, activity_id: Number(values.activity_id), branch_id: Number(values.branch_id),
-      birth_date: values.birth_date ? isoDay(values.birth_date) : null,
-      medical_certificate_until: values.medical_certificate_until ? isoDay(values.medical_certificate_until) : null,
       email: values.email || null, phone: values.phone || null, address: values.address || null, notes: values.notes || null,
     }
     return member ? api.patch<MemberDetail>(`/members/${member.id}`, body) : api.post<MemberDetail>('/members', body)
