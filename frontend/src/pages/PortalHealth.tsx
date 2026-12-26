@@ -7,6 +7,25 @@ import { fdate } from '../format'
 import { useSession } from '../session'
 import type { HealthDeclaration, HealthForm } from '../types'
 
+function Current({ declaration: current, onEdit }: { declaration: HealthDeclaration; onEdit: () => void }) {
+  return (
+    <Paper withBorder p="lg" maw={720}>
+      <Alert color="green" title="Declaración vigente">
+        La completaste el {fdate(current.submitted_at)} y vale hasta el {fdate(current.valid_until)}.
+      </Alert>
+      {current.flagged.length > 0 ? (
+        <Stack gap={4} mt="md">
+          <Text fw={600}>Informaste:</Text>
+          {current.flagged.map((f) => <Text key={f} size="sm">• {f}</Text>)}
+          {current.details && <Text size="sm" mt={4}>{current.details}</Text>}
+        </Stack>
+      ) : <Text mt="md">No informaste ninguna condición de salud.</Text>}
+      <Text size="sm" mt="md">Contacto de emergencia: {current.emergency_contact}, {current.emergency_phone}</Text>
+      <Button variant="light" mt="lg" onClick={onEdit}>Actualizar la declaración</Button>
+    </Paper>
+  )
+}
+
 /** CU "Completar Declaración Jurada de Salud" (2026 design, actor Alumno). */
 export default function PortalHealth() {
   const { me } = useSession()
@@ -53,22 +72,7 @@ export default function PortalHealth() {
   return (
     <>
       <PageHeader title="Declaración jurada de salud" description="La completás una vez por año. Ayuda a que los profesores sepan qué tener en cuenta cuando entrenás." />
-      {current && !showForm && (
-        <Paper withBorder p="lg" maw={720}>
-          <Alert color="green" title="Declaración vigente">
-            La completaste el {fdate(current.submitted_at)} y vale hasta el {fdate(current.valid_until)}.
-          </Alert>
-          {current.flagged.length > 0 ? (
-            <Stack gap={4} mt="md">
-              <Text fw={600}>Informaste:</Text>
-              {current.flagged.map((f) => <Text key={f} size="sm">• {f}</Text>)}
-              {current.details && <Text size="sm" mt={4}>{current.details}</Text>}
-            </Stack>
-          ) : <Text mt="md">No informaste ninguna condición de salud.</Text>}
-          <Text size="sm" mt="md">Contacto de emergencia: {current.emergency_contact}, {current.emergency_phone}</Text>
-          <Button variant="light" mt="lg" onClick={() => setEditing(true)}>Actualizar la declaración</Button>
-        </Paper>
-      )}
+      {current && !showForm && <Current declaration={current} onEdit={() => setEditing(true)} />}
       {showForm && (
         <Paper withBorder p="lg" maw={720}>
           {current?.expired && <Alert color="yellow" mb="md">Tu declaración venció el {fdate(current.valid_until)}. Completá una nueva.</Alert>}

@@ -1,11 +1,10 @@
 import { Badge, Button, Group, Modal, Paper, SegmentedControl, Select, Stack, Table, Text, Textarea, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { modals } from '@mantine/modals'
 import { IconPlus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader, useAction } from '../components'
+import { askText, BranchSelect, Empty, PageHeader, useAction } from '../components'
 import { fdate, fdatetime, ROLE_LABEL } from '../format'
 import { useSession } from '../session'
 import type { Role, Task } from '../types'
@@ -47,14 +46,8 @@ export default function Tasks() {
   const done = useAction((id: number) => api.post(`/tasks/${id}/done`), { success: 'Tarea completada', invalidate: [['tasks']] })
   const supervise = useAction(({ id, note }: { id: number; note: string }) => api.post(`/tasks/${id}/supervise`, { note }),
     { success: 'Supervisión registrada', invalidate: [['tasks']] })
-  const askSupervise = (t: Task) => {
-    let note = ''
-    modals.openConfirmModal({
-      title: `Supervisar: ${t.title}`, labels: { confirm: 'Registrar supervisión', cancel: 'Volver' },
-      children: <Textarea label="Observación" onChange={(e) => { note = e.currentTarget.value }} />,
-      onConfirm: () => supervise.mutate({ id: t.id, note }),
-    })
-  }
+  const askSupervise = (t: Task) => askText({ title: `Supervisar: ${t.title}`, label: 'Observación', confirm: 'Registrar supervisión', optional: true },
+    (note) => supervise.mutate({ id: t.id, note }))
   return (
     <>
       <PageHeader title="Tareas" description={can('tasks.assign') ? 'Tareas del personal y la constancia de su supervisión.' : 'Las tareas que te asignaron.'}

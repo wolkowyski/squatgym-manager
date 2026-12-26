@@ -4,13 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
 import { Empty, PageHeader, useAction } from '../components'
-import { fdatetime } from '../format'
+import { fdatetime, INTENSITY } from '../format'
 import { useSession } from '../session'
 import type { ClassPlan, Exercise, Intensity } from '../types'
 
-export const INTENSITY: Record<Intensity, { label: string; color: string }> = {
-  low: { label: 'Baja', color: 'green' }, medium: { label: 'Media', color: 'yellow' }, high: { label: 'Alta', color: 'red' },
-}
 const INTENSITY_OPTIONS = Object.entries(INTENSITY).map(([value, { label }]) => ({ value, label }))
 
 type Line = { exercise_id: number; duration_min: number; sets: number; intensity: Intensity }
@@ -21,7 +18,7 @@ function PlanEditor({ plan, catalog, onClose }: { plan?: ClassPlan; catalog: Exe
   const { me } = useSession()
   const [name, setName] = useState(plan?.name ?? '')
   const [teacher, setTeacher] = useState<string | null>(plan ? String(plan.teacher_id) : null)
-  const [lines, setLines] = useState<Line[]>(plan?.items.map(({ exercise_id, duration_min, sets, intensity }) => ({ exercise_id, duration_min, sets, intensity: intensity as Intensity })) ?? [])
+  const [lines, setLines] = useState<Line[]>(plan?.items.map(({ exercise_id, duration_min, sets, intensity }) => ({ exercise_id, duration_min, sets, intensity })) ?? [])
   const [adding, setAdding] = useState<string | null>(null)
   const teachers = useQuery({ queryKey: ['teachers'], queryFn: () => api.get<{ id: number; name: string }[]>('/teachers'), enabled: me.role !== 'teacher' })
   const byId = new Map(catalog.map((e) => [e.id, e]))

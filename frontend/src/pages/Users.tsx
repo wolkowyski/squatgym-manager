@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
 import { BranchSelect, PageHeader, useAction } from '../components'
-import { ROLE_LABEL } from '../format'
+import { ROLE_LABEL, STAFF_ROLES } from '../format'
 import { useSession } from '../session'
-import type { Role, UserAccount } from '../types'
+import type { UserAccount } from '../types'
 
 /** RU10: user accounts and roles. */
 export default function Users() {
@@ -15,7 +15,7 @@ export default function Users() {
   const [creating, setCreating] = useState(false)
   const [v, setV] = useState({ username: '', full_name: '', role: 'secretary' as string | null, branch_id: '1' as string | null, password: '' })
   const users = useQuery({ queryKey: ['users'], queryFn: () => api.get<UserAccount[]>('/users') })
-  const roles = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => me.role === 'manager' || r !== 'manager').map((r) => ({ value: r, label: ROLE_LABEL[r] }))
+  const roles = STAFF_ROLES.filter((r) => me.role === 'manager' || r !== 'manager').map((r) => ({ value: r, label: ROLE_LABEL[r] }))
   const create = useAction(() => api.post('/users', { ...v, branch_id: v.branch_id ? Number(v.branch_id) : null }),
     { success: 'Usuario creado; deberá cambiar la contraseña al entrar', invalidate: [['users']], onSuccess: () => setCreating(false) })
   const update = useAction(({ id, ...body }: { id: number; is_active?: boolean; role?: string }) => api.patch(`/users/${id}`, body), { success: 'Usuario actualizado', invalidate: [['users']] })
