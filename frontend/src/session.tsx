@@ -24,7 +24,7 @@ export function useSession(): Session {
 
 export function SessionProvider({ me, children }: { me: Me; children: ReactNode }) {
   const queryClient = useQueryClient()
-  const branches = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/branches') })
+  const branches = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/branches'), enabled: !me.must_change_password })
   const [branchId, setBranch] = useState<number>(() => Number(localStorage.getItem(BRANCH_KEY)) || me.branch_id || 1)
   const setBranchId = useCallback((id: number) => {
     localStorage.setItem(BRANCH_KEY, String(id))

@@ -160,7 +160,16 @@ Una venta se registra y la otra recibe un aviso claro: cada venta bloquea el sto
 
 La semana muestra qué tan llena está cada clase. El profesor marca quién vino y prepara los ejercicios. Si falta el profesor, la lista dice quién está libre a esa hora, y los socios que tenían lugar reciben un aviso de cualquier cambio.
 
-<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Once&nbsp;informes</b></td><td>Asistencia, pagos, morosos, ventas, personal y más, en Excel o PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Avisos</b></td><td>Cuotas y certificados por vencer, socios que dejaron de venir, stock bajo, garantías y máquinas que se rompen seguido.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Buscador</b></td><td>Ctrl+K encuentra un socio o una pantalla desde cualquier lado, con o sin acentos.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Auditoría</b></td><td>Quién cambió qué, con el valor de antes y el de después.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/themes-dark.svg"><img src="docs/img/icons/themes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Claro&nbsp;y&nbsp;oscuro</b></td><td>Sigue al sistema, en la computadora y en el teléfono.</td></tr></table>
+### ¿Se puede cambiar cómo se ve?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
+  <img src="docs/img/looks.webp" alt="La misma pantalla en los seis temas: petróleo, hierro con rojo, tiza con el menú claro, azul marino, goma con amarillo y bronce" width="100%">
+</picture>
+
+Cada persona elige uno de seis temas, claro u oscuro, y su navegador lo recuerda. *Petróleo* sale del prototipo del grupo y *Hierro* es el original. El rojo de lo que está mal y los colores de las actividades no cambian en ninguno.
+
+<table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Once&nbsp;informes</b></td><td>Asistencia, pagos, morosos, ventas, personal y más, en Excel o PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Avisos</b></td><td>Cuotas y certificados por vencer, socios que dejaron de venir, stock bajo, garantías y máquinas que se rompen seguido.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Buscador</b></td><td>Ctrl+K encuentra un socio o una pantalla desde cualquier lado, con o sin acentos.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Auditoría</b></td><td>Quién cambió qué, con el valor de antes y el de después.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/lock-dark.svg"><img src="docs/img/icons/lock-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Contraseñas</b></td><td>Después de cinco incorrectas hay que esperar, y con una temporal solo se puede cambiarla.</td></tr></table>
 
 <details>
 <summary><b>Un socio, una máquina y el tema oscuro</b></summary>
@@ -250,9 +259,7 @@ Los requisitos se escribieron antes que el código, en tres trabajos de la facul
 - **No mueve plata.** El banco es simulado: la `4242 4242 4242 4242` se aprueba y la `4000 0000 0000 9995` no tiene fondos. Solo se guardan los últimos cuatro dígitos.
 - **No manda mensajes de verdad.** WhatsApp y el correo van a una bandeja con sus destinatarios.
 - **No hay demo en línea.** Está lista para Render, pero hoy la forma de probarla es Docker.
-- **No frena a quien prueba contraseñas.** Antes de abrirla a internet, eso hay que resolverlo delante de la aplicación.
 - **Un encargado puede cambiar clases y personal de las dos sucursales.** Sus informes, pedidos y novedades son solo de la suya.
-- **La web no tiene pruebas automáticas.** Las reglas se prueban en la API; las pantallas se revisaron a mano y con un script, en computadora y en teléfono.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/dev-dark.svg"><img src="docs/img/icons/dev-light.svg" alt="" width="26" align="absmiddle"></picture> Contribuir
 
@@ -272,7 +279,7 @@ npm ci
 npm run dev                             # la web, en el puerto 5173
 ```
 
-`python -m pytest` corre 143 pruebas contra un PostgreSQL real en unos 12 segundos: cada requisito, cada rol, las horas cerca de la medianoche y los pedidos que llegan juntos. `ruff check .` y `npm run lint` limitan además el tamaño de las funciones. GitHub Actions repite todo, construye la imagen y espera a que responda.
+`python -m pytest` corre 150 pruebas contra un PostgreSQL real en unos 12 segundos: cada requisito, cada rol, las horas cerca de la medianoche y los pedidos que llegan juntos. `npm run test:pages` abre cada pantalla con cada rol, en computadora y en teléfono, y las principales con cada tema: falla si algo se rompe, no entra o cuesta leerlo. `ruff check .` y `npm run lint` limitan además el tamaño de las funciones. GitHub Actions repite todo, construye la imagen y espera a que responda.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/license-dark.svg"><img src="docs/img/icons/license-light.svg" alt="" width="26" align="absmiddle"></picture> Licencia
 

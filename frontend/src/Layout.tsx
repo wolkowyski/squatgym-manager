@@ -1,18 +1,18 @@
-import { ActionIcon, AppShell, Avatar, Badge, Box, Burger, Group, Indicator, Menu, Popover, ScrollArea, SegmentedControl, Stack, Text,
+import { ActionIcon, AppShell, Avatar, Box, Burger, Group, Indicator, Menu, Popover, ScrollArea, SegmentedControl, Stack, Text,
   UnstyledButton, useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconCreditCard, IconClipboardList, IconDoorEnter, IconDots, IconHeartbeat, IconHelp,
-  IconHistory, IconHome, IconId, IconLogout, IconMessage, IconMoon, IconNotebook, IconReceipt2, IconSettings, IconSun, IconTool, IconUserShield,
+  IconHistory, IconHome, IconId, IconLogout, IconMessage, IconMoon, IconNotebook, IconPalette, IconReceipt2, IconSettings, IconSun, IconTool, IconUserShield,
   IconUsers, IconUsersGroup, type Icon } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import { fdatetime, ROLE_LABEL } from './format'
+import LookPicker from './Looks'
 import Plate from './Plate'
 import Search from './Search'
 import { useSession } from './session'
-import { PLATE } from './theme'
 import type { Notification } from './types'
 
 interface Item { to: string; label: string; icon: Icon; permission?: string; short?: string }
@@ -92,6 +92,17 @@ function NotificationBell() {
   )
 }
 
+function LookMenu() {
+  return (
+    <Popover width={330} position="bottom-end" shadow="md">
+      <Popover.Target>
+        <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Cambiar la apariencia" visibleFrom="sm"><IconPalette size={20} /></ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown><LookPicker /></Popover.Dropdown>
+    </Popover>
+  )
+}
+
 function ThemeButton() {
   const { setColorScheme } = useMantineColorScheme()
   const isDark = useComputedColorScheme('light') === 'dark'
@@ -119,13 +130,14 @@ export default function Layout({ children }: { children: ReactNode }) {
           {isMember ? <Text className="display" fz={26} hiddenFrom="sm">SquatGym</Text> : <Search pages={groups.flat()} />}
           <Box flex={1} visibleFrom="sm" />
           <Group gap={6} wrap="nowrap">
+            <LookMenu />
             <ThemeButton />
             <NotificationBell />
             <Menu position="bottom-end" width={230}>
               <Menu.Target>
                 <UnstyledButton aria-label="Menú de usuario">
                   <Group gap={10} wrap="nowrap">
-                    <Avatar name={me.full_name} color="petrol" radius="xl" size={34} />
+                    <Avatar name={me.full_name} color="action" radius="xl" size={34} />
                     <Stack gap={0} visibleFrom="md">
                       <Text size="sm" fw={600} lh={1.2}>{me.full_name}</Text>
                       <Text size="xs" c="var(--muted)" lh={1.3}>{ROLE_LABEL[me.role]}</Text>
@@ -136,6 +148,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Menu.Dropdown>
                 <Menu.Label>{me.full_name}, {ROLE_LABEL[me.role].toLowerCase()}</Menu.Label>
                 <Menu.Item component={Link} to="/mi-cuenta" leftSection={<IconSettings size={16} />}>Mi cuenta</Menu.Item>
+                <Menu.Item component={Link} to="/mi-cuenta#apariencia" leftSection={<IconPalette size={16} />} hiddenFrom="sm">Apariencia</Menu.Item>
                 <Menu.Item component={Link} to="/ayuda" leftSection={<IconHelp size={16} />}>Ayuda</Menu.Item>
                 <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={logout}>Cerrar sesión</Menu.Item>
               </Menu.Dropdown>
@@ -144,15 +157,14 @@ export default function Layout({ children }: { children: ReactNode }) {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="sm" bg={PLATE.petrol} style={{ borderRight: 0 }}>
+      <AppShell.Navbar p="sm" bg={'var(--nav)'} style={{ borderRight: '1px solid var(--nav-edge)' }}>
         <Group justify="space-between" h={40} mb="sm" px={8}>
-          <Group gap={10}><Plate ring={PLATE.petrol} /><Text className="display" fz={27} c="#fff">SquatGym</Text></Group>
-          <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#fff" aria-label="Cerrar menú" />
+          <Group gap={10}><Plate ring={'var(--nav)'} /><Text className="display" fz={27} c="var(--nav-strong)">SquatGym</Text></Group>
+          <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="var(--nav-strong)" aria-label="Cerrar menú" />
         </Group>
         {!isMember && branches.length > 1 && (
           <SegmentedControl fullWidth mb="md" value={String(branchId)} onChange={(v) => setBranchId(Number(v))} aria-label="Sucursal donde estás"
-            data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-            styles={{ root: { background: '#082A27' }, label: { color: '#C3D8D2' }, indicator: { background: '#1A5F58' } }} />
+            data={branches.map((b) => ({ value: String(b.id), label: b.name }))} className="branch-switch" />
         )}
         <AppShell.Section grow component={ScrollArea} type="never">
           {groups.map((group) => (
@@ -164,12 +176,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </AppShell.Section>
         <Group gap={8} px={12} py="xs" wrap="nowrap">
-          <IconBarbell size={17} color="#8FB0A9" />
-          <Text size="sm" c="#94B5AE">{isMember ? `Socio de ${me.branch_name}` : me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
+          <IconBarbell size={17} color="var(--nav-soft)" />
+          <Text size="sm" c="var(--nav-soft)">{isMember ? `Socio de ${me.branch_name}` : me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
         </Group>
-        {me.must_change_password && (
-          <Badge color="yellow" c="#13211E" variant="filled" fullWidth component={Link} to="/mi-cuenta" style={{ cursor: 'pointer' }}>Cambiá tu contraseña</Badge>
-        )}
       </AppShell.Navbar>
 
       <AppShell.Main>{children}</AppShell.Main>

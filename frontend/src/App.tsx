@@ -2,6 +2,7 @@ import { Center, Loader } from '@mantine/core'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './Layout'
+import FirstPassword from './pages/FirstPassword'
 import Login from './pages/Login'
 import { SessionProvider, useCurrentUser, useSession } from './session'
 
@@ -43,6 +44,7 @@ export default function App() {
   const { me, loading, onLogin } = useCurrentUser()
   if (loading) return <Center h="100vh"><Loader /></Center>
   if (!me) return <Login onLogin={onLogin} />
+  if (me.must_change_password) return <SessionProvider me={me}><FirstPassword /></SessionProvider>
   return (
     <SessionProvider me={me}>
       <Layout>

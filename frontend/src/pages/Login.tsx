@@ -37,13 +37,13 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0} mih="100vh">
-      <Box bg={PLATE.petrol} p={{ base: 'xl', md: 56 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>
-        <Group gap="sm"><Plate size={38} ring={PLATE.petrol} /><Text className="display" fz={32} c="white">SquatGym</Text></Group>
+      <Box bg={'var(--panel)'} p={{ base: 'xl', md: 56 }} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden' }}>
+        <Group gap="sm"><Plate size={38} ring={'var(--panel)'} /><Text className="display" fz={32} c="white">SquatGym</Text></Group>
         <Box my="xl">
           <Text className="display" c="white" fz={{ base: 50, md: 84 }} maw={560} lh={0.95}>
             Dos sucursales, una sola planilla.
           </Text>
-          <Text c="#C3D8D2" fz="lg" maw={470} mt="lg">
+          <Text c="var(--panel-ink)" fz="lg" maw={470} mt="lg">
             Socios, cuotas, ingreso, clases, kiosco y máquinas de French y de Laprida, en el mismo sistema.
           </Text>
           {/* A bar loaded with the four plates that identify the activities. It goes off the edge, like a real one. */}
@@ -61,7 +61,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             </svg>
           </Box>
         </Box>
-        <Text c="#8FB0A9" size="sm">
+        <Text c="var(--panel-ink)" size="sm">
           Implementación de la ERS del TPI de Análisis de Sistemas de Información (UTN FRRe). Escenario y datos ficticios.
         </Text>
       </Box>
