@@ -7,14 +7,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm.attributes import flag_modified
+from sqlalchemy.orm import selectinload
 
 from .. import audit
-from ..deps import DB, CurrentUser, get_or_404, require
+from ..db import today
+from ..deps import DB, CurrentUser, get_or_404, not_found, require
 from ..models import Employee, Member, MemberStatus, Message, Notification, Role, User
 from ..schemas import MessageIn, MessageOut, NotificationOut
 from ..services.fees import fee_status, paid_periods
-from ..db import today
 from ..services.notifications import for_user, sync_alerts
 
 router = APIRouter(tags=['comunicación'])
@@ -22,7 +22,7 @@ router = APIRouter(tags=['comunicación'])
 
 def notification_out(n: Notification, user: User) -> NotificationOut:
     return NotificationOut(id=n.id, created_at=n.created_at, kind=n.kind, title=n.title, body=n.body, link=n.link,
-                           read=user.id in (n.read_by or []))
+                           read=user.id in n.read_by)
 
 
 @router.get('/notifications', response_model=list[NotificationOut])
@@ -31,7 +31,7 @@ def my_notifications(db: DB, user: CurrentUser, unread_only: bool = False,
     if (user.preferences or {}).get('in_app', True) is False:
         return []
     sync_alerts(db)
-    notes = [notification_out(n, user) for n in for_user(db, user, limit=500)]
+    notes = [notification_out(n, user) for n in for_user(db, user, limit=500 if unread_only else limit)]
     if unread_only:
         notes = [n for n in notes if not n.read]
     return notes[:limit]
@@ -39,19 +39,20 @@ def my_notifications(db: DB, user: CurrentUser, unread_only: bool = False,
 
 @router.post('/notifications/{notification_id}/read', status_code=204)
 def mark_read(notification_id: int, db: DB, user: CurrentUser):
-    note = get_or_404(db, Notification, notification_id, 'Notificación')
-    if user.id not in (note.read_by or []):
-        note.read_by = [*(note.read_by or []), user.id]
-        flag_modified(note, 'read_by')
-        db.commit()
+    # Locked: two people of the same role may open it at once, and each one adds their id to the same list.
+    note = db.scalar(select(Notification).where(Notification.id == notification_id).with_for_update())
+    if note is None:
+        raise not_found('la notificación')
+    if user.id not in note.read_by:
+        note.read_by = [*note.read_by, user.id]
+    db.commit()
 
 
 @router.post('/notifications/read-all', status_code=204)
 def mark_all_read(db: DB, user: CurrentUser):
     for note in for_user(db, user, limit=500):
-        if user.id not in (note.read_by or []):
-            note.read_by = [*(note.read_by or []), user.id]
-            flag_modified(note, 'read_by')
+        if user.id not in note.read_by:
+            note.read_by = [*note.read_by, user.id]
     db.commit()
 
 
@@ -69,14 +70,14 @@ def send_message(body: MessageIn, db: DB, user: Annotated[User, Depends(require(
             if not body.branch_id:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, 'Elegí la sucursal')
             query = query.where(Member.branch_id == body.branch_id)
-        members = list(db.scalars(query))
+        members = list(db.scalars(query.options(selectinload(Member.status_history), selectinload(Member.activity))))
         if body.audience == 'members:overdue':
-            paid = paid_periods(db, [m.id for m in members]) if members else {}
+            paid = paid_periods(db, [m.id for m in members])
             members = [m for m in members if fee_status(m, paid[m.id], today()).overdue]
         recipients = [{'name': f'{m.first_name} {m.last_name}', 'contact': _contact(body.channel, m.phone, m.email)}
                       for m in members]
     elif body.audience == 'member':
-        member = get_or_404(db, Member, body.member_id or 0, 'Socio')
+        member = get_or_404(db, Member, body.member_id or 0, 'el socio')
         recipients = [{'name': f'{member.first_name} {member.last_name}',
                        'contact': _contact(body.channel, member.phone, member.email)}]
     else:
