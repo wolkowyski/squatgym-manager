@@ -3,7 +3,7 @@ import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-r
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { Empty, PageHeader, useAction } from '../components'
+import { CardTable, Empty, PageHeader, useAction } from '../components'
 import { fdatetime, INTENSITY } from '../format'
 import { useSession } from '../session'
 import type { ClassPlan, Exercise, Intensity } from '../types'
@@ -94,7 +94,7 @@ function PlansList({ catalog }: { catalog: Exercise[] }) {
     <Stack>
       <Button leftSection={<IconPlus size={18} />} onClick={() => setEditing('new')} w="fit-content">Crear planificación</Button>
       <Paper>
-        <Table>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Planificación</Table.Th>{me.role !== 'teacher' && <Table.Th>Profesor</Table.Th>}<Table.Th ta="right">Ejercicios</Table.Th><Table.Th ta="right">Duración</Table.Th><Table.Th ta="right">Clases próximas</Table.Th><Table.Th /></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(plans.data ?? []).map((p) => (
@@ -113,7 +113,7 @@ function PlansList({ catalog }: { catalog: Exercise[] }) {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {plans.data?.length === 0 && <Empty>Todavía no hay planificaciones.</Empty>}
       </Paper>
       {editing && <PlanEditor plan={editing === 'new' ? undefined : editing} catalog={catalog} onClose={() => setEditing(null)} />}

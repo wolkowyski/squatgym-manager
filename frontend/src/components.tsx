@@ -26,7 +26,7 @@ export function CardTable({ children }: { children: ReactNode }) {
   const table = useRef<HTMLTableElement>(null)
   useEffect(() => {
     const titles = [...table.current!.querySelectorAll('thead th')].map((th) => th.textContent ?? '')
-    table.current!.querySelectorAll('tbody tr').forEach((row) => [...row.children].forEach((cell, i) => { (cell as HTMLElement).dataset.label = titles[i] }))
+    table.current!.querySelectorAll('tbody tr').forEach((row) => [...row.children].forEach((cell, i) => { if (titles[i]) (cell as HTMLElement).dataset.label = titles[i] }))
   })
   return <Table ref={table} className="cards">{children}</Table>
 }

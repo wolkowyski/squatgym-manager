@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # 2026 design) can still come in. After them permiteIngreso() is false.
     # 0 keeps the 2025 requirement (RSW 2.1.2): any overdue fee blocks the entry.
     debt_grace_days: int = 0
+    # Surcharge of a month that is paid after its due date ("recargo", interview 1 and RI 3.1.2). The interview does not
+    # say how much, so by default there is none.
+    late_fee_percent: int = Field(default=0, ge=0, le=100)
     cors_origins: list[str] = ['http://localhost:5173']
     # Folder with the built frontend (served by FastAPI in production).
     frontend_dist: str = '../frontend/dist'

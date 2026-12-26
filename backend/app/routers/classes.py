@@ -264,7 +264,15 @@ def take_attendance(class_id: int, marks: list[AttendanceMark], db: DB, user: Cu
 
 
 @router.get('/teachers', response_model=list[dict])
-def teachers(db: DB, _: Reader):
+def teachers(db: DB, _: Reader, class_id: int | None = None):
+    """With a class, `busy` says who already teaches at that time (interview 2: "saber qué profesores están
+    disponibles en cada horario y, si alguno falta, poder reasignarla")."""
+    busy: set[int | None] = set()
+    if class_id:
+        s = load_class(db, class_id)
+        busy = set(db.scalars(select(ClassSession.teacher_id).where(
+            ClassSession.day == s.day, ClassSession.status == ClassStatus.SCHEDULED, ClassSession.id != s.id,
+            ClassSession.start_time < s.end_time, ClassSession.end_time > s.start_time)))
     rows = db.scalars(select(Employee).where(Employee.job == Role.TEACHER, Employee.is_active.is_(True))
                       .order_by(Employee.last_name))
-    return [{'id': e.id, 'name': e.full_name, 'branch_id': e.branch_id} for e in rows]
+    return [{'id': e.id, 'name': e.full_name, 'branch_id': e.branch_id, 'busy': e.id in busy} for e in rows]

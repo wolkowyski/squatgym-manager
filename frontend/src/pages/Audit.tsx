@@ -2,7 +2,7 @@ import { Code, Group, Pagination, Paper, Select, Table, Text } from '@mantine/co
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { PageHeader } from '../components'
+import { CardTable, PageHeader } from '../components'
 import { ACTION_LABEL, ENTITY_LABEL, fdatetime } from '../format'
 import type { AuditEntry, Page } from '../types'
 
@@ -36,7 +36,7 @@ export default function Audit() {
           data={Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))} />
       </Group>
       <Paper>
-        <Table>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Usuario</Table.Th><Table.Th>Acción</Table.Th><Table.Th>Sobre</Table.Th><Table.Th>Detalle</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(data.data?.items ?? []).map((e) => (
@@ -45,11 +45,11 @@ export default function Audit() {
                 <Table.Td>{e.user ?? 'Sistema'}</Table.Td>
                 <Table.Td>{ACTION_LABEL[e.action] ?? e.action}</Table.Td>
                 <Table.Td>{ENTITY_LABEL[e.entity] ?? e.entity}{e.entity_id ? ` #${e.entity_id}` : ''}</Table.Td>
-                <Table.Td><Code block={false} style={{ whiteSpace: 'normal' }}>{summary(e)}</Code></Table.Td>
+                <Table.Td>{summary(e) && <Code block={false} style={{ whiteSpace: 'normal' }}>{summary(e)}</Code>}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
       </Paper>
       <Group justify="space-between" mt="md">
         <Text size="sm" c="dimmed">{data.data?.total ?? 0} registros</Text>

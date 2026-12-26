@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { api } from '../api'
-import { BranchSelect, Empty, PageHeader, useAction } from '../components'
+import { BranchSelect, CardTable, Empty, PageHeader, useAction } from '../components'
 import { fdate, fdatetime, ftime, isoDay, ROLE_LABEL, STAFF_ROLES, WEEKDAYS } from '../format'
 import { useSession } from '../session'
 import type { Employee, WorkDay } from '../types'
@@ -134,7 +134,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
         <Select label="Empleado" data={options} value={employee} onChange={setEmployee} clearable searchable w={220} />
       </Group>
       <Paper>
-        <Table>
+        <CardTable>
           <Table.Thead><Table.Tr><Table.Th>Día</Table.Th><Table.Th>Empleado</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Entrada</Table.Th><Table.Th>Salida</Table.Th><Table.Th ta="right">Horas</Table.Th><Table.Th>Control</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {(data.data ?? []).map((w) => (
@@ -157,7 +157,7 @@ function WorkDays({ employees }: { employees: Employee[] }) {
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </CardTable>
         {data.data?.length === 0 && <Empty>Sin jornadas en ese período.</Empty>}
       </Paper>
       <Text size="sm" c="dimmed">Total: {total.toFixed(1)} horas. Sirve de base para la liquidación de sueldos, que hace el estudio contable.</Text>
@@ -181,7 +181,7 @@ export default function Staff() {
         <Tabs.Panel value="personal">
           <BranchSelect allowAll value={branch} onChange={setBranch} w={220} mb="md" />
           <Paper>
-            <Table>
+            <CardTable>
               <Table.Thead><Table.Tr><Table.Th>Empleado</Table.Th><Table.Th>Puesto</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Turnos</Table.Th><Table.Th>Contacto</Table.Th><Table.Th /></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {(employees.data ?? []).map((e) => (
@@ -204,7 +204,7 @@ export default function Staff() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
           </Paper>
         </Tabs.Panel>
         <Tabs.Panel value="jornadas"><WorkDays employees={employees.data ?? []} /></Tabs.Panel>

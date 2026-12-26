@@ -49,6 +49,7 @@ class Seeder:
         self.password = password
         self.rnd = random.Random(2025)
         self.today = today()
+        self.now = datetime.now(get_settings().tz)
         self.dnis: set[str] = set()
 
     def dni(self, low=20_000_000, high=46_000_000) -> str:
@@ -377,7 +378,7 @@ class Seeder:
         sales = []
         for back in range(185, 60, -1):
             day = t - timedelta(days=back)
-            for _ in range(rnd.randint(1, 5)):
+            for _ in range(rnd.randint(4, 12) if day.weekday() != 6 else 0):
                 branch, p = rnd.choice(self.branches), rnd.choices(products, [30, 20, 18, 4, 3, 4, 3, 3, 4])[0]
                 sales.append(dict(at=_dt(day, rnd.randint(8, 21), rnd.randint(0, 59)), kind=MovementKind.SALE,
                                   product_id=p.id, branch_id=branch.id, unit_price=p.price, user_id=sellers[branch.id],
@@ -416,7 +417,8 @@ class Seeder:
                 if paid_day > t:
                     continue
                 db.add(Payment(member=m, period=p, amount=m.activity.monthly_fee, method=rnd.choice(methods),
-                               paid_at=_dt(paid_day, rnd.randint(8, 21), rnd.randint(0, 59)), branch=m.branch,
+                               paid_at=min(_dt(paid_day, rnd.randint(8, 21), rnd.randint(0, 59)), self.now),
+                               branch=m.branch,
                                registered_by=registrar))
         # One corrected payment (voided and registered again) to show RSW 3.1.4.
         sample = next(m for m in self.member_list if m.status == MemberStatus.ACTIVE and m.id not in self.debtors)
@@ -426,7 +428,7 @@ class Seeder:
             last.voided, last.void_reason = True, 'Se cargó un importe incorrecto'
             db.flush()
             db.add(Payment(member=sample, period=last.period, amount=last.amount, method='transfer',
-                           paid_at=last.paid_at + timedelta(minutes=12), branch=last.branch,
+                           paid_at=min(last.paid_at + timedelta(minutes=12), self.now), branch=last.branch,
                            registered_by=self.users['encargado']))
         db.flush()
 
@@ -485,9 +487,10 @@ class Seeder:
                 elif m.medical_certificate_until and m.medical_certificate_until < day:
                     blocked = [f'Certificado médico vencido el {m.medical_certificate_until:%d/%m/%Y}']
                 hour = rnd.choice([7, 8, 9, 10, 12, 13, 17, 18, 18, 19, 19, 20, 21, 22])
-                if back == 0 and hour > datetime.now(get_settings().tz).hour:
+                at = _dt(day, hour, rnd.randint(0, 59))
+                if at > self.now:
                     continue
-                db.add(CheckIn(member=m, branch=m.branch, at=_dt(day, hour, rnd.randint(0, 59)),
+                db.add(CheckIn(member=m, branch=m.branch, at=at,
                                allowed=not blocked, reasons=blocked, registered_by=advisors[bi]))
         registrar = self.users['encargado']
         for emp in self.employees.values():
@@ -530,7 +533,7 @@ class Seeder:
         # Sales of the last 60 days (some to identified members, for purchase trends).
         for back in range(60, -1, -1):
             day = t - timedelta(days=back)
-            for _ in range(rnd.randint(1, 5)):
+            for _ in range(rnd.randint(4, 12) if day.weekday() != 6 else 0):  # closed on Sundays
                 bi = rnd.randint(0, 1)
                 p = rnd.choices(products, [30, 20, 18, 4, 3, 4, 3, 3, 4])[0]
                 qty = 1 if p.price > 5000 else rnd.randint(1, 3)
@@ -538,10 +541,14 @@ class Seeder:
                 if stock.quantity - qty < 0:
                     continue
                 buyer = rnd.choice(self.member_list) if rnd.random() < 0.45 else None
-                db.add(StockMovement(at=_dt(day, rnd.randint(8, 21), rnd.randint(0, 59)), kind=MovementKind.SALE,
+                at = _dt(day, rnd.randint(8, 21), rnd.randint(0, 59))
+                if at > self.now:
+                    continue
+                db.add(StockMovement(at=at, kind=MovementKind.SALE,
                                      product=p, branch=self.branches[bi], quantity=-qty, unit_price=p.price,
                                      member=buyer, reference=f'V-{day:%Y%m%d}-{secrets.token_hex(3).upper()}',
-                                     user=secretary[bi]))
+                                     user=secretary[bi],
+                                     method=rnd.choices(['cash', 'transfer', 'qr', 'card'], [5, 3, 2, 2])[0]))
         # Alerts to show: low stock and a product about to expire.
         stocks[(products[3].id, 1)].quantity = 2
         stocks[(products[1].id, 0)].quantity = 6

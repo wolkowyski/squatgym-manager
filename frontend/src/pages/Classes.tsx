@@ -12,6 +12,7 @@ import { ftime, isoDay } from '../format'
 import { useSession } from '../session'
 import { activityColor, PLATE } from '../theme'
 import type { Activity, ClassInfo } from '../types'
+import Activities from './Activities'
 
 type Teacher = { id: number; name: string; branch_id: number }
 
@@ -121,6 +122,7 @@ export default function Classes() {
   const [week, setWeek] = useState(dayjs().startOf('week'))
   const [branch, setBranch] = useState<string | null>(String(branchId))
   const [creating, create] = useDisclosure()
+  const [listing, catalogue] = useDisclosure()
   const days = Array.from({ length: 7 }, (_, i) => week.add(i, 'day'))
   const data = useQuery({
     queryKey: ['classes', isoDay(week.toDate()), branch, isTeacher],
@@ -133,7 +135,12 @@ export default function Classes() {
     <>
       <PageHeader title={isTeacher ? 'Mis clases' : 'Clases'}
         description="Los colores identifican la actividad, como los discos de pesas."
-        actions={can('classes.write') && <Button leftSection={<IconPlus size={18} />} onClick={create.open}>Programar clase</Button>} />
+        actions={can('classes.write') && (
+          <>
+            <Button variant="default" onClick={catalogue.open}>Actividades y precios</Button>
+            <Button leftSection={<IconPlus size={18} />} onClick={create.open}>Programar clase</Button>
+          </>
+        )} />
       <Group mb="md" justify="space-between">
         <Group gap="xs">
           <ActionIcon variant="default" size="lg" onClick={() => setWeek(week.subtract(1, 'week'))} aria-label="Semana anterior"><IconChevronLeft size={18} /></ActionIcon>
@@ -145,6 +152,7 @@ export default function Classes() {
       </Group>
       <Paper p={{ base: 'sm', md: 'md' }}><Week days={days} classes={data.data ?? []} /></Paper>
       {creating && <NewClass onClose={create.close} />}
+      {listing && <Activities onClose={catalogue.close} />}
     </>
   )
 }

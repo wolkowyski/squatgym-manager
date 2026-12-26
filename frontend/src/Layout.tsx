@@ -1,7 +1,7 @@
 import { ActionIcon, AppShell, Avatar, Badge, Box, Burger, Group, Indicator, Menu, Popover, ScrollArea, SegmentedControl, Stack, Text,
   UnstyledButton, useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconCreditCard, IconClipboardList, IconDoorEnter, IconDots, IconHeartbeat,
+import { IconBarbell, IconBell, IconBox, IconCalendarEvent, IconChartBar, IconChecklist, IconCreditCard, IconClipboardList, IconDoorEnter, IconDots, IconHeartbeat, IconHelp,
   IconHistory, IconHome, IconId, IconLogout, IconMessage, IconMoon, IconNotebook, IconReceipt2, IconSettings, IconSun, IconTool, IconUserShield,
   IconUsers, IconUsersGroup, type Icon } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
@@ -27,6 +27,7 @@ const MEMBER_NAV: Item[][] = [[
   { to: '/plan', label: 'Mi plan', icon: IconReceipt2 },
   { to: '/salud', label: 'Declaración de salud', icon: IconHeartbeat },
   { to: '/notificaciones', label: 'Avisos', icon: IconBell },
+  { to: '/ayuda', label: 'Ayuda', icon: IconHelp },
 ]]
 
 // The front desk, the gym and the office: the order in which each role uses them.
@@ -135,6 +136,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Menu.Dropdown>
                 <Menu.Label>{me.full_name}, {ROLE_LABEL[me.role].toLowerCase()}</Menu.Label>
                 <Menu.Item component={Link} to="/mi-cuenta" leftSection={<IconSettings size={16} />}>Mi cuenta</Menu.Item>
+                <Menu.Item component={Link} to="/ayuda" leftSection={<IconHelp size={16} />}>Ayuda</Menu.Item>
                 <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={logout}>Cerrar sesión</Menu.Item>
               </Menu.Dropdown>
             </Menu>

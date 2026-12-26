@@ -38,10 +38,11 @@ function Summary({ a, onNext }: { a: PortalAccount; onNext: () => void }) {
             <Table.Thead><Table.Tr><Table.Th>Actividad</Table.Th><Table.Th>Mes</Table.Th><Table.Th ta="right">Importe</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {a.fees.overdue.map((p) => (
-                <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.monthly_fee)}</Table.Td></Table.Tr>
+                <Table.Tr key={p}><Table.Td>{a.activity}</Table.Td><Table.Td>{fperiod(p)}</Table.Td><Table.Td ta="right" className="num">{money(a.fees.overdue_fee)}</Table.Td></Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
+          {Number(a.fees.overdue_fee) > Number(a.monthly_fee) && <Text size="sm" c="var(--muted)" mt="sm">La cuota es de {money(a.monthly_fee)}. Los meses vencidos llevan recargo.</Text>}
           <Group justify="space-between" mt="md">
             <Text fw={600}>Total a pagar</Text>
             <Text className="display num" fz={36} c="var(--bad)">{money(a.amount_due)}</Text>
@@ -117,7 +118,7 @@ export default function PortalPay() {
     <>
       <PageHeader title="Realizar pago" description="Pagá las cuotas vencidas con tarjeta y la cuenta queda habilitada en el momento." />
       {/* Once approved, every step shows as completed. */}
-      <Stepper active={step === 2 ? 3 : step} mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
+      <Stepper active={step === 2 ? 3 : step} className="steps" mb="xl" allowNextStepsSelect={false} onStepClick={(s) => s < step && step < 2 && setStep(s)}>
         <Stepper.Step label="Resumen" description="Qué vas a pagar" />
         <Stepper.Step label="Medio de pago" description="Datos de la tarjeta" />
         <Stepper.Step label="Pago realizado" description="Comprobante" />

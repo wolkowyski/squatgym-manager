@@ -2,20 +2,21 @@
 import secrets
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import String, cast, func, literal_column, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..db import now, today
 from ..deps import DB, conflict, get_or_404, require
 from ..models import Branch, Coupon, Member, MovementKind, Product, Stock, StockMovement, User
-from ..schemas import (CouponCheck, CouponIn, CouponOut, CouponUpdate, MovementOut, ProductIn, ProductUpdate,
-                       PurchaseIn, SaleIn, SaleOut, StockRow, TransferIn)
+from ..schemas import (CountIn, CountOut, CouponCheck, CouponIn, CouponOut, CouponUpdate, MovementOut, ProductIn,
+                       ProductUpdate, PurchaseIn, SaleIn, SaleOut, SaleRow, SalesHistory, StockRow, TransferIn)
 from ..services import coupons
+from ..services.notifications import MANAGERS, notify
 
 router = APIRouter(tags=['stock'])
 Reader = Annotated[User, Depends(require('stock.read'))]
@@ -49,7 +50,7 @@ def movement_out(m: StockMovement, members: dict[int, str] | None = None) -> Mov
     return MovementOut(id=m.id, at=m.at, kind=m.kind, product=m.product.name, branch=m.branch.name,
                        quantity=m.quantity, unit_price=m.unit_price,
                        member_name=(members or {}).get(m.member_id) if m.member_id else None,
-                       reference=m.reference, user=m.user.full_name, discount=m.discount)
+                       reference=m.reference, user=m.user.full_name, discount=m.discount, method=m.method)
 
 
 def _movements(db: Session, ids: list[int]) -> list[MovementOut]:
@@ -155,7 +156,7 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
         stock.quantity -= item.quantity
         movement = StockMovement(at=now(), kind=MovementKind.SALE, product_id=product.id, branch_id=body.branch_id,
                                  quantity=-item.quantity, unit_price=product.price, member_id=body.member_id,
-                                 reference=reference, user_id=user.id)
+                                 reference=reference, user_id=user.id, method=body.method)
         db.add(movement)
         lines.append(movement)
         total += product.price * item.quantity
@@ -167,11 +168,66 @@ def sell(body: SaleIn, db: DB, user: Annotated[User, Depends(require('stock.sell
             movement.coupon_id, movement.discount = coupon.id, share
     db.flush()
     audit.record(db, user, 'sale', 'stock', None, {'reference': reference, 'total': total - discount,
+                                                    'method': body.method,
                                                     'coupon': coupon.code if coupon else None, 'discount': discount,
                                                     'items': [i.model_dump() for i in body.items]})
     db.commit()
     return SaleOut(reference=reference, subtotal=total, discount=discount, coupon_code=coupon.code if coupon else None,
                    total=total - discount, movements=_movements(db, [m.id for m in lines]))
+
+
+@router.post('/stock/counts', response_model=CountOut, status_code=201)
+def count_stock(body: CountIn, db: DB, user: Writer):
+    """TPI 1 2026, "detectar y notificar inconsistencias entre el stock registrado y el stock real": whoever counts
+    the shelf fixes the units, and the managers of the branch hear of the difference."""
+    product = get_or_404(db, Product, body.product_id, 'el producto')
+    branch = get_or_404(db, Branch, body.branch_id, 'la sucursal')
+    stock = locked_stock(db, product.id, branch.id)
+    expected, difference = stock.quantity, body.counted - stock.quantity
+    if difference:
+        stock.quantity = body.counted
+        db.add(StockMovement(at=now(), kind=MovementKind.ADJUSTMENT, product_id=product.id, branch_id=branch.id,
+                             quantity=difference, reference=body.reason or None, user_id=user.id))
+        what = f'Faltan {-difference}' if difference < 0 else f'Sobran {difference}'
+        notify(db, 'stock_difference', f'{what} de {product.name} en {branch.name}', link='/stock', roles=MANAGERS,
+               branch_id=branch.id, body=f'{user.full_name} contó {body.counted} y el sistema tenía {expected}.'
+                                         + (f' Motivo: {body.reason}.' if body.reason else ''))
+    audit.record(db, user, 'count', 'stock', product.id, {**body.model_dump(), 'expected': expected})
+    db.commit()
+    return CountOut(product=product.name, quantity=body.counted, difference=difference)
+
+
+SHIFTS = {'morning': (0, 15), 'afternoon': (15, 24)}  # interview 1: open from 7 to 23, in shifts of 8 hours
+
+
+@router.get('/stock/sales', response_model=SalesHistory)
+def sales_history(db: DB, _: Reader, branch_id: int | None = None, since: date | None = None,
+                  until: date | None = None, shift: Literal['morning', 'afternoon'] | None = None,
+                  limit: Annotated[int, Query(le=1000)] = 300):
+    """TPI 1 2026, "revisar el historial de ventas por turno o por día". One row for each sale; without dates, today."""
+    m = StockMovement
+    day, buyer = func.date(m.at), Member.first_name + ' ' + Member.last_name
+    units = func.sum(-m.quantity)
+    total = func.sum(-m.quantity * m.unit_price - func.coalesce(m.discount, 0))
+    products = func.string_agg(Product.name + ' × ' + cast(-m.quantity, String),
+                               aggregate_order_by(literal_column("', '"), Product.name))
+    query = (select(m.reference, func.min(m.at), Branch.name, products, units, buyer, User.full_name, m.method, total)
+             .join(Product, m.product_id == Product.id).join(Branch, m.branch_id == Branch.id)
+             .join(User, m.user_id == User.id).outerjoin(Member, m.member_id == Member.id)
+             .where(m.kind == MovementKind.SALE, day >= (since or today()), day <= (until or today()))
+             .group_by(m.reference, Branch.id, Member.id, User.id, m.method).order_by(func.min(m.at).desc()))
+    if branch_id:
+        query = query.where(m.branch_id == branch_id)
+    if shift:
+        first, last = SHIFTS[shift]
+        hour = func.extract('hour', m.at)
+        query = query.where(hour >= first, hour < last)
+    rows = [SaleRow(**dict(zip(SaleRow.model_fields, row, strict=True))) for row in db.execute(query)]
+    by_method: dict[str, Decimal] = {}
+    for row in rows:
+        by_method[row.method or 'unknown'] = by_method.get(row.method or 'unknown', Decimal('0')) + row.total
+    return SalesHistory(count=len(rows), total=sum((r.total for r in rows), Decimal('0')), by_method=by_method,
+                        items=rows[:limit])
 
 
 # ---- coupons (TPI 1 2026) -------------------------------------------------------

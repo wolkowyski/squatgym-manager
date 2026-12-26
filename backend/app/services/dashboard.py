@@ -8,8 +8,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, literal_column, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import (Branch, CheckIn, ClassSession, ClassStatus, Enrollment, Incident, Machine, MachineStatus, Member,
-                      MemberStatus, MovementKind, Payment, Product, StockMovement)
+from ..models import (Activity, Branch, CheckIn, ClassSession, ClassStatus, Enrollment, Incident, Machine,
+                      MachineStatus, Member, MemberStatus, MovementKind, Payment, Product, StockMovement)
 from .fees import add_months, fee_status, month_start, paid_periods
 from .formatting import fperiod
 from .reports import SALE_AMOUNT, Filters
@@ -52,6 +52,7 @@ class Dashboard(BaseModel):
     income_by_month: list[dict]      # [{period, fees, sales}]
     top_products: list[dict]
     members_by_activity: list[dict]  # [{branch_id, activity, members}]
+    class_demand: list[dict]         # [{branch, activity, weekday, start, classes, enrolled, capacity}], fullest first
 
 
 def _percent(part: int, whole: int) -> float:
@@ -111,6 +112,21 @@ def _hourly_checkins(db: Session, f: Filters, names: dict[int, str]) -> list[dic
     return [{'weekday': int(d) - 1, 'hour': int(h), 'entries': n} for d, h, n in rows]
 
 
+def _class_demand(db: Session, f: Filters, names: dict[int, str]) -> list[dict]:
+    """The classes that fill up and the ones with less demand (interview 1), by their place in the week."""
+    enrolled = select(func.count()).where(Enrollment.session_id == ClassSession.id).scalar_subquery()
+    weekday = func.extract('isodow', ClassSession.day)
+    rows = db.execute(select(ClassSession.branch_id, Activity.name, weekday, ClassSession.start_time, func.count(),
+                             func.avg(enrolled), func.avg(ClassSession.capacity))
+                      .join(Activity, ClassSession.activity_id == Activity.id)
+                      .where(ClassSession.day.between(f.since, f.until), ClassSession.status != ClassStatus.CANCELLED,
+                             ClassSession.branch_id.in_(names))
+                      .group_by(ClassSession.branch_id, Activity.name, weekday, ClassSession.start_time))
+    slots = [{'branch': names[b], 'activity': a, 'weekday': int(d) - 1, 'start': t.isoformat(), 'classes': n,
+              'enrolled': round(float(e), 1), 'capacity': round(float(c), 1)} for b, a, d, t, n, e, c in rows]
+    return sorted(slots, key=lambda s: s['enrolled'] / s['capacity'], reverse=True)
+
+
 def _income_by_month(db: Session, until: date, names: dict[int, str]) -> list[dict]:
     """The last six months, with the fees and the sales of the kiosk."""
     since = add_months(month_start(until), -5)
@@ -144,5 +160,6 @@ def build(db: Session, f: Filters) -> Dashboard:
         daily_checkins=_daily_checkins(db, f, names), hourly_checkins=_hourly_checkins(db, f, names),
         income_by_month=_income_by_month(db, f.until, names),
         top_products=[{'product': p, 'units': int(u), 'income': float(i)} for p, u, i in top],
+        class_demand=_class_demand(db, f, names),
         members_by_activity=[{'branch_id': b, 'activity': a, 'members': n}
                              for (b, a), n in Counter((m.branch_id, m.activity.name) for m in members).most_common()])

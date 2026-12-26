@@ -50,6 +50,7 @@ class FeeStatus:
     next_due: date | None = None  # next due date that has not passed yet
     debt: Decimal = Decimal('0')
     paid_until: date | None = None  # last consecutive paid period
+    overdue_fee: Decimal = Decimal('0')  # what each overdue month costs, with its surcharge
     overdue_since: date | None = None  # due date of the oldest unpaid period that is overdue
 
 
@@ -57,6 +58,12 @@ def billing_start(member: Member) -> date:
     """Start of the current enrolment: the last time the member became active."""
     starts = [c.at for c in member.status_history if c.status == MemberStatus.ACTIVE]
     return max(starts) if starts else member.joined_on
+
+
+def amount_for(member: Member, overdue: bool) -> Decimal:
+    """What a month costs today: the fee of the activity, plus the surcharge if its due date passed."""
+    surcharge = get_settings().late_fee_percent if overdue else 0
+    return (member.activity.monthly_fee * (100 + surcharge) / 100).quantize(Decimal('0.01'))
 
 
 def paid_periods(db: Session, member_ids: list[int]) -> dict[int, set[date]]:
@@ -92,8 +99,8 @@ def fee_status(member: Member, paid: set[date], today: date) -> FeeStatus:
     return FeeStatus(
         up_to_date=not overdue, overdue=overdue, pending=pending, due_soon=due_soon,
         next_due=due(pending[0]) if pending else due_date(add_months(period, 1)),
-        debt=member.activity.monthly_fee * len(overdue), paid_until=paid_until,
-        overdue_since=due(overdue[0]) if overdue else None,
+        debt=amount_for(member, overdue=True) * len(overdue), paid_until=paid_until,
+        overdue_since=due(overdue[0]) if overdue else None, overdue_fee=amount_for(member, overdue=True),
     )
 
 

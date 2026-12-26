@@ -101,7 +101,7 @@ def pay(body: PortalPaymentIn, db: DB, user: MemberUser, entity: Entity):
                             'Elegí otro medio de pago o probá con otra tarjeta.')
 
     account.register_payment(periods)  # step 13: Cuenta registers it and its state evaluates it
-    created = [Payment(member_id=member.id, period=p, amount=member.activity.monthly_fee, method=body.method,
+    created = [Payment(member_id=member.id, period=p, amount=account.fees.overdue_fee, method=body.method,
                        paid_at=now(), branch_id=member.branch_id, registered_by_id=user.id,
                        transaction_id=result.transaction_id, authorization_code=result.authorization_code,
                        card_last4=card.last4) for p in periods]

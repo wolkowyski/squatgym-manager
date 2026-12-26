@@ -226,6 +226,11 @@ body {
   flex-shrink: 0;  /* next to a text, the text wraps and the options stay whole */
 }
 
+/* A state is never cut ("program…"). */
+.mantine-Table-td .mantine-Badge-root {
+  min-width: max-content;
+}
+
 /* The tables that people use standing up turn into cards: each cell shows the title of its column. */
 @media (max-width: 48em) {
   .cards thead {
@@ -242,7 +247,7 @@ body {
   .cards td {
     display: block;
     padding: 0;
-    text-align: left;
+    text-align: left !important; /* some columns are aligned with the right */
   }
 
   .cards td:first-of-type {
@@ -252,6 +257,28 @@ body {
 
   .cards td:empty {
     display: none;
+  }
+
+  /* The buttons of a row, and what was aligned with the right side of its column. */
+  .cards .cell-end {
+    justify-content: flex-start;
+  }
+
+  .cards td:last-of-type:has(button) {
+    grid-column: 1 / -1;
+  }
+
+  .cards td:last-of-type:has(button) .mantine-Button-root {
+    border: 1px solid var(--line);
+  }
+
+  /* Only the step where the person is keeps its text: three do not fit side by side. */
+  .steps .mantine-Stepper-step:not([data-progress]) .mantine-Stepper-stepBody {
+    display: none;
+  }
+
+  .steps .mantine-Stepper-steps {
+    flex-wrap: nowrap;
   }
 
   .cards td:not(:first-of-type)::before {

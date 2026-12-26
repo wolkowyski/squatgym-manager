@@ -1,4 +1,4 @@
-import { Box, Grid, Group, Paper, SegmentedControl, Stack, Table, Text, Tooltip } from '@mantine/core'
+import { Box, Grid, Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
 import { BarChart, LineChart } from '@mantine/charts'
 import '@mantine/charts/styles.css'
 import { useQuery } from '@tanstack/react-query'
@@ -7,8 +7,8 @@ import { useState } from 'react'
 import { api } from '../api'
 import Barbell from '../Barbell'
 import { Empty, PageHeader } from '../components'
-import { isoDay, money, percent, pesos, WEEKDAYS } from '../format'
-import { branchColor, PLATE } from '../theme'
+import { ftime, isoDay, money, percent, pesos, WEEKDAYS } from '../format'
+import { activityColor, branchColor, PLATE } from '../theme'
 import type { BranchBefore, BranchKpis, Dashboard as Data } from '../types'
 
 const RANGES: Record<string, number> = { '7': 7, '30': 30, '90': 90 }
@@ -108,6 +108,41 @@ function RushHours({ entries }: { entries: Data['hourly_checkins'] }) {
   )
 }
 
+const FEW = 5  // interview 1: an activity needs at least five people to open
+
+/** The classes that fill up and the ones that hardly anybody takes, to move a schedule or open another. */
+function Demand({ slots }: { slots: Data['class_demand'] }) {
+  if (!slots.length) return <Empty>No hubo clases en este período.</Empty>
+  const half = Math.min(4, Math.ceil(slots.length / 2))
+  const groups = [['Las que más se llenan', slots.slice(0, half)], ['Las de menos demanda', slots.slice(half).slice(-half).reverse()]] as const
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
+      {groups.map(([title, rows]) => (
+        <Stack key={title} gap="sm">
+          <Text size="sm" fw={600} c="var(--muted)">{title}</Text>
+          {rows.map((s) => {
+            const share = Math.round((s.enrolled / s.capacity) * 100)
+            return (
+              <div key={`${s.branch}${s.activity}${s.weekday}${s.start}`}>
+                <Group justify="space-between" wrap="nowrap" gap="xs">
+                  <Text fw={600} truncate>{s.activity}</Text>
+                  <Text className="num" fw={600}>{share} %</Text>
+                </Group>
+                <div style={{ height: 6, borderRadius: 3, background: 'var(--track)', margin: '3px 0' }}>
+                  <div style={{ width: `${Math.min(100, share)}%`, height: 6, borderRadius: 3, background: activityColor(s.activity) }} />
+                </div>
+                <Text size="xs" c={s.enrolled < FEW ? 'var(--bad)' : 'var(--muted)'}>
+                  {WEEKDAYS[s.weekday]} a las {ftime(s.start)}, {s.branch}{s.enrolled < FEW ? `. Menos de ${FEW} inscriptos` : ''}
+                </Text>
+              </div>
+            )
+          })}
+        </Stack>
+      ))}
+    </SimpleGrid>
+  )
+}
+
 /** RU13: the page of the management. The charts weigh more than the rest of the app, so only this page brings them. */
 export default function Dashboard() {
   const [range, setRange] = useState('30')
@@ -148,16 +183,6 @@ export default function Dashboard() {
                   dataKey="day" curveType="monotone" withDots={false} tickLine="none" strokeWidth={2.4}
                   series={d.branches.map((b) => ({ name: b.branch, color: branchColor(b.branch_id) }))} />
               </Paper>
-            </Stack>
-          </Grid.Col>
-          <Grid.Col span={{ base: 12, lg: 6 }}>
-            <Stack gap="lg">
-              <Comparison branches={d.branches} before={d.before} />
-              <Paper p="lg">
-                <Text fw={600} fz="lg" mb="md">Recaudación de los últimos meses</Text>
-                <BarChart h={230} data={d.income_by_month} dataKey="period" tickLine="none" valueFormatter={pesos} withLegend yAxisProps={{ width: 92 }}
-                  series={[{ name: 'fees', label: 'Cuotas', color: 'iron.5' }, { name: 'sales', label: 'Kiosco', color: 'plate.7' }]} />
-              </Paper>
               <Paper p="lg">
                 <Text fw={600} fz="lg" mb="xs">Lo más vendido en el kiosco</Text>
                 <Table>
@@ -171,6 +196,20 @@ export default function Dashboard() {
                     ))}
                   </Table.Tbody>
                 </Table>
+              </Paper>
+            </Stack>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, lg: 6 }}>
+            <Stack gap="lg">
+              <Comparison branches={d.branches} before={d.before} />
+              <Paper p="lg">
+                <Text fw={600} fz="lg" mb="md">Recaudación de los últimos meses</Text>
+                <BarChart h={230} data={d.income_by_month} dataKey="period" tickLine="none" valueFormatter={pesos} withLegend yAxisProps={{ width: 92 }}
+                  series={[{ name: 'fees', label: 'Cuotas', color: 'iron.5' }, { name: 'sales', label: 'Kiosco', color: 'plate.7' }]} />
+              </Paper>
+              <Paper p="lg">
+                <Text fw={600} fz="lg" mb="md">Demanda de las clases</Text>
+                <Demand slots={d.class_demand} />
               </Paper>
             </Stack>
           </Grid.Col>

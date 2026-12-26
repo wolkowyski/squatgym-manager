@@ -22,6 +22,7 @@ const Messages = lazy(() => import('./pages/Messages'))
 const Users = lazy(() => import('./pages/Users'))
 const Audit = lazy(() => import('./pages/Audit'))
 const Account = lazy(() => import('./pages/Account'))
+const Help = lazy(() => import('./pages/Help'))
 const NotificationsPage = lazy(() => import('./pages/Notifications'))
 const PortalAccount = lazy(() => import('./pages/PortalAccount'))
 const PortalPay = lazy(() => import('./pages/PortalPay'))
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/salud" element={<PortalHealth />} />
               <Route path="/notificaciones" element={<NotificationsPage />} />
               <Route path="/mi-cuenta" element={<Account />} />
+              <Route path="/ayuda" element={<Help />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           ) : (
@@ -81,6 +83,7 @@ export default function App() {
             <Route path="/auditoria" element={<Guard permission="audit.read"><Audit /></Guard>} />
             <Route path="/notificaciones" element={<NotificationsPage />} />
             <Route path="/mi-cuenta" element={<Account />} />
+            <Route path="/ayuda" element={<Help />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           )}

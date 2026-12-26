@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { askText, Empty, useAction } from '../components'
+import { askText, CardTable, Empty, useAction } from '../components'
 import { fdate, fdatetime, isoDay, MACHINE_STATUS, money } from '../format'
 import { useSession } from '../session'
 import type { Incident, Machine, Maintenance } from '../types'
@@ -93,7 +93,7 @@ export default function MachinePage() {
             </Timeline>
           </Paper>
           <Paper>
-            <Table>
+            <CardTable>
               <Table.Thead><Table.Tr><Table.Th>Fecha</Table.Th><Table.Th>Mantenimiento</Table.Th><Table.Th>Realizó</Table.Th><Table.Th ta="right">Costo</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {maintenances.map((x) => (
@@ -104,7 +104,7 @@ export default function MachinePage() {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </CardTable>
             {maintenances.length === 0 && <Empty>Sin mantenimientos registrados.</Empty>}
           </Paper>
         </Grid.Col>

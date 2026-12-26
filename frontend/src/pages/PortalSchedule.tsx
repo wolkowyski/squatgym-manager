@@ -33,7 +33,7 @@ export default function PortalSchedule() {
         {(classes.data ?? []).map((c) => {
           const cancelled = c.status === 'cancelled'
           return (
-            <Paper key={c.id} withBorder p="md" style={{ opacity: c.day < today && !cancelled ? 0.7 : 1, borderLeft: c.i_am_enrolled ? '5px solid #2E8B57' : undefined }}>
+            <Paper key={c.id} withBorder p="md" style={{ background: c.day < today && !cancelled ? 'transparent' : undefined, borderLeft: c.i_am_enrolled ? '5px solid #2E8B57' : undefined }}>
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <div>
                   <Text fw={700}>{WEEKDAYS[(dayjs(c.day).day() + 6) % 7]} {fdate(c.day)}, {ftime(c.start_time)} a {ftime(c.end_time)}</Text>

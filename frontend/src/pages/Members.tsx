@@ -18,6 +18,7 @@ const FILTERS = [
   { value: 'morosos', label: 'Cuota vencida' },
   { value: 'por_vencer', label: 'Cuota por vencer' },
   { value: 'sin_certificado', label: 'Certificado' },
+  { value: 'ausentes', label: 'No vienen' },
   { value: 'bajas', label: 'Bajas' },
 ]
 const PAGE = 25
@@ -64,7 +65,7 @@ export default function Members() {
               <Table.Tr key={m.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/socios/${m.id}`)}>
                 <Table.Td><Anchor component={Link} to={`/socios/${m.id}`} fw={500}>{m.last_name}, {m.first_name}</Anchor></Table.Td>
                 <Table.Td className="num">{m.dni}</Table.Td>
-                <Table.Td>{m.activity}</Table.Td>
+                <Table.Td>{m.activity}{estado === 'ausentes' && <Text size="xs" c="dimmed">{m.last_visit ? `Vino por última vez el ${fdate(m.last_visit)}` : 'Todavía no vino'}</Text>}</Table.Td>
                 <Table.Td>{m.branch}</Table.Td>
                 <Table.Td className="num">
                   {m.status === 'inactive' ? <Text c="dimmed" size="sm">De baja</Text>

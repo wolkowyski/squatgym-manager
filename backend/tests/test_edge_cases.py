@@ -4,11 +4,11 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app import db as app_db
 from app.models import (CheckIn, ClassSession, ClassStatus, Employee, Member, MemberStatus, Notification, Payment,
-                        Product, Role, Stock, User, WorkDay)
+                        Product, Role, Stock, StockMovement, User, WorkDay)
 
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
 
@@ -138,7 +138,7 @@ def test_new_units_do_not_keep_the_expiry_date_of_the_ones_that_ran_out(client, 
     assert (there.quantity, there.expires_on) == (4, fresh)
 
 
-def test_nobody_joins_a_class_after_leaving_the_gym_or_after_it_started(client, login, db):
+def test_nobody_joins_a_class_after_leaving_the_gym_or_after_it_ended(client, login, db):
     h = login('secretaria')
     session = db.scalar(select(ClassSession).where(ClassSession.day > app_db.today(),
                                                    ClassSession.status == ClassStatus.SCHEDULED))
@@ -148,7 +148,7 @@ def test_nobody_joins_a_class_after_leaving_the_gym_or_after_it_started(client, 
     url = f'/api/classes/{session.id}/enrollments'
     r = client.post(url, headers=h, params={'member_id': left.id})
     assert r.status_code == 409 and 'baja' in r.json()['detail']
-    session.day, session.start_time, session.end_time = app_db.today(), time(0, 0), time(0, 1)
+    session.day, session.start_time, session.end_time = app_db.today(), time(0, 0), time(0, 0)
     db.commit()
     assert client.post(url, headers=h, params={'member_id': active.id}).status_code == 409
 
@@ -176,3 +176,8 @@ def test_the_front_desk_sees_its_notices_among_hundreds_of_personal_ones(client,
 
 def test_the_connection_uses_the_time_zone_of_the_gym(db):
     assert db.scalar(text('show timezone')) == 'America/Argentina/Buenos_Aires'
+
+
+def test_the_demo_has_nothing_in_the_future(db):
+    for moment in (CheckIn.at, Payment.paid_at, StockMovement.at):
+        assert db.scalar(select(func.max(moment))) <= app_db.now()

@@ -3,7 +3,7 @@ import { IconFileDownload, IconTrash, IconUpload } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { askText, Empty, useAction } from '../components'
+import { askText, CardTable, Empty, useAction } from '../components'
 import { ACTION_LABEL, fdate, fdatetime, fperiod, METHOD_LABEL, money } from '../format'
 import { useSession } from '../session'
 import type { Account, AuditEntry, CheckIn, MemberDetail, Page, Payment } from '../types'
@@ -48,7 +48,7 @@ export function PaymentsTab({ memberId }: { memberId: number }) {
     hint: 'El pago queda registrado como anulado y el mes vuelve a figurar como impago.' }, (reason) => voidIt.mutate({ p, reason }))
   return (
     <Paper>
-      <Table>
+      <CardTable>
         <Table.Thead><Table.Tr><Table.Th>Período</Table.Th><Table.Th>Fecha</Table.Th><Table.Th>Medio</Table.Th><Table.Th ta="right">Importe</Table.Th><Table.Th /></Table.Tr></Table.Thead>
         <Table.Tbody>
           {(account.data?.payments ?? []).map((p) => (
@@ -71,7 +71,7 @@ export function PaymentsTab({ memberId }: { memberId: number }) {
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </CardTable>
       {account.data?.payments.length === 0 && <Empty>Todavía no registró pagos.</Empty>}
     </Paper>
   )
@@ -81,7 +81,7 @@ export function AttendanceTab({ memberId }: { memberId: number }) {
   const checkins = useQuery({ queryKey: ['checkins', 'member', memberId], queryFn: () => api.get<Page<CheckIn>>('/checkins', { member_id: memberId, limit: 50 }) })
   return (
     <Paper>
-      <Table>
+      <CardTable>
         <Table.Thead><Table.Tr><Table.Th>Fecha y hora</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Resultado</Table.Th><Table.Th>Registró</Table.Th></Table.Tr></Table.Thead>
         <Table.Tbody>
           {(checkins.data?.items ?? []).map((c) => (
@@ -93,7 +93,7 @@ export function AttendanceTab({ memberId }: { memberId: number }) {
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </CardTable>
       {checkins.data?.items.length === 0 && <Empty>Sin ingresos registrados.</Empty>}
     </Paper>
   )

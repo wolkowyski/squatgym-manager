@@ -1,20 +1,21 @@
 """Members (RU1): registration, search, updates with history, status and documents."""
 import secrets
 import unicodedata
+from datetime import date, timedelta
 from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import audit
 from ..db import today
-from ..deps import DB, conflict, get_or_404, not_found, require
-from ..models import Activity, AuditLog, Branch, Member, MemberDocument, MemberStatus, Role, User
-from ..schemas import (AccessOut, AccountStateOut, ActivityOut, AuditOut, BranchOut, DocumentOut, FeeStatusOut,
-                       MemberCreate, MemberDetail, MemberListItem, MemberOut, MemberUpdate, Page, PortalAccess,
-                       StatusChange, StatusHistoryOut)
+from ..deps import DB, CurrentUser, conflict, get_or_404, not_found, require
+from ..models import Activity, AuditLog, Branch, CheckIn, Member, MemberDocument, MemberStatus, Role, User
+from ..schemas import (AccessOut, AccountStateOut, ActivityIn, ActivityOut, AuditOut, BranchOut, DocumentOut,
+                       FeeStatusOut, MemberCreate, MemberDetail, MemberListItem, MemberOut, MemberUpdate, Page,
+                       PortalAccess, StatusChange, StatusHistoryOut)
 from ..security import hash_password
 from ..services import health
 from ..services.access import AccessCheck, check_access
@@ -24,22 +25,57 @@ from ..services.fees import paid_periods, record_status_change
 router = APIRouter(tags=['socios'])
 Reader = Annotated[User, Depends(require('members.read'))]
 Writer = Annotated[User, Depends(require('members.write'))]
+ActivityWriter = Annotated[User, Depends(require('classes.write'))]
 FIELDS = ['first_name', 'last_name', 'dni', 'birth_date', 'address', 'phone', 'email', 'activity_id', 'branch_id',
           'medical_certificate_until', 'notes']
 MAX_DOCUMENT = 5 * 1024 * 1024
 DOCUMENT_TYPES = {'application/pdf', 'image/jpeg', 'image/png'}
 
-Filter = Literal['activos', 'bajas', 'morosos', 'por_vencer', 'sin_certificado', 'habilitados', 'bloqueados']
+Filter = Literal['activos', 'bajas', 'morosos', 'por_vencer', 'sin_certificado', 'habilitados', 'bloqueados',
+                 'ausentes']
+ABSENT_DAYS = 30  # RSW 11.1.1 "inasistencias"
 
 
 @router.get('/branches', response_model=list[BranchOut])
-def branches(db: DB, _: Annotated[User, Depends(require('classes.read'))]):
+def branches(db: DB, _: CurrentUser):
     return db.scalars(select(Branch).order_by(Branch.id)).all()
 
 
 @router.get('/activities', response_model=list[ActivityOut])
 def activities(db: DB, _: Annotated[User, Depends(require('classes.read'))]):
     return db.scalars(select(Activity).order_by(Activity.name)).all()
+
+
+def _name_is_free(db: Session, name: str, activity_id: int | None = None) -> None:
+    same = func.lower(Activity.name) == name.lower()
+    if db.scalar(select(Activity.id).where(same, Activity.id.is_distinct_from(activity_id))):
+        raise conflict(f'Ya existe la actividad {name}')
+
+
+@router.post('/activities', response_model=ActivityOut, status_code=201)
+def create_activity(body: ActivityIn, db: DB, user: ActivityWriter):
+    """"Catálogo de clases" of the prototype: what the gym offers and how much it costs."""
+    _name_is_free(db, body.name)
+    activity = Activity(**body.model_dump())
+    db.add(activity)
+    db.flush()
+    audit.record(db, user, 'create', 'activity', activity.id, body.model_dump())
+    db.commit()
+    return activity
+
+
+@router.put('/activities/{activity_id}', response_model=ActivityOut)
+def update_activity(activity_id: int, body: ActivityIn, db: DB, user: ActivityWriter):
+    """A new fee counts from now on, also for the months that are owed; the payments keep what was charged."""
+    activity = get_or_404(db, Activity, activity_id, 'la actividad')
+    _name_is_free(db, body.name, activity.id)
+    before = audit.snapshot(activity, body.model_fields_set)
+    for key, value in body.model_dump().items():
+        setattr(activity, key, value)
+    audit.record(db, user, 'update', 'activity', activity.id,
+                 audit.diff(before, audit.snapshot(activity, body.model_fields_set)))
+    db.commit()
+    return activity
 
 
 def _plain(text: str) -> str:
@@ -85,8 +121,17 @@ def _found(db: Session, q: str, conditions: list) -> list[int]:
     return [id_ for *_, id_ in sorted(rows)]
 
 
-def _matches(estado: Filter, account: Account, access: AccessCheck) -> bool:
-    """The filters that depend on the payments and the certificate."""
+def _last_visits(db: Session, member_ids: list[int]) -> dict[int, date]:
+    last = select(CheckIn.member_id, func.max(func.date(CheckIn.at))).where(
+        CheckIn.member_id.in_(member_ids), CheckIn.allowed)
+    return dict(db.execute(last.group_by(CheckIn.member_id)).all())
+
+
+def _matches(estado: Filter, account: Account, access: AccessCheck, last_visit: date | None) -> bool:
+    """The filters that depend on the payments, the certificate and the entries."""
+    if estado == 'ausentes':
+        since = last_visit or account.member.joined_on
+        return since < account.today - timedelta(days=ABSENT_DAYS)
     if estado == 'morosos':
         return bool(account.fees.overdue)
     if estado == 'por_vencer':
@@ -122,17 +167,19 @@ def list_members(db: DB, user: Reader, q: str | None = None, branch_id: int | No
         selectinload(Member.status_history), selectinload(Member.activity), selectinload(Member.branch)))}
     paid = paid_periods(db, page)
     declared = health.latest_dates(db, page)
+    visits = _last_visits(db, page)
     rows, day = [], today()
-    for m in (members[id_] for id_ in page):
+    for id_ in page:
+        m = members[id_]
         account = Account(m, paid[m.id], day)
         access = check_access(m, account, day, declared.get(m.id))
-        if by_account and not _matches(estado, account, access):
+        if by_account and not _matches(estado, account, access, visits.get(id_)):
             continue
         rows.append(MemberListItem(
             id=m.id, first_name=m.first_name, last_name=m.last_name, dni=m.dni, activity=m.activity.name,
             branch=m.branch.name, status=m.status, fee_up_to_date=account.fees.up_to_date, debt=account.fees.debt,
             account_state=account.state.name, medical_certificate_until=m.medical_certificate_until,
-            access=AccessOut(**access.__dict__)))
+            access=AccessOut(**access.__dict__), last_visit=visits.get(id_)))
     if by_account:
         return Page[MemberListItem](total=len(rows), items=rows[offset:offset + limit])
     return Page[MemberListItem](total=len(ids), items=rows)
