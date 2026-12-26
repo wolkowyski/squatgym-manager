@@ -61,7 +61,7 @@ export default function MachinePage() {
           <Text c="dimmed">{[m.brand, m.model].filter(Boolean).join(' ')}, {m.location} ({m.branch.name})</Text>
         </Stack>
         <Group>
-          {can('incidents.write') && <Button color="plate" onClick={() => setReporting(true)}>Reportar incidencia</Button>}
+          {can('incidents.write') && <Button onClick={() => setReporting(true)}>Reportar incidencia</Button>}
           {can('machines.write') && <Button variant="default" onClick={() => setMaintaining(true)}>Registrar mantenimiento</Button>}
         </Group>
       </Group>
@@ -82,7 +82,7 @@ export default function MachinePage() {
           <Paper p="md" mb="lg">
             <Text fw={600} mb="sm">Incidencias</Text>
             {incidents.length === 0 && <Empty>Sin incidencias registradas.</Empty>}
-            <Timeline bulletSize={14} lineWidth={2} color="plate">
+            <Timeline bulletSize={14} lineWidth={2} color="petrol">
               {incidents.map((i) => (
                 <Timeline.Item key={i.id} title={i.description} color={i.resolved ? 'green' : 'plate'}>
                   <Text size="sm" c="dimmed">{fdatetime(i.reported_at)}, reportó {i.reported_by}</Text>

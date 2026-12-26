@@ -88,12 +88,12 @@ function Week({ days, classes }: { days: dayjs.Dayjs[]; classes: ClassInfo[] }) 
       <Box className="week" visibleFrom="md">
         <span />
         {days.map((d) => (
-          <Text key={d.format()} ta="center" pb="sm" fw={600} tt="capitalize" c={isToday(d) ? 'var(--bad)' : undefined}>{d.format('dddd D')}</Text>
+          <Text key={d.format()} ta="center" pb="sm" fw={600} tt="capitalize" c={isToday(d) ? 'var(--accent)' : undefined}>{d.format('dddd D')}</Text>
         ))}
         <div>{hours.map((h) => <Text key={h} size="xs" c="var(--muted)" className="num" h={HOUR} mt={h === first ? -8 : 0} mb={h === first ? 8 : 0}>{h} h</Text>)}</div>
         {days.map((d) => (
           <div key={d.format()} style={{ position: 'relative', height: hours.length * HOUR, borderLeft: '1px solid var(--line)',
-            background: `${isToday(d) ? 'linear-gradient(color-mix(in srgb, var(--bad) 6%, transparent) 0 0),' : ''} repeating-linear-gradient(var(--line) 0 1px, transparent 1px ${HOUR}px)` }}>
+            background: `${isToday(d) ? 'linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 0 0),' : ''} repeating-linear-gradient(var(--line) 0 1px, transparent 1px ${HOUR}px)` }}>
             {of(d).map((c) => {
               // Two rooms at the same hour: each class takes its share of the width.
               const together = of(d).filter((o) => at(o.start_time) < at(c.end_time) && at(o.end_time) > at(c.start_time)), wide = 100 / together.length
@@ -106,7 +106,7 @@ function Week({ days, classes }: { days: dayjs.Dayjs[]; classes: ClassInfo[] }) 
       <Stack hiddenFrom="md" gap="md">
         {days.map((d) => (
           <div key={d.format()}>
-            <Text fw={600} tt="capitalize" mb={6} c={isToday(d) ? 'var(--bad)' : undefined}>{d.format('dddd D')}</Text>
+            <Text fw={600} tt="capitalize" mb={6} c={isToday(d) ? 'var(--accent)' : undefined}>{d.format('dddd D')}</Text>
             <Stack gap={6}>{of(d).map((c) => <Block key={c.id} c={c} />)}</Stack>
             {of(d).length === 0 && <Text size="sm" c="var(--muted)">Sin clases</Text>}
           </div>

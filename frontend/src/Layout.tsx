@@ -80,7 +80,7 @@ function NotificationBell() {
           ))}
         </ScrollArea.Autosize>
         <Group p="xs" justify="space-between">
-          <UnstyledButton fz="sm" c="var(--bad)" onClick={() => navigate('/notificaciones')}>Ver todos</UnstyledButton>
+          <UnstyledButton fz="sm" c="var(--accent)" onClick={() => navigate('/notificaciones')}>Ver todos</UnstyledButton>
           {unread.length > 0 && (
             <UnstyledButton fz="sm" c="dimmed" onClick={() => api.post('/notifications/read-all').then(() => notes.refetch())}>
               Marcar como leídos
@@ -125,7 +125,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Menu.Target>
                 <UnstyledButton aria-label="Menú de usuario">
                   <Group gap={10} wrap="nowrap">
-                    <Avatar name={me.full_name} color="plate" radius="xl" size={34} />
+                    <Avatar name={me.full_name} color="petrol" radius="xl" size={34} />
                     <Stack gap={0} visibleFrom="md">
                       <Text size="sm" fw={600} lh={1.2}>{me.full_name}</Text>
                       <Text size="xs" c="var(--muted)" lh={1.3}>{ROLE_LABEL[me.role]}</Text>
@@ -144,15 +144,15 @@ export default function Layout({ children }: { children: ReactNode }) {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="sm" bg={PLATE.iron} style={{ borderRight: 0 }}>
+      <AppShell.Navbar p="sm" bg={PLATE.petrol} style={{ borderRight: 0 }}>
         <Group justify="space-between" h={40} mb="sm" px={8}>
-          <Group gap={10}><Plate ring={PLATE.iron} /><Text className="display" fz={27} c="#fff">SquatGym</Text></Group>
+          <Group gap={10}><Plate ring={PLATE.petrol} /><Text className="display" fz={27} c="#fff">SquatGym</Text></Group>
           <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#fff" aria-label="Cerrar menú" />
         </Group>
         {!isMember && branches.length > 1 && (
           <SegmentedControl fullWidth mb="md" value={String(branchId)} onChange={(v) => setBranchId(Number(v))} aria-label="Sucursal donde estás"
             data={branches.map((b) => ({ value: String(b.id), label: b.name }))}
-            styles={{ root: { background: '#111316' }, label: { color: '#C9CFD8' }, indicator: { background: '#363C45' } }} />
+            styles={{ root: { background: '#082A27' }, label: { color: '#C3D8D2' }, indicator: { background: '#1A5F58' } }} />
         )}
         <AppShell.Section grow component={ScrollArea} type="never">
           {groups.map((group) => (
@@ -164,11 +164,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </AppShell.Section>
         <Group gap={8} px={12} py="xs" wrap="nowrap">
-          <IconBarbell size={17} color="#8A94A4" />
-          <Text size="sm" c="#9BA5B3">{isMember ? `Socio de ${me.branch_name}` : me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
+          <IconBarbell size={17} color="#8FB0A9" />
+          <Text size="sm" c="#94B5AE">{isMember ? `Socio de ${me.branch_name}` : me.branch_name ? `Cuenta de ${me.branch_name}` : 'Todas las sucursales'}</Text>
         </Group>
         {me.must_change_password && (
-          <Badge color="yellow" c="#1E2126" variant="filled" fullWidth component={Link} to="/mi-cuenta" style={{ cursor: 'pointer' }}>Cambiá tu contraseña</Badge>
+          <Badge color="yellow" c="#13211E" variant="filled" fullWidth component={Link} to="/mi-cuenta" style={{ cursor: 'pointer' }}>Cambiá tu contraseña</Badge>
         )}
       </AppShell.Navbar>
 

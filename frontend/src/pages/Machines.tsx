@@ -72,7 +72,7 @@ export default function Machines() {
     <>
       <PageHeader title="Máquinas y equipos" description="Estado, garantía, service e incidencias de cada máquina."
         actions={<>
-          {can('incidents.write') && <Button color="plate" leftSection={<IconAlertTriangle size={18} />} onClick={() => setReporting(true)}>Reportar incidencia</Button>}
+          {can('incidents.write') && <Button leftSection={<IconAlertTriangle size={18} />} onClick={() => setReporting(true)}>Reportar incidencia</Button>}
           {can('machines.write') && <Button variant="default" leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)}>Nueva máquina</Button>}
         </>} />
       <BranchSelect allowAll value={branch} onChange={setBranch} w={220} mb="md" />

@@ -45,7 +45,7 @@ export default function NotificationsPage() {
       <Paper>
         <Stack gap={0}>
           {shown.map((n) => (
-            <Group key={n.id} justify="space-between" wrap="nowrap" align="flex-start" px="md" py={10} style={{ borderBottom: '1px solid var(--line)', borderLeft: n.read ? '4px solid transparent' : '4px solid #C8102E' }}>
+            <Group key={n.id} justify="space-between" wrap="nowrap" align="flex-start" px="md" py={10} style={{ borderBottom: '1px solid var(--line)', borderLeft: n.read ? '4px solid transparent' : '4px solid var(--accent)' }}>
               <div>
                 {n.link ? <Anchor component={Link} to={n.link} fw={n.read ? 400 : 600} onClick={() => !n.read && read.mutate(n.id)}>{n.title}</Anchor> : <Text fw={n.read ? 400 : 600}>{n.title}</Text>}
                 {n.body && <Text size="sm">{n.body}</Text>}

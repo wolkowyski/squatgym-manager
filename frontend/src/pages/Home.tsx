@@ -53,14 +53,14 @@ function MyDay() {
       <PageHeader title={`Hola, ${me.full_name.split(' ')[0]}`} description={dayjs().format('dddd D [de] MMMM')} />
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         {can('checkins.write') && (
-          <Paper p="lg" c="#fff" bg={PLATE.iron}>
+          <Paper p="lg" c="#fff" bg={PLATE.petrol}>
             <Group wrap="nowrap" justify="space-between" align="flex-start">
               <div>
                 <Title order={3} mb={6}>Control de ingreso</Title>
-                <Text mb="lg" c="#C9CFD8">Escribí el DNI del socio, o pasá su carnet por el lector, para ver si tiene la cuota y el certificado al día.</Text>
+                <Text mb="lg" c="#C3D8D2">Escribí el DNI del socio, o pasá su carnet por el lector, para ver si tiene la cuota y el certificado al día.</Text>
                 <Button component={Link} to="/ingreso" size="md">Abrir el control de ingreso</Button>
               </div>
-              <Box visibleFrom="xs"><Plate size={92} ring={PLATE.iron} /></Box>
+              <Box visibleFrom="xs"><Plate size={92} ring={PLATE.petrol} /></Box>
             </Group>
           </Paper>
         )}

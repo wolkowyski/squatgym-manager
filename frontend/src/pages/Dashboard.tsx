@@ -98,7 +98,7 @@ function RushHours({ entries }: { entries: Data['hourly_checkins'] }) {
             const n = count.get(`${weekday}-${h}`) ?? 0
             return (
               <Tooltip key={`${name}${h}`} label={`${name} de ${h} a ${h + 1}: ${n} ingresos`}>
-                <div style={{ height: 24, borderRadius: 3, background: n ? `color-mix(in srgb, ${PLATE.red} ${Math.round(14 + (n / peak.entries) * 86)}%, var(--track))` : 'var(--track)' }} />
+                <div style={{ height: 24, borderRadius: 3, background: n ? `color-mix(in srgb, var(--accent) ${Math.round(14 + (n / peak.entries) * 86)}%, var(--track))` : 'var(--track)' }} />
               </Tooltip>
             )
           }),
@@ -163,13 +163,13 @@ export default function Dashboard() {
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, lg: 6 }}>
             <Stack gap="lg">
-              <Paper p={{ base: 'md', sm: 'lg' }} bg={PLATE.iron}>
+              <Paper p={{ base: 'md', sm: 'lg' }} bg={PLATE.petrol}>
                 <Text fw={600} fz="lg" c="#fff" mb="sm">Socios activos por actividad</Text>
                 <Box visibleFrom="sm"><Barbell sides={sides} /></Box>
                 <Stack hiddenFrom="sm">{sides.map((s) => <Barbell key={s.name} sides={[s]} />)}</Stack>
                 <Group gap="lg" justify="center" mt="md">
                   {[['Musculación', PLATE.red], ['Aeróbicos', PLATE.blue], ['Zumba', PLATE.yellow], ['Cardio', PLATE.green]].map(([name, color]) => (
-                    <Group key={name} gap={7}><span style={{ width: 11, height: 11, borderRadius: 3, background: color }} /><Text size="sm" c="#C9CFD8">{name}</Text></Group>
+                    <Group key={name} gap={7}><span style={{ width: 11, height: 11, borderRadius: 3, background: color }} /><Text size="sm" c="#C3D8D2">{name}</Text></Group>
                   ))}
                 </Group>
               </Paper>
@@ -205,7 +205,7 @@ export default function Dashboard() {
               <Paper p="lg">
                 <Text fw={600} fz="lg" mb="md">Recaudación de los últimos meses</Text>
                 <BarChart h={230} data={d.income_by_month} dataKey="period" tickLine="none" valueFormatter={pesos} withLegend yAxisProps={{ width: 92 }}
-                  series={[{ name: 'fees', label: 'Cuotas', color: 'iron.5' }, { name: 'sales', label: 'Kiosco', color: 'plate.7' }]} />
+                  series={[{ name: 'fees', label: 'Cuotas', color: 'petrol.7' }, { name: 'sales', label: 'Kiosco', color: PLATE.yellow }]} />
               </Paper>
               <Paper p="lg">
                 <Text fw={600} fz="lg" mb="md">Demanda de las clases</Text>
