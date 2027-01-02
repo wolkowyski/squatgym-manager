@@ -1,5 +1,6 @@
 import { Alert, Box, Button, Group, Paper, PasswordInput, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { IconArrowLeft } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
@@ -16,7 +17,7 @@ const DEMO_USERS = [
   { username: 'socio', who: 'Socio', note: 'su estado de cuenta y el pago en línea (diseño 2026)' },
 ]
 
-export default function Login({ onLogin }: { onLogin: () => void }) {
+export default function Login({ onLogin, onCover }: { onLogin: () => void; onCover: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<{ demo: boolean }>('/health') })
@@ -67,6 +68,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       </Box>
 
       <Stack justify="center" p={{ base: 'lg', md: 56 }} maw={560} w="100%" mx="auto">
+        <UnstyledButton onClick={onCover} fz="sm" c="var(--muted)"><Group gap={6}><IconArrowLeft size={16} />Volver a la portada</Group></UnstyledButton>
         <Title order={2}>Iniciar sesión</Title>
         <form onSubmit={form.onSubmit(submit)}>
           <Stack>

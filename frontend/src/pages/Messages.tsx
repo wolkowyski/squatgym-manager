@@ -50,7 +50,7 @@ export default function Messages() {
           <Stack gap="sm">
             {(outbox.data ?? []).map((m) => (
               <Paper key={m.id} withBorder p="md">
-                <Text fw={600}>{m.subject} <Badge ml={6} variant="light" color={m.channel === 'whatsapp' ? 'green' : 'blue'}>{CHANNEL[m.channel]}</Badge></Text>
+                <Text component="div" fw={600}>{m.subject} <Badge ml={6} variant="light" color={m.channel === 'whatsapp' ? 'green' : 'blue'}>{CHANNEL[m.channel]}</Badge></Text>
                 <Text size="sm" c="dimmed">{fdatetime(m.created_at)}, {m.sent_by}, {m.recipients.length} destinatarios ({m.status === 'simulated' ? 'envío simulado' : 'entregado'})</Text>
                 <Text size="sm" mt={6}>{m.body}</Text>
                 <Spoiler maxHeight={0} showLabel="Ver destinatarios" hideLabel="Ocultar" mt={4}>

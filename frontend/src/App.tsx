@@ -1,11 +1,13 @@
 import { Center, Loader } from '@mantine/core'
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { tokenStore } from './api'
 import Layout from './Layout'
 import FirstPassword from './pages/FirstPassword'
 import Login from './pages/Login'
 import { SessionProvider, useCurrentUser, useSession } from './session'
 
+const Cover = lazy(() => import('./pages/Cover'))
 const Home = lazy(() => import('./pages/Home'))
 const EntryCheck = lazy(() => import('./pages/EntryCheck'))
 const Members = lazy(() => import('./pages/Members'))
@@ -42,8 +44,12 @@ function Guard({ permission, children }: { permission?: string; children: React.
 
 export default function App() {
   const { me, loading, onLogin } = useCurrentUser()
-  if (loading) return <Center h="100vh"><Loader /></Center>
-  if (!me) return <Login onLogin={onLogin} />
+  const { pathname, search } = useLocation()
+  const [entering, setEntering] = useState(() => search === '?entrar' || !!tokenStore.get())
+  const wait = <Center h="100vh"><Loader /></Center>
+  if (loading) return wait
+  // Whoever had a session, or follows a link to a page of the system, goes straight to the form.
+  if (!me) return entering || pathname !== '/' ? <Login onLogin={onLogin} onCover={() => setEntering(false)} /> : <Suspense fallback={wait}><Cover onEnter={() => setEntering(true)} /></Suspense>
   if (me.must_change_password) return <SessionProvider me={me}><FirstPassword /></SessionProvider>
   return (
     <SessionProvider me={me}>

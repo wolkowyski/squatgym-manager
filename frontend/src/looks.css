@@ -4,6 +4,73 @@
  * What is right, wrong or about to end keeps its color in all of them: it is in global.css.
  */
 
+/* The design of the group in their prototype (TPI 1 2026). Its shapes and its letters are in hexacode.css. */
+[data-look='hexacode'] {
+  --nav: #FFFFFF;
+  --nav-ink: #2B3233;
+  --nav-strong: #00675F;
+  --nav-hover: #F1F4F4;
+  --nav-current: #00675F;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: transparent;
+  --nav-well: #E6F0EF;
+  --nav-soft: #56635F;
+  --nav-edge: #E3E8E8;
+  --panel: #00514A;
+  --panel-ink: #D5E9E5;
+  --page: #F8FAFA;
+  --line: #E3E8E8;
+  --track: #E6F0EF;
+  --muted: #50605D;
+  --faint: #7A8A87;
+  --ink: #1A1C1D;
+  --accent: #00675F;
+  --action: #00675F;
+  --action-hover: #005A52;
+  --action-ink: #FFFFFF;
+  --chart-1: #00675F;
+  --chart-2: #E8B500;
+  --corner-sm: 10px;
+  --corner-md: 20px;
+  --corner-lg: 24px;
+}
+
+[data-mantine-color-scheme='dark'][data-look='hexacode'],
+[data-mantine-color-scheme='dark'] [data-look='hexacode'] {
+  --nav: #101B1A;
+  --nav-ink: #C6D4D1;
+  --nav-strong: #6ED6C8;
+  --nav-hover: #1A2B29;
+  --nav-current: #0F7A6F;
+  --nav-current-ink: #FFFFFF;
+  --nav-mark: transparent;
+  --nav-line: transparent;
+  --nav-well: #16302C;
+  --nav-soft: #93A8A4;
+  --nav-edge: #22332F;
+  --panel: #004A44;
+  --panel-ink: #C9E2DE;
+  --page: #0A1312;
+  --line: #22332F;
+  --track: #1A2F2B;
+  --muted: #9DB3AE;
+  --faint: #728985;
+  --ink: #EAF2F0;
+  --accent: #6ED6C8;
+  --action: #0F7A6F;
+  --action-hover: #1E8A7E;
+  --action-ink: #FFFFFF;
+  --chart-1: #2FA093;
+  --chart-2: #E8B500;
+  --mantine-color-dark-4: #2A3F3B;
+  --mantine-color-dark-5: #203330;
+  --mantine-color-dark-6: #182825;
+  --mantine-color-dark-7: #121F1D;
+  --mantine-color-dark-8: #0D1817;
+  --mantine-color-dark-9: #091110;
+}
+
 /* Petrol, from the prototype and the layouts of the group (TPI 1 2026). */
 [data-look='petroleo'] {
   --nav: #0C3B37;
