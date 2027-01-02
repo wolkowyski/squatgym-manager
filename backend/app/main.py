@@ -17,8 +17,8 @@ from sqlalchemy.exc import DataError, DBAPIError
 
 from .config import get_settings
 from .db import SessionLocal
-from .routers import (auth, checkins, classes, communication, gym, machines, management, members, payments, plans, portal,
-                      reports, staff, stock, users)
+from .routers import (auth, checkins, classes, communication, gym, machines, management, members, payments, plans,
+                      portal, reports, staff, stock, users)
 from .services.notifications import sync_alerts
 
 log = logging.getLogger('squatgym')
@@ -36,7 +36,7 @@ async def lifespan(_: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title='SquatGym Manager', version='1.3.0', lifespan=lifespan,
+app = FastAPI(title='SquatGym Manager', version='1.4.0', lifespan=lifespan,
               description='Sistema de gestión integral para SquatGym (ERS TPI ADS 2025). API REST.')
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=['*'], allow_headers=['*'],
                    allow_credentials=True)
