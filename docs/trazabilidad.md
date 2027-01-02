@@ -185,7 +185,10 @@ No son requisitos de la ERS de 2025: vienen de los [TPI de Diseño de Sistemas](
 | Inasistencias frecuentes de alumnos | ✅ | `GET /members?estado=ausentes`, *Socios → No vienen*: activos sin ingresos en 30 días | `test_absent_members_are_the_ones_who_stopped_coming` |
 | Gestión de notificaciones: por estado y por tema, y crear una | ✅ | *Avisos* y *Mensajes → Sistema*, que llega a la campana de cada destinatario. La prioridad no se carga: lo urgente se ve por el tema | `test_a_message_inside_the_system_reaches_its_readers` |
 | Modificar un cupón y buscar en el inventario por tipo y nombre | ✅ | *Cupones → Cambiar* y los filtros de *Stock* | No |
-| Eliminar un producto y subirle una foto | ⛔ | Un producto con ventas no se borra, porque es parte del historial. Sin fotos: cada tipo tiene su ícono | No |
+| Portada pública: actividades, precios, días y sucursales | ✅ | `GET /gym`, `Cover.tsx`. Los números son los del día, no los de ejemplo del prototipo | `test_the_cover_says_what_the_gym_offers_without_signing_in` |
+| Fotos de las clases y de los productos | ✅ | `PUT` y `DELETE /activities/{id}/picture` y `/products/{id}/picture`, hasta 3 MB. Sin foto, cada uno tiene su dibujo | `test_cover_and_pictures.py` |
+| El diseño del prototipo | ✅ | Tema *HexaCode*: `looks.css` y `hexacode.css` | `frontend/tests/pages.mjs` |
+| Eliminar un producto | ⛔ | Un producto con ventas no se borra, porque es parte del historial | No |
 | Preguntas frecuentes, contacto y privacidad | ✅ | *Ayuda*, con las preguntas de cada rol | No |
 
 ## Entrevistas de 2025
@@ -211,7 +214,7 @@ No los pide ningún trabajo: se sumaron porque resuelven algo de todos los días
 | Los últimos doce meses, uno por uno, en la ficha y en el portal | `last_months` en `services/fees.py` | `test_the_last_months_one_by_one` |
 | A qué hora viene la gente | `GET /reports/dashboard`, `hourly_checkins` | No |
 | Buscar un socio o una pantalla con Ctrl+K | `Search.tsx` | No |
-| Seis temas, cada uno claro y oscuro: el original es *Hierro*, y *Petróleo* sale del prototipo del grupo | `looks.css`, `Looks.tsx` | `frontend/tests/pages.mjs` |
+| Seis temas más, cada uno claro y oscuro: el original es *Hierro*, y *Petróleo* toma los colores del prototipo del grupo | `looks.css`, `Looks.tsx` | `frontend/tests/pages.mjs` |
 
 ## Requisitos no funcionales
 
