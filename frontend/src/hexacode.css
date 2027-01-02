@@ -47,7 +47,7 @@
 
   /* ---- the bar across the top, with the name of the gym, and the menu under it ---- */
   & .mantine-AppShell-header {
-    inset-inline-start: 0 !important; /* over the menu too */
+    margin-inline-start: 0; /* over the menu too */
     z-index: 102;
     border: 0;
     background: var(--panel);
