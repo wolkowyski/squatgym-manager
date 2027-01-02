@@ -15,6 +15,9 @@ import Search from './Search'
 import { useSession } from './session'
 import type { Notification } from './types'
 
+/** The groups of the menu: only the HexaCode look writes their names. */
+const GROUPS = ['Recepción', 'Gimnasio', 'Administración']
+
 interface Item { to: string; label: string; icon: Icon; permission?: string; short?: string }
 
 // Every use case of the actor Alumno in the 2026 design. The ones with a short name go in the bottom bar of a phone.
@@ -127,7 +130,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       <AppShell.Header px="md">
         <Group h="100%" justify="space-between" wrap="nowrap" gap="sm">
           <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Abrir menú" />
-          {isMember ? <Text className="display" fz={26} hiddenFrom="sm">SquatGym</Text> : <Search pages={groups.flat()} />}
+          <Link to="/" className="brand-bar display">Squat Gym</Link>
+          {isMember ? <Text className="display brand-member" fz={26} hiddenFrom="sm">SquatGym</Text> : <Search pages={groups.flat()} />}
           <Box flex={1} visibleFrom="sm" />
           <Group gap={6} wrap="nowrap">
             <LookMenu />
@@ -158,7 +162,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </AppShell.Header>
 
       <AppShell.Navbar p="sm" bg={'var(--nav)'} style={{ borderRight: '1px solid var(--nav-edge)' }}>
-        <Group justify="space-between" h={40} mb="sm" px={8}>
+        <Group justify="space-between" h={40} mb="sm" px={8} className="nav-brand">
           <Group gap={10}><Plate ring={'var(--nav)'} /><Text className="display" fz={27} c="var(--nav-strong)">SquatGym</Text></Group>
           <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="var(--nav-strong)" aria-label="Cerrar menú" />
         </Group>
@@ -169,6 +173,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <AppShell.Section grow component={ScrollArea} type="never">
           {groups.map((group) => (
             <nav key={group[0].to} className="nav-group">
+              {!isMember && <span className="nav-title">{GROUPS[NAV.findIndex((all) => all.includes(group[0]))]}</span>}
               {group.map(({ to, label, icon: Mark }) => (
                 <Link key={to} to={to} className="nav-link" onClick={close} aria-current={current(to)}><Mark size={19} stroke={1.7} />{label}</Link>
               ))}
@@ -181,7 +186,13 @@ export default function Layout({ children }: { children: ReactNode }) {
         </Group>
       </AppShell.Navbar>
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main>
+        {children}
+        <footer className="group-foot">
+          <div><Text className="display" fz={20}>Squat Gym</Text><Text size="xs">Diseño de HexaCode, UTN FRRe 2026</Text></div>
+          <Link to="/ayuda">Ayuda, contacto y privacidad</Link>
+        </footer>
+      </AppShell.Main>
 
       {isMember && (
         <AppShell.Footer hiddenFrom="sm">

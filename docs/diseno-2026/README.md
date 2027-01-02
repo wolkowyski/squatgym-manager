@@ -14,7 +14,7 @@ Esta carpeta guarda las dos entregas con sus fuentes editables y muestra dónde 
 | [`tpi-1/`](tpi-1) | Entrega del TPI 1 (PDF y .docx), los diagramas de navegación, los layouts y el Warnier, y sus fuentes draw.io |
 | [`tpi-2/`](tpi-2) | Entrega final del TPI 2 (PDF y .docx), los 9 diagramas y la fuente draw.io con las 7 hojas del trabajo |
 
-**Prototipo navegable:** las pantallas HTML del TPI 1 están en [wolkowyski/SquatGym](https://github.com/wolkowyski/SquatGym). Es un fork del [repositorio original](https://github.com/badercain2/SquatGym) que conserva el historial de cada integrante. Sigue publicado en <https://squatgym.netlify.app/>.
+**Prototipo navegable:** las pantallas HTML del TPI 1 están en [wolkowyski/SquatGym](https://github.com/wolkowyski/SquatGym), la versión 1 de este gimnasio. Su portada y su diseño están también acá: el tema *HexaCode*. Es un fork del [repositorio original](https://github.com/badercain2/SquatGym) que conserva el historial de cada integrante. Sigue publicado en <https://squatgym.netlify.app/>.
 
 Usuarios de prueba de la aplicación: todos con la contraseña `squatgym` (ver el [README principal](../../README.es.md#-instalación)).
 

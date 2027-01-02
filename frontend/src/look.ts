@@ -1,5 +1,6 @@
 /** The look that this person picked, kept in the browser like the light or dark theme. The colors are in looks.css. */
 export const LOOKS = [
+  { id: 'hexacode', name: 'HexaCode, el diseño del grupo' },
   { id: 'petroleo', name: 'Petróleo' },
   { id: 'hierro', name: 'Hierro' },
   { id: 'tiza', name: 'Tiza' },

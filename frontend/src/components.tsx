@@ -8,11 +8,17 @@ import { api } from './api'
 import { useSession } from './session'
 import type { AccountState, MemberRow, Page } from './types'
 
+/** The last word goes apart: the design of HexaCode gives it another color. */
+export function TwoTone({ children }: { children: string }) {
+  const cut = children.lastIndexOf(' ') + 1
+  return <>{children.slice(0, cut)}<span className={cut ? 'title-accent' : undefined}>{children.slice(cut)}</span></>
+}
+
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <Group justify="space-between" align="flex-end" mb="lg" wrap="wrap">
       <Stack gap={2}>
-        <Title order={1}>{title}</Title>
+        <Title order={1}><TwoTone>{title}</TwoTone></Title>
         {description && <Text c="dimmed" maw={680} className="sentence">{description}</Text>}
       </Stack>
       {actions && <Group gap="sm">{actions}</Group>}

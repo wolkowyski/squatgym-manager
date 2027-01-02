@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Checkbox, Grid, Group, Modal, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Tabs,
+import { ActionIcon, Badge, Button, Checkbox, Grid, Group, Image, Modal, NumberInput, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Tabs,
   Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { IconBarbell, IconBottle, IconBox, IconMinus, IconPlus, IconShirt, IconTrash, type Icon } from '@tabler/icons-react'
@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { api, ApiError } from '../api'
 import { BranchSelect, CardTable, Empty, MemberPicker, PageHeader, useAction } from '../components'
 import { CATEGORY_LABEL, fdate, fdatetime, money, MOVEMENT_LABEL, SALE_METHOD } from '../format'
+import { PhotoField, productPicture } from '../Picture'
 import { useSession } from '../session'
 import type { CouponCheck, Movement, Product, StockRow } from '../types'
 import Coupons from './Coupons'
@@ -56,10 +57,10 @@ function Sale() {
           data={[{ value: '', label: 'Todo' }, ...categories.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))]} />
         <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
           {rows.filter((r) => !category || r.category === category).map((r) => {
-            const Mark = CATEGORY_ICON[r.category] ?? IconBox, chosen = cart[r.product_id] ?? 0
+            const Mark = CATEGORY_ICON[r.category] ?? IconBox, chosen = cart[r.product_id] ?? 0, picture = productPicture(r.product, r.picture_id)
             return (
               <UnstyledButton key={r.product_id} className="product" data-chosen={chosen > 0 || undefined} disabled={r.quantity === 0} onClick={() => add(r.product_id, 1, r.quantity)}>
-                <ThemeIcon size={46} variant="light" color="gray" radius="md"><Mark size={26} stroke={1.5} /></ThemeIcon>
+                {picture ? <Image src={picture} alt="" w={56} h={56} radius="md" fit="cover" /> : <ThemeIcon size={56} variant="light" color="gray" radius="md"><Mark size={30} stroke={1.5} /></ThemeIcon>}
                 <div>
                   <Text fw={600} lh={1.25} pr={chosen > 0 ? 26 : 0}>{r.product}</Text>
                   <Text size="sm" c={r.low ? 'var(--bad)' : 'var(--muted)'} className="num">{r.quantity === 0 ? 'Sin stock' : `${r.low ? 'Quedan' : 'Hay'} ${r.quantity}`} en {branches.find((b) => b.id === branchId)?.name}</Text>
@@ -270,6 +271,8 @@ function Products() {
               <NumberInput label="Precio" prefix="$ " thousandSeparator="." decimalSeparator="," value={editing.price ? Number(editing.price) : ''} onChange={(v) => setEditing({ ...editing, price: String(v) })} />
               <NumberInput label="Stock mínimo" min={0} value={editing.min_stock} onChange={(v) => setEditing({ ...editing, min_stock: Number(v) })} />
             </Group>
+            {editing.id && <PhotoField path={`/products/${editing.id}`} src={productPicture(editing.name ?? '', editing.picture_id ?? null)} hasPhoto={!!editing.picture_id}
+              invalidate={[['products'], ['stock']]} onChange={(picture_id) => setEditing({ ...editing, picture_id })} />}
             <Checkbox label="Tiene vencimiento" checked={!!editing.perishable} onChange={(e) => setEditing({ ...editing, perishable: e.currentTarget.checked })} />
             <Group justify="flex-end"><Button onClick={() => save.mutate(editing)} loading={save.isPending}>Guardar</Button></Group>
           </Stack>

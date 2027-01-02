@@ -1,0 +1,363 @@
+/*
+ * What only the HexaCode look has, besides its colors: the bar across the top, the sheets with round corners over a
+ * pale green light, the titles in two tones and the letters of the prototype. The other looks hide these pieces.
+ */
+.brand-bar,
+.nav-title,
+.group-foot {
+  display: none;
+}
+
+:root:root[data-look='hexacode'] {
+  --mantine-font-family: 'Manrope Variable', system-ui, sans-serif;
+  --mantine-font-family-headings: 'Lexend Variable', 'Manrope Variable', sans-serif;
+  --mantine-h1-font-size: 2.1rem;
+  --mantine-h1-font-weight: 850;
+  --mantine-h2-font-size: 1.5rem;
+  --mantine-h2-font-weight: 800;
+  --mantine-h3-font-size: 1.1rem;
+  --mantine-h3-font-weight: 750;
+}
+
+:root[data-look='hexacode'] {
+  & body {
+    background:
+      radial-gradient(60% 50% at 0 0, color-mix(in srgb, var(--accent) 10%, transparent), transparent),
+      radial-gradient(60% 50% at 100% 0, color-mix(in srgb, var(--accent) 8%, transparent), transparent),
+      var(--page);
+    background-attachment: fixed;
+  }
+
+  & h1,
+  & h2 {
+    letter-spacing: -0.04em;
+  }
+
+  & .title-accent {
+    color: var(--accent);
+  }
+
+  /* Lexend is much wider than the condensed letter of the other looks: the same size takes the same room. */
+  & .display {
+    font-family: 'Lexend Variable', sans-serif;
+    font-weight: 800;
+    font-size-adjust: 0.4;
+    letter-spacing: -0.05em;
+  }
+
+  /* ---- the bar across the top, with the name of the gym, and the menu under it ---- */
+  & .mantine-AppShell-header {
+    margin-inline-start: 0; /* over the menu too */
+    z-index: 102;
+    border: 0;
+    background: var(--panel);
+    color: #FFFFFF;
+  }
+
+  & .mantine-AppShell-header .mantine-ActionIcon-root,
+  & .mantine-AppShell-header .mantine-UnstyledButton-root,
+  & .mantine-AppShell-header .mantine-Text-root {
+    color: #FFFFFF !important; /* the role has its color in the page */
+  }
+
+  & .mantine-AppShell-header .mantine-ActionIcon-root:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  & .mantine-AppShell-header .mantine-Burger-burger,
+  & .mantine-AppShell-header .mantine-Burger-burger::before,
+  & .mantine-AppShell-header .mantine-Burger-burger::after {
+    background: #FFFFFF;
+  }
+
+  & .mantine-AppShell-header .mantine-Burger-burger[data-opened] {
+    background: transparent;
+  }
+
+  & .mantine-AppShell-header .mantine-Avatar-placeholder {
+    background: #FFFFFF;
+    color: #00675F;
+  }
+
+  & .brand-bar {
+    display: block;
+    min-width: 200px;
+    color: #FFFFFF;
+    font-size: 30px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  & .brand-member,
+  & .nav-brand {
+    display: none;
+  }
+
+  & .search-box {
+    border-color: rgb(255 255 255 / 0.25);
+    background: rgb(255 255 255 / 0.12);
+    color: #FFFFFF;
+  }
+
+  & .mantine-AppShell-navbar {
+    top: var(--app-shell-header-height);
+    height: calc(100dvh - var(--app-shell-header-height));
+  }
+
+  & .nav-title {
+    display: block;
+    margin-bottom: 4px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: var(--nav-well);
+    color: var(--nav-strong);
+    font: 750 12px/1.3 'Lexend Variable', sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  & .nav-link {
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  /* ---- sheets, tables and buttons ---- */
+  & .mantine-Paper-root:not([data-position]) {
+    border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    box-shadow: 0 10px 30px -8px rgb(0 70 64 / 0.1);
+  }
+
+  & .mantine-AppShell-main .lift,
+  & .product {
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  }
+
+  & .lift:hover,
+  & .product:hover:not(:disabled) {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    box-shadow: 0 14px 26px -12px rgb(0 103 95 / 0.35);
+  }
+
+  & .product {
+    border-radius: 18px;
+  }
+
+  & .mantine-Table-th {
+    color: var(--accent);
+    font: 750 11px/1.3 'Lexend Variable', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  & .mantine-Button-root {
+    border-radius: 12px;
+    font-weight: 750;
+  }
+
+  & .mantine-Button-root[data-variant='filled']:not([data-disabled]) {
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--action) 70%, transparent);
+  }
+
+  & .mantine-Badge-root {
+    font-weight: 750;
+  }
+
+  /* ---- the week: blocks of full color ---- */
+  & .week-block {
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--activity) 60%, #06110F);
+    box-shadow: 0 6px 12px -6px rgb(0 0 0 / 0.4);
+    color: #FFFFFF;
+  }
+
+  & .week-block .mantine-Text-root {
+    color: #FFFFFF;
+  }
+
+  & .week-block:hover {
+    background: color-mix(in oklab, var(--activity) 68%, #06110F);
+  }
+
+  & .week-block div > div {
+    background-color: rgb(255 255 255 / 0.3) !important; /* how full it is, in white */
+  }
+
+  & .week-block div > div > div {
+    background-color: #FFFFFF !important;
+  }
+
+  /* ---- the foot of every page ---- */
+  & .mantine-AppShell-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  & .group-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: auto calc(-1 * var(--app-shell-padding)) calc(-1 * var(--app-shell-padding));
+    padding: 16px 32px;
+    background: var(--panel);
+    color: #FFFFFF;
+  }
+
+  & .group-foot a {
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+:root[data-look='hexacode'] .mantine-AppShell-main > .mantine-Stack-root,
+:root[data-look='hexacode'] .mantine-AppShell-main > :nth-last-child(2) {
+  margin-bottom: 32px;
+}
+
+@media (max-width: 48em) {
+  :root[data-look='hexacode'] .brand-bar {
+    min-width: 0;
+    font-size: 26px;
+  }
+
+  :root[data-look='hexacode'] .mantine-AppShell-header .search-box {
+    margin: 0 0 0 auto;
+  }
+}
+
+/* The option of the group takes the first line of the picker. */
+.look[data-id='hexacode'] {
+  grid-column: 1 / -1;
+}
+
+/* ---- the cover ---- */
+.cover {
+  --cover-side: max(16px, calc((100vw - 1320px) / 2 + 16px)); /* as the container of the page */
+  min-height: 100dvh;
+}
+
+.cover-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--cover-side);
+  border-bottom: 1px solid var(--nav-edge);
+  background: var(--nav);
+}
+
+:root[data-look='hexacode'] .cover-bar {
+  background: var(--panel);
+}
+
+:root[data-look='hexacode'] .cover-bar .display {
+  color: #FFFFFF !important; /* the menu of this look is white, and its bar is not */
+}
+
+:root[data-look='hexacode'] .cover-bar .mantine-Button-root {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: none;
+}
+
+.cover-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 430px;
+  padding-block: 40px;
+  background: linear-gradient(90deg, var(--page) 24%, color-mix(in srgb, var(--page) 72%, transparent) 46%, transparent 72%), url('/fotos/portada.svg') right center / auto 100% no-repeat, #0E4640;
+}
+
+.cover-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cover-title {
+  max-width: 11ch;
+  margin: 14px 0;
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+:root[data-look='hexacode'] .cover-title {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.cover-title span {
+  display: block;
+  color: var(--accent);
+}
+
+.cover-figures {
+  position: absolute;
+  right: var(--cover-side);
+  bottom: 24px;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+
+.cover-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 124px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--mantine-color-body) 92%, transparent);
+}
+
+.cover-figures dt {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cover-figures dd {
+  margin: 0;
+  color: var(--accent);
+  font-size: 34px;
+}
+
+.cover-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 20px var(--cover-side);
+  background: var(--panel);
+  color: var(--panel-ink);
+}
+
+@media (max-width: 62em) {
+  .cover-hero {
+    background: linear-gradient(color-mix(in srgb, var(--page) 90%, transparent) 0 0), url('/fotos/portada.svg') right center / cover no-repeat;
+  }
+
+  .cover-figures {
+    position: static;
+    margin-top: 28px;
+  }
+
+  .cover-figures > div {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+  }
+}

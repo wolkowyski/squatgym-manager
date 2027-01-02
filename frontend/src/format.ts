@@ -78,3 +78,8 @@ export const ENTITY_LABEL: Record<string, string> = {
   health_declaration: 'Declaración de salud', restock_order: 'Pedido de reposición', logbook: 'Novedad', coupon: 'Cupón',
   exercise: 'Ejercicio', class_plan: 'Planificación', activity: 'Actividad',
 }
+
+const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+/** "Lun a Vie" when they follow one another, or "Lun, Mié, Vie". */
+export const dayList = (days: number[]) => (days.length > 2 && days.at(-1)! - days[0] === days.length - 1
+  ? `${DAYS[days[0]]} a ${DAYS[days.at(-1)!]}` : days.map((d) => DAYS[d]).join(', '))

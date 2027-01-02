@@ -160,14 +160,30 @@ One sale goes through and the other one gets a clear message: each sale locks th
 
 The week shows how full each class is. The teacher marks who came and prepares the exercises. If the teacher is missing, the list says who is free at that hour, and the members who had a place get a notice of any change.
 
+### What does somebody who is not a member yet see?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/cover-phone.webp">
+  <img src="docs/img/cover.webp" alt="The cover of the gym: two branches, four activities and the classes of the week, and below what each activity costs and its days" width="100%">
+</picture>
+
+The activities, their prices, their days and the two addresses, as they are in the system today. The office can put a photo of its own on each activity and on each product of the kiosk; until then, each one has a drawing.
+
 ### Can it look different?
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
-  <img src="docs/img/looks.webp" alt="The same page in the six looks: petrol, iron with red, chalk with a light menu, navy, rubber with yellow and bronze" width="100%">
+  <source media="(max-width: 600px)" srcset="docs/img/group-phone.webp">
+  <img src="docs/img/group.webp" alt="The dashboard in the HexaCode look: a bar across the top, white sheets with round corners and titles in two tones" width="100%">
 </picture>
 
-Each person picks one of six looks, light or dark, and their browser remembers it. *Petróleo* comes from the prototype of the group and *Hierro* is the original. Red for what is wrong and the colors of the activities stay the same in all of them.
+This is *HexaCode*, the design that the group drew for its [prototype](https://github.com/wolkowyski/SquatGym), the first version of this gym. There are six more:
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
+  <img src="docs/img/looks.webp" alt="The same page in the other six looks: petrol, iron with red, chalk with a light menu, navy, rubber with yellow and bronze" width="100%">
+</picture>
+
+Each person picks one, light or dark, and their browser remembers it. *Hierro* is the original. Red for what is wrong and the colors of the activities stay the same in all of them.
 
 <table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Eleven&nbsp;reports</b></td><td>Attendance, payments, who owes, sales, staff and more, to Excel or PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Notices</b></td><td>Fees and certificates about to end, members who stopped coming, low stock, warranties, and a machine that breaks often.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Search</b></td><td>Ctrl+K finds a member or a page from anywhere, with or without accents.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Audit&nbsp;log</b></td><td>Who changed what, with the value before and after.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/lock-dark.svg"><img src="docs/img/icons/lock-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Passwords</b></td><td>After five wrong ones there is a wait, and a temporary one can only be changed.</td></tr></table>
 
@@ -279,7 +295,7 @@ npm ci
 npm run dev                             # the web, on port 5173
 ```
 
-`python -m pytest` runs 150 tests against a real PostgreSQL in about 12 seconds: each requirement, each role, the hours around midnight and the requests that arrive together. `npm run test:pages` opens every page with every role on a computer and on a phone, and the main ones in each look, and fails if something breaks, does not fit or is hard to read. `ruff check .` and `npm run lint` also limit the size of the functions. GitHub Actions repeats all of it, builds the image and waits for it to answer.
+`python -m pytest` runs 161 tests against a real PostgreSQL in about 12 seconds: each requirement, each role, the hours around midnight and the requests that arrive together. `npm run test:pages` opens every page with every role on a computer and on a phone, and the main ones in each look, and fails if something breaks, does not fit or is hard to read. `ruff check .` and `npm run lint` also limit the size of the functions. GitHub Actions repeats all of it, builds the image and waits for it to answer.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/license-dark.svg"><img src="docs/img/icons/license-light.svg" alt="" width="26" align="absmiddle"></picture> License
 

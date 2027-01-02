@@ -18,7 +18,9 @@ export interface Me {
 }
 
 export interface Branch { id: number; name: string; address: string; phone: string | null }
-export interface Activity { id: number; name: string; kind: string; description: string | null; monthly_fee: string }
+export interface Activity { id: number; name: string; kind: string; description: string | null; monthly_fee: string; picture_id: number | null }
+/** The cover: what anybody can know. `days` goes from 0, Monday. */
+export interface Gym { branches: Branch[]; activities: (Activity & { days: number[] })[]; weekly_classes: number }
 export interface Page<T> { items: T[]; total: number }
 export interface Access { allowed: boolean; blocks: string[]; warnings: string[] }
 
@@ -231,10 +233,12 @@ export interface Product {
   price: string
   min_stock: number
   perishable: boolean
+  picture_id: number | null
 }
 
 export interface StockRow {
   product_id: number
+  picture_id: number | null
   product: string
   category: string
   price: string

@@ -4,7 +4,7 @@ import { modals } from '@mantine/modals'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { AccountStateBadge, useAction } from '../components'
+import { AccountStateBadge, TwoTone, useAction } from '../components'
 import { fdate, fperiod, money } from '../format'
 import Months from '../Months'
 import { useSession } from '../session'
@@ -79,7 +79,7 @@ export default function MemberPage() {
     <>
       <Group justify="space-between" align="flex-start" mb="lg" wrap="wrap">
         <Stack gap={4}>
-          <Title order={1}>{m.first_name} {m.last_name}</Title>
+          <Title order={1}><TwoTone>{`${m.first_name} ${m.last_name}`}</TwoTone></Title>
           <Group gap="xs">
             <Text c="dimmed">DNI {m.dni}, {m.activity.name} en {m.branch.name}</Text>
             {m.status === 'inactive' && <Badge color="gray">De baja</Badge>}

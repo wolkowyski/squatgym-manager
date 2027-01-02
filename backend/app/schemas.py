@@ -103,6 +103,22 @@ class ActivityOut(ORM):
     kind: str
     description: str | None
     monthly_fee: Decimal
+    picture_id: int | None
+
+
+class GymActivity(ActivityOut):
+    days: list[int]  # of the week, from 0 (Monday), in the next seven days
+
+
+class GymOut(BaseModel):
+    """The cover: what anybody can know about the gym."""
+    branches: list[BranchOut]
+    activities: list[GymActivity]
+    weekly_classes: int
+
+
+class PictureOut(BaseModel):
+    picture_id: int | None
 
 
 class ActivityIn(BaseModel):
@@ -645,6 +661,7 @@ class ProductUpdate(BaseModel):
 class StockRow(BaseModel):
     product_id: int
     product: str
+    picture_id: int | None
     category: str
     price: Decimal
     min_stock: int

@@ -1,4 +1,5 @@
-// Opens every page with every role, on a computer and on a phone, and then the main ones in each look, light and dark.
+// Opens every page with every role, on a computer and on a phone, in the two looks that are not only colors, and then the
+// main ones in each look, light and dark.
 // It fails if a page has an error, asks for something that does not answer, is wider than the screen, or has a text
 // that is hard to read. The app has to be running with the demo data.   node tests/pages.mjs [address] [folder for pictures]
 import { mkdirSync } from 'node:fs'
@@ -19,7 +20,8 @@ const PAGES = {
   mantenimiento: ['/', '/maquinas', '/maquinas/1'],
   socio: ['/', '/pagar', '/plan', '/cronograma', '/asistencia', '/salud', '/notificaciones', '/mi-cuenta', '/ayuda'],
 }
-const LOOKS = ['petroleo', 'hierro', 'tiza', 'tarima', 'goma', 'bronce']
+const LOOKS = ['hexacode', 'petroleo', 'hierro', 'tiza', 'tarima', 'goma', 'bronce']
+const ENTRANCE = ['/', '/?entrar']  // the cover and the form
 const MAIN = { gerencia: ['/', '/clases', '/socios/1', '/mi-cuenta'], secretaria: ['/stock', '/tareas'], socio: ['/', '/pagar'] }
 
 if (pictures) mkdirSync(pictures, { recursive: true })
@@ -61,9 +63,10 @@ async function visit(user, routes, viewport, colorScheme, look) {
 }
 
 const visits = [
-  ...Object.entries(PAGES).flatMap(([user, routes]) => [[user, routes, COMPUTER, 'light', 'petroleo'], [user, routes, PHONE, 'dark', 'petroleo']]),
+  ...['petroleo', 'hexacode'].flatMap((look) => Object.entries(PAGES).flatMap(([user, routes]) => [[user, routes, COMPUTER, 'light', look], [user, routes, PHONE, 'dark', look]])),
+  [undefined, ENTRANCE, PHONE, 'light', 'hexacode'],
   ...LOOKS.flatMap((look) => ['light', 'dark'].flatMap((scheme) => [
-    [undefined, ['/'], COMPUTER, scheme, look], ...Object.entries(MAIN).map(([user, routes]) => [user, routes, user === 'socio' ? PHONE : COMPUTER, scheme, look])])),
+    [undefined, ENTRANCE, COMPUTER, scheme, look], ...Object.entries(MAIN).map(([user, routes]) => [user, routes, user === 'socio' ? PHONE : COMPUTER, scheme, look])])),
 ]
 await Promise.all(Array.from({ length: 6 }, async () => { while (visits.length) await visit(...visits.shift()) }))
 await browser.close()

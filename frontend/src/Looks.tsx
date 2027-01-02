@@ -10,7 +10,7 @@ export default function LookPicker() {
     <Stack gap="sm">
       <SimpleGrid cols={3} spacing={6} verticalSpacing={6}>
         {LOOKS.map(({ id, name }) => (
-          <UnstyledButton key={id} className="look" aria-pressed={look === id} onClick={() => { saveLook(id); setLook(id) }}>
+          <UnstyledButton key={id} className="look" data-id={id} aria-pressed={look === id} onClick={() => { saveLook(id); setLook(id) }}>
             <span className="look-sample" data-look={id} aria-hidden="true"><span><i /><i /><i /></span><span><i /><i /></span></span>
             <Text span size="sm" fw={look === id ? 600 : 400}>{name}</Text>
           </UnstyledButton>

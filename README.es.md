@@ -160,14 +160,30 @@ Una venta se registra y la otra recibe un aviso claro: cada venta bloquea el sto
 
 La semana muestra qué tan llena está cada clase. El profesor marca quién vino y prepara los ejercicios. Si falta el profesor, la lista dice quién está libre a esa hora, y los socios que tenían lugar reciben un aviso de cualquier cambio.
 
+### ¿Qué ve quien todavía no es socio?
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/cover-phone.webp">
+  <img src="docs/img/cover.webp" alt="La portada del gimnasio: dos sucursales, cuatro actividades y las clases de la semana, y abajo lo que cuesta cada actividad y sus días" width="100%">
+</picture>
+
+Las actividades, sus precios, sus días y las dos direcciones, como están hoy en el sistema. La administración puede ponerle su propia foto a cada actividad y a cada producto del kiosco; mientras tanto, cada uno tiene un dibujo.
+
 ### ¿Se puede cambiar cómo se ve?
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
-  <img src="docs/img/looks.webp" alt="La misma pantalla en los seis temas: petróleo, hierro con rojo, tiza con el menú claro, azul marino, goma con amarillo y bronce" width="100%">
+  <source media="(max-width: 600px)" srcset="docs/img/group-phone.webp">
+  <img src="docs/img/group.webp" alt="El panel con el tema HexaCode: una barra de lado a lado, hojas blancas con esquinas redondas y títulos en dos tonos" width="100%">
 </picture>
 
-Cada persona elige uno de seis temas, claro u oscuro, y su navegador lo recuerda. *Petróleo* sale del prototipo del grupo y *Hierro* es el original. El rojo de lo que está mal y los colores de las actividades no cambian en ninguno.
+Este es *HexaCode*, el diseño que el grupo hizo para su [prototipo](https://github.com/wolkowyski/SquatGym), la primera versión de este gimnasio. Hay seis más:
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/img/looks-phone.webp">
+  <img src="docs/img/looks.webp" alt="La misma pantalla en los otros seis temas: petróleo, hierro con rojo, tiza con el menú claro, azul marino, goma con amarillo y bronce" width="100%">
+</picture>
+
+Cada persona elige uno, claro u oscuro, y su navegador lo recuerda. *Hierro* es el original. El rojo de lo que está mal y los colores de las actividades no cambian en ninguno.
 
 <table><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/report-dark.svg"><img src="docs/img/icons/report-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Once&nbsp;informes</b></td><td>Asistencia, pagos, morosos, ventas, personal y más, en Excel o PDF.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/activity-dark.svg"><img src="docs/img/icons/activity-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Avisos</b></td><td>Cuotas y certificados por vencer, socios que dejaron de venir, stock bajo, garantías y máquinas que se rompen seguido.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/terminal-dark.svg"><img src="docs/img/icons/terminal-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Buscador</b></td><td>Ctrl+K encuentra un socio o una pantalla desde cualquier lado, con o sin acentos.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/notes-dark.svg"><img src="docs/img/icons/notes-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Auditoría</b></td><td>Quién cambió qué, con el valor de antes y el de después.</td></tr><tr><td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/lock-dark.svg"><img src="docs/img/icons/lock-light.svg" alt="" width="22" align="absmiddle"></picture> &nbsp;<b>Contraseñas</b></td><td>Después de cinco incorrectas hay que esperar, y con una temporal solo se puede cambiarla.</td></tr></table>
 
@@ -279,7 +295,7 @@ npm ci
 npm run dev                             # la web, en el puerto 5173
 ```
 
-`python -m pytest` corre 150 pruebas contra un PostgreSQL real en unos 12 segundos: cada requisito, cada rol, las horas cerca de la medianoche y los pedidos que llegan juntos. `npm run test:pages` abre cada pantalla con cada rol, en computadora y en teléfono, y las principales con cada tema: falla si algo se rompe, no entra o cuesta leerlo. `ruff check .` y `npm run lint` limitan además el tamaño de las funciones. GitHub Actions repite todo, construye la imagen y espera a que responda.
+`python -m pytest` corre 161 pruebas contra un PostgreSQL real en unos 12 segundos: cada requisito, cada rol, las horas cerca de la medianoche y los pedidos que llegan juntos. `npm run test:pages` abre cada pantalla con cada rol, en computadora y en teléfono, y las principales con cada tema: falla si algo se rompe, no entra o cuesta leerlo. `ruff check .` y `npm run lint` limitan además el tamaño de las funciones. GitHub Actions repite todo, construye la imagen y espera a que responda.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/icons/license-dark.svg"><img src="docs/img/icons/license-light.svg" alt="" width="26" align="absmiddle"></picture> Licencia
 
