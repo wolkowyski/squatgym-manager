@@ -17,7 +17,7 @@ from sqlalchemy.exc import DataError, DBAPIError
 
 from .config import get_settings
 from .db import SessionLocal
-from .routers import (auth, checkins, classes, communication, machines, management, members, payments, plans, portal,
+from .routers import (auth, checkins, classes, communication, gym, machines, management, members, payments, plans, portal,
                       reports, staff, stock, users)
 from .services.notifications import sync_alerts
 
@@ -66,7 +66,7 @@ def database_error(_: Request, error: DBAPIError):
     return JSONResponse({'detail': detail}, status)
 
 
-for module in (auth, users, members, payments, portal, checkins, classes, plans, staff, stock, management,
+for module in (gym, auth, users, members, payments, portal, checkins, classes, plans, staff, stock, management,
                machines, communication, reports):
     app.include_router(module.router, prefix='/api')
 

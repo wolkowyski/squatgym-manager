@@ -26,6 +26,7 @@ PRODUCT_FIELDS = ['name', 'category', 'description', 'price', 'min_stock', 'peri
 
 class ProductOut(ProductIn):
     id: int
+    picture_id: int | None
 
 
 def locked_stock(db: Session, product_id: int, branch_id: int) -> Stock:
@@ -108,6 +109,7 @@ def stock_table(db: DB, _: Reader, branch_id: int | None = None, only_alerts: bo
         if only_alerts and not (low or expiring):
             continue
         rows.append(StockRow(product_id=s.product_id, product=s.product.name, category=s.product.category,
+                             picture_id=s.product.picture_id,
                              price=s.product.price, min_stock=s.product.min_stock, branch_id=s.branch_id,
                              branch=s.branch.name, quantity=s.quantity, expires_on=s.expires_on, low=low,
                              expiring=expiring))

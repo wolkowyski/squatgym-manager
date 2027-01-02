@@ -83,6 +83,14 @@ class AuditLog(Base):
 # Members and documents (RU1)
 # --------------------------------------------------------------------------
 
+class Picture(Base):
+    """A photo of an activity or of a product (prototype 2026), kept in the database like the documents."""
+    __tablename__ = 'pictures'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    content_type: Mapped[str] = mapped_column(String(30))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
 class Activity(Base):
     """An activity offered by the gym (musculación, zumba, ...) and its monthly fee."""
     __tablename__ = 'activities'
@@ -91,6 +99,7 @@ class Activity(Base):
     kind: Mapped[str] = mapped_column(String(20))  # 'gym' (sala) or 'group' (clase grupal)
     description: Mapped[str | None] = mapped_column(Text)
     monthly_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    picture_id: Mapped[int | None] = mapped_column(ForeignKey('pictures.id'))
 
 
 class MemberStatus(str, enum.Enum):
@@ -360,6 +369,7 @@ class Product(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     min_stock: Mapped[int] = mapped_column(Integer, default=5)
     perishable: Mapped[bool] = mapped_column(Boolean, default=False)
+    picture_id: Mapped[int | None] = mapped_column(ForeignKey('pictures.id'))
 
 
 class Stock(Base):
